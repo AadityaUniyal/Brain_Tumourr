@@ -94,6 +94,13 @@ class TumorBoardReportGenerator:
         """
         fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.4), dpi=dpi)
 
+        # Ensure spatial dimension consistency
+        import cv2
+        if seg_mask is not None and seg_mask.shape != raw_mri.shape:
+            seg_mask = cv2.resize(seg_mask.astype(np.float32), (raw_mri.shape[1], raw_mri.shape[0]), interpolation=cv2.INTER_NEAREST)
+        if gradcam is not None and gradcam.shape != raw_mri.shape:
+            gradcam = cv2.resize(gradcam.astype(np.float32), (raw_mri.shape[1], raw_mri.shape[0]), interpolation=cv2.INTER_LINEAR)
+
         # Panel 1: Raw
         axes[0].imshow(raw_mri, cmap="gray")
         axes[0].set_title("Raw T1-CE Contrast MRI", fontsize=9, fontweight="bold", pad=4)

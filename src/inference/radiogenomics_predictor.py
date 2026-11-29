@@ -59,7 +59,11 @@ class RadiogenomicsPredictor:
             # Standard image or DICOM fallback
             pil_img = Image.open(io.BytesIO(file_source)).convert("L")
             img = np.array(pil_img, dtype=np.float32)
-            if mask is None:
+            if mask is not None:
+                if mask.shape != img.shape:
+                    mask = cv2.resize(mask.astype(np.float32), (img.shape[1], img.shape[0]), interpolation=cv2.INTER_NEAREST)
+                mask = (mask > 0.5).astype(np.uint8)
+            else:
                 # Use neural segmentation from ClinicalPredictor to extract lesion contours
                 try:
                     from src.inference.predictor import ClinicalPredictor
@@ -67,10 +71,8 @@ class RadiogenomicsPredictor:
                     diag = cli_pred.predict(file_source, filename)
                     p_mask = diag.get("visualizations", {}).get("seg_mask")
                     if p_mask is not None and p_mask.max() > 0:
-                        if p_mask.shape != img.shape:
-                            mask = cv2.resize(p_mask.astype(np.float32), (img.shape[1], img.shape[0]), interpolation=cv2.INTER_NEAREST)
-                        else:
-                            mask = (p_mask > 0.5).astype(np.uint8)
+                        mask = cv2.resize(p_mask.astype(np.float32), (img.shape[1], img.shape[0]), interpolation=cv2.INTER_NEAREST)
+                        mask = (mask > 0.5).astype(np.uint8)
                 except Exception:
                     mask = None
 
@@ -159,7 +161,8 @@ class RadiogenomicsPredictor:
 
         # DeepSurv Survival Curve & Risk Tier
         risk_tier = "High Risk" if hazard_score >= 0.0 else "Low Risk"
-        hazard_ratio = float(np.exp(hazard_score))
+        hazard_ratio = float(np.exp(np.clip(hazard_score, -8.0, 8.0)))
+        hazard_ratio = max(0.02, min(50.0, hazard_ratio))
         
         # S(t) = S_0(t) ^ exp(g(x))
         survival_curve = []
@@ -169,7 +172,7 @@ class RadiogenomicsPredictor:
 
         # Estimate median survival in months
         # Find where S(t) crosses 0.5
-        median_os = 14.5 / hazard_ratio if is_gbm else 38.0 / hazard_ratio
+        median_os = (14.5 if is_gbm else 38.0) / hazard_ratio
         median_os = max(4.0, min(120.0, median_os))
 
         # Patient-Level SHAP Waterfall Attributions
