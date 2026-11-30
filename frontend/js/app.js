@@ -277,24 +277,33 @@ function initWipeSlider() {
 // --------------------------------------------------------------------------
 // 3. Virtual Biopsy & DeepSurv Dynamic Simulator
 // --------------------------------------------------------------------------
+// --------------------------------------------------------------------------
+// 3. WHO CNS5 Prognostic & Counterfactual Surgical Resection Simulator
+// --------------------------------------------------------------------------
 let simState = {
   age: 54,
   sex: 'MALE',
-  resection: 'GTR',
-  idh: 'WT'
+  eor: 98,
+  initialVol: 34.8,
+  idh: 'WT',
+  stupp: true,
+  ttfields: false,
+  lomustine: false
+};
+
+let wsSimState = {
+  eor: 98,
+  initialVol: 34.82,
+  idh: 'WT',
+  stupp: true,
+  ttfields: false,
+  lomustine: false
 };
 
 function setSimSex(sex) {
   simState.sex = sex;
   document.getElementById('btnSexMale')?.classList.toggle('is-active', sex === 'MALE');
   document.getElementById('btnSexFemale')?.classList.toggle('is-active', sex === 'FEMALE');
-  updateSurvivalSimulator();
-}
-
-function setSimResection(type) {
-  simState.resection = type;
-  document.getElementById('btnGTR')?.classList.toggle('is-active', type === 'GTR');
-  document.getElementById('btnSTR')?.classList.toggle('is-active', type === 'STR');
   updateSurvivalSimulator();
 }
 
@@ -305,43 +314,221 @@ function setSimIdh(status) {
   updateSurvivalSimulator();
 }
 
+function toggleSimAdjuvant(regimen) {
+  simState[regimen] = !simState[regimen];
+  const chipMap = {
+    stupp: 'chipStupp',
+    ttfields: 'chipTtfields',
+    lomustine: 'chipLomustine'
+  };
+  const el = document.getElementById(chipMap[regimen]);
+  if (el) el.classList.toggle('is-active', simState[regimen]);
+  updateSurvivalSimulator();
+}
+
+function toggleWorkstationAdjuvant(regimen) {
+  wsSimState[regimen] = !wsSimState[regimen];
+  const chipMap = {
+    stupp: 'wsChipStupp',
+    ttfields: 'wsChipTtfields',
+    lomustine: 'wsChipLomustine'
+  };
+  const el = document.getElementById(chipMap[regimen]);
+  if (el) el.classList.toggle('is-active', wsSimState[regimen]);
+  updateWorkstationSimulator();
+}
+
+function calculateCounterfactualOS(state) {
+  // 1. Natural Course / Biopsy-Only Baseline
+  let baseOS = (state.idh === 'MUT') ? 28.5 : 11.2;
+  baseOS -= (state.age - 50) * 0.18;
+  if (state.sex === 'FEMALE') baseOS += 1.2;
+  baseOS = Math.max(4.5, baseOS);
+
+  // 2. Extent of Resection (EOR) Lacroix & Sanai Non-linear Gain Function
+  const eor = state.eor;
+  let eorGain = 0;
+  if (eor < 78) {
+    eorGain = (eor - 40) * 0.06;
+  } else if (eor < 95) {
+    eorGain = 2.2 + (eor - 78) * 0.28;
+  } else if (eor < 100) {
+    eorGain = 7.0 + (eor - 95) * 0.75;
+  } else {
+    eorGain = 11.8; // Supratotal resection of FLAIR margin
+  }
+
+  // 3. Adjuvant Oncology Regimen Contributions
+  let adjGain = 0;
+  if (state.stupp) adjGain += 3.8; // RT 60Gy + Temozolomide
+  if (state.ttfields) adjGain += 4.9; // EF-14 Trial Optune benchmark
+  if (state.lomustine) adjGain += 6.5; // CeTeG Trial Lomustine/CCNU
+
+  const simulatedOS = Math.max(baseOS + 1.0, Math.min(65.0, baseOS + eorGain + adjGain));
+  const gain = simulatedOS - baseOS;
+  const pctGain = Math.round((gain / baseOS) * 100);
+  const residualVol = Math.max(0.0, state.initialVol * (1.0 - (eor / 100.0)));
+
+  return {
+    baseOS,
+    simulatedOS,
+    gain,
+    pctGain,
+    residualVol
+  };
+}
+
 function updateSurvivalSimulator() {
   const ageRange = document.getElementById('simAgeRange');
   const ageLabel = document.getElementById('simAgeLabel');
   if (ageRange && ageLabel) {
     simState.age = parseInt(ageRange.value, 10);
-    ageLabel.textContent = `${simState.age} years`;
+    ageLabel.textContent = `${simState.age} yrs`;
   }
 
-  let baseMedian = 15.0;
-  if (simState.idh === 'MUT') baseMedian += 16.0;
-  if (simState.resection === 'GTR') baseMedian += 5.5;
-  if (simState.sex === 'FEMALE') baseMedian += 1.8;
-  baseMedian -= (simState.age - 50) * 0.28;
-  baseMedian = Math.max(5.5, Math.min(48.0, baseMedian));
+  const eorRange = document.getElementById('simEorRange');
+  const eorLabel = document.getElementById('simEorLabel');
+  if (eorRange && eorLabel) {
+    simState.eor = parseInt(eorRange.value, 10);
+    let tag = 'Subtotal';
+    if (simState.eor >= 100) tag = 'Supratotal Resection';
+    else if (simState.eor >= 98) tag = 'GTR Benchmark';
+    else if (simState.eor >= 95) tag = 'Near-Total';
+    else if (simState.eor >= 78) tag = 'Lacroix Threshold';
+    eorLabel.textContent = `${simState.eor}% (${tag})`;
+  }
 
-  const medianEl = document.getElementById('simMedianSurvival');
-  if (medianEl) medianEl.textContent = `${baseMedian.toFixed(1)} mo`;
+  const res = calculateCounterfactualOS(simState);
 
-  const path = document.getElementById('simSurvivalPath');
-  if (!path) return;
+  // Update Telemetry Elements
+  const baseEl = document.getElementById('simBaseSurvival');
+  const simEl = document.getElementById('simMedianSurvival');
+  const gainEl = document.getElementById('simGainBadge');
+  const residEl = document.getElementById('simResidualVol');
+  const verdictEl = document.getElementById('simVerdictText');
 
-  const points = [];
+  if (baseEl) baseEl.textContent = `${res.baseOS.toFixed(1)} mo`;
+  if (simEl) simEl.textContent = `${res.simulatedOS.toFixed(1)} mo`;
+  if (gainEl) {
+    gainEl.innerHTML = `<i class="fa-solid fa-arrow-trend-up"></i> +${res.gain.toFixed(1)} mo (+${res.pctGain}%)`;
+  }
+  if (residEl) residEl.textContent = `${res.residualVol.toFixed(2)} cm³`;
+
+  // Verdict Evaluation
+  if (verdictEl) {
+    if (simState.eor >= 100) {
+      verdictEl.innerHTML = `<strong>Surgical Oncological Evaluation:</strong> Supratotal Resection achieved. Complete cytoreduction of contrast-enhancing core plus extended FLAIR margin maximizes progression-free horizon.`;
+    } else if (simState.eor >= 98) {
+      verdictEl.innerHTML = `<strong>Surgical Oncological Evaluation:</strong> 98% GTR achieves the gold-standard Lacroix &amp; Sanai benchmark. Substantially down-regulates hypoxic clonal burden and optimizes adjuvant therapy sensitivity.`;
+    } else if (simState.eor >= 78) {
+      verdictEl.innerHTML = `<strong>Surgical Oncological Evaluation:</strong> Meets the 78% Lacroix threshold for statistically significant survival benefit, but leaves residual margin (${res.residualVol.toFixed(1)} cm³) with elevated risk of early recurrence.`;
+    } else {
+      verdictEl.innerHTML = `<strong>Surgical Oncological Evaluation:</strong> Subtotal debulking (<78%) does not cross the threshold for significant survival extension; urgent early initiation of adjuvant radiation and alkylating therapy required.`;
+    }
+  }
+
+  // Draw Dual SVG Curves (Baseline vs Counterfactual) and Life Gain Polygon
+  drawDualSurvivalCurves(res.baseOS, res.simulatedOS);
+}
+
+function drawDualSurvivalCurves(baseOS, simOS) {
+  const basePath = document.getElementById('simBaseCurvePath');
+  const simPath = document.getElementById('simSurvivalPath');
+  const gainPoly = document.getElementById('simGainPolygon');
+  if (!simPath || !basePath) return;
+
   const startX = 40;
   const endX = 380;
   const startY = 20;
   const zeroY = 155;
   const height = zeroY - startY;
 
+  const basePoints = [];
+  const simPoints = [];
+
+  const lambdaBase = 0.693 / baseOS;
+  const lambdaSim = 0.693 / simOS;
+
   for (let m = 0; m <= 60; m += 2) {
     const x = startX + (m / 60) * (endX - startX);
-    const lambda = 0.693 / baseMedian;
-    const prob = Math.exp(-lambda * m);
-    const y = zeroY - (prob * height);
-    points.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+    
+    const probBase = Math.exp(-lambdaBase * m);
+    const yBase = zeroY - (probBase * height);
+    basePoints.push({ x, y: yBase });
+
+    const probSim = Math.exp(-lambdaSim * m);
+    const ySim = zeroY - (probSim * height);
+    simPoints.push({ x, y: ySim });
   }
 
-  path.setAttribute('d', `M ${points.join(' L ')}`);
+  // SVG Paths
+  basePath.setAttribute('d', `M ${basePoints.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' L ')}`);
+  simPath.setAttribute('d', `M ${simPoints.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' L ')}`);
+
+  // Closed Polygon Area Between Curves
+  if (gainPoly) {
+    const forwardSim = simPoints.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`);
+    const backwardBase = [...basePoints].reverse().map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`);
+    gainPoly.setAttribute('d', `M ${forwardSim.join(' L ')} L ${backwardBase.join(' L ')} Z`);
+  }
+}
+
+function updateWorkstationSimulator() {
+  const eorRange = document.getElementById('wsSimEorRange');
+  const eorLabel = document.getElementById('wsSimEorVal');
+  if (eorRange && eorLabel) {
+    wsSimState.eor = parseInt(eorRange.value, 10);
+    let tag = 'Subtotal';
+    if (wsSimState.eor >= 100) tag = 'Supratotal Resection';
+    else if (wsSimState.eor >= 98) tag = 'GTR Benchmark';
+    else if (wsSimState.eor >= 95) tag = 'Near-Total';
+    else if (wsSimState.eor >= 78) tag = 'Lacroix Threshold';
+    eorLabel.textContent = `${wsSimState.eor}% (${tag})`;
+  }
+
+  const res = calculateCounterfactualOS({
+    age: 54,
+    sex: 'MALE',
+    eor: wsSimState.eor,
+    initialVol: wsSimState.initialVol,
+    idh: wsSimState.idh,
+    stupp: wsSimState.stupp,
+    ttfields: wsSimState.ttfields,
+    lomustine: wsSimState.lomustine
+  });
+
+  const baseEl = document.getElementById('wsSimBaseVal');
+  const simEl = document.getElementById('wsSimMedianVal');
+  const gainEl = document.getElementById('wsSimGainBadge');
+  const residEl = document.getElementById('wsSimResidualVol');
+  const pfsEl = document.getElementById('wsSimPfs');
+  const os24El = document.getElementById('wsSim24m');
+  const verdictEl = document.getElementById('wsSimVerdict');
+
+  if (baseEl) baseEl.textContent = `${res.baseOS.toFixed(1)} mo`;
+  if (simEl) simEl.textContent = `${res.simulatedOS.toFixed(1)} mo`;
+  if (gainEl) {
+    gainEl.innerHTML = `<i class="fa-solid fa-arrow-trend-up"></i> +${res.gain.toFixed(1)} mo (+${res.pctGain}%)`;
+  }
+  if (residEl) residEl.textContent = `${res.residualVol.toFixed(2)} cm³`;
+
+  // 12-month PFS and 24-month OS estimates
+  const lambdaSim = 0.693 / res.simulatedOS;
+  const pfs12 = Math.min(95, Math.max(10, Math.round(Math.exp(-lambdaSim * 12 * 1.3) * 100)));
+  const os24 = Math.min(92, Math.max(8, Math.round(Math.exp(-lambdaSim * 24) * 100)));
+
+  if (pfsEl) pfsEl.textContent = `${pfs12}%`;
+  if (os24El) os24El.textContent = `${os24}%`;
+
+  if (verdictEl) {
+    if (wsSimState.eor >= 98) {
+      verdictEl.innerHTML = `<strong>Oncological Benefit:</strong> GTR (&ge;98%) cytoreduction minimizes hypoxic clonal niche and significantly delays secondary malignant transformation.`;
+    } else if (wsSimState.eor >= 78) {
+      verdictEl.innerHTML = `<strong>Oncological Benefit:</strong> Moderate cytoreduction achieves partial decompression. Consider intraoperative awake mapping if motor risk allows extending margin.`;
+    } else {
+      verdictEl.innerHTML = `<strong>Oncological Benefit:</strong> Subtotal debulking leaves high residual tumor volume (${res.residualVol.toFixed(2)} cm³); early salvage radiation planning recommended.`;
+    }
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -433,6 +620,8 @@ function switchWorkstationTab(tabName) {
 
   if (tabName === 'viewport') {
     setTimeout(renderWorkstationCanvas, 50);
+  } else if (tabName === 'biopsy') {
+    setTimeout(updateWorkstationSimulator, 50);
   }
 }
 
@@ -459,6 +648,20 @@ function loadWorkstationScan(key) {
   document.getElementById('wsVolume').textContent = c.volume;
   document.getElementById('wsIdh').textContent = c.idh;
   document.getElementById('wsCodeletion').textContent = c.codeletion;
+
+  // Sync Workstation Counterfactual Simulator State with selected scan
+  const parsedVol = parseFloat(c.volume) || 30.0;
+  wsSimState.initialVol = parsedVol;
+  wsSimState.idh = (c.idh && c.idh.includes('Mutant')) ? 'MUT' : 'WT';
+  const initVolEl = document.getElementById('wsSimInitialVol');
+  if (initVolEl) initVolEl.textContent = `${parsedVol.toFixed(2)} cm³`;
+  
+  const biopsyIdh = document.getElementById('biopsyIdh');
+  const biopsyCodel = document.getElementById('biopsyCodel');
+  if (biopsyIdh) biopsyIdh.textContent = c.idh;
+  if (biopsyCodel) biopsyCodel.textContent = c.codeletion;
+
+  updateWorkstationSimulator();
 
   const img = new Image();
   img.src = c.imgSrc;
@@ -622,6 +825,12 @@ async function handleWorkstationUpload(e) {
 
       customRano = { major: maj, minor: min, volume: vol };
 
+      // Update Workstation Counterfactual Resection Simulator for uploaded scan
+      wsSimState.initialVol = vol;
+      const initVolEl = document.getElementById('wsSimInitialVol');
+      if (initVolEl) initVolEl.textContent = `${vol.toFixed(2)} cm³`;
+      updateWorkstationSimulator();
+
       const majEl = document.getElementById('wsMajor');
       const minEl = document.getElementById('wsMinor');
       const volEl = document.getElementById('wsVolume');
@@ -672,10 +881,16 @@ async function handleWorkstationUpload(e) {
       const codEl = document.getElementById('wsCodeletion');
       if (idhEl && idh) {
         idhEl.textContent = `${idh.prediction} (${((idh.probability || 0.9) * 100).toFixed(1)}%)`;
+        wsSimState.idh = idh.prediction.includes('Mut') ? 'MUT' : 'WT';
+        const bIdh = document.getElementById('biopsyIdh');
+        if (bIdh) bIdh.textContent = `${idh.prediction} (${((idh.probability || 0.9) * 100).toFixed(1)}%)`;
       }
       if (codEl && cod) {
         codEl.textContent = `${cod.prediction} (${((cod.probability || 0.95) * 100).toFixed(1)}%)`;
+        const bCodel = document.getElementById('biopsyCodel');
+        if (bCodel) bCodel.textContent = `${cod.prediction} (${((cod.probability || 0.95) * 100).toFixed(1)}%)`;
       }
+      updateWorkstationSimulator();
     }
   } catch (err) {
     console.warn('Live API inference fallback:', err);
@@ -778,6 +993,7 @@ window.addEventListener('DOMContentLoaded', () => {
   loadLensCohort('glioma');
   initWipeSlider();
   updateSurvivalSimulator();
+  updateWorkstationSimulator();
 
   // Smooth inertial navigation for anchor links
   document.querySelectorAll('a[href^="#"]').forEach(anchor => {

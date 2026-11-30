@@ -1015,6 +1015,103 @@ body {
   letter-spacing: -0.03em;
 }
 
+/* SULCUS RESECT-SIM Counterfactual Surgical Enhancements */
+.sim-gain-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(22, 171, 169, 0.15);
+  color: var(--pol-deep-green);
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 1px solid rgba(22, 171, 169, 0.35);
+  animation: pulse-soft 2s infinite ease-in-out;
+}
+
+@keyframes pulse-soft {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(22, 171, 169, 0.2); }
+  50% { box-shadow: 0 0 0 6px rgba(22, 171, 169, 0); }
+}
+
+.sim-slider-container {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sim-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--pol-ink-muted);
+  padding: 0 2px;
+}
+
+.sim-adjuvant-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.sim-adj-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  border: 1px solid var(--pol-border-medium);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--pol-ink-body);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.sim-adj-chip.is-active {
+  background: var(--pol-deep-green);
+  color: #ffffff;
+  border-color: var(--pol-deep-green);
+  box-shadow: 0 2px 8px rgba(0, 84, 83, 0.2);
+}
+
+.sim-verdict-card {
+  background: #ffffff;
+  border: 1px solid rgba(0, 84, 83, 0.15);
+  border-left: 4px solid var(--pol-deep-green);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--pol-charcoal);
+  margin-top: 10px;
+}
+
+.sim-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 0.78rem;
+  color: var(--pol-ink-muted);
+  margin-top: 8px;
+}
+
+.sim-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sim-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
 /* ==========================================================================
    POLPHARMA BOTTLE REVEAL SHOWCASE (Before Footer)
    ========================================================================== */
