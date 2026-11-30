@@ -675,7 +675,13 @@ function loadWorkstationScan(key) {
   img.src = c.imgSrc;
   img.onload = () => {
     workstationImg = img;
-    renderWorkstationCanvas();
+    if (currentViewportMode === '2d') {
+      renderWorkstationCanvas();
+    } else if (currentViewportMode === '3d') {
+      update3DTumor(key);
+    } else if (currentViewportMode === 'stack') {
+      renderStackSlice(currentStackSlice);
+    }
   };
 }
 
@@ -777,6 +783,371 @@ function renderWorkstationCanvas() {
   ctx.restore();
 }
 
+// --------------------------------------------------------------------------
+// 5B. Multi-Modal Viewport Engine (2D Orthogonal, 3D Mesh, Multi-Slice Stack)
+// --------------------------------------------------------------------------
+let currentViewportMode = '2d';
+let threeScene = null, threeCamera = null, threeRenderer = null, threeControls = null;
+let brainGroup = null, tumorMesh = null, tumorGlowMesh = null, cortexMeshes = [];
+let calliperLines3D = null;
+let is3dAutoRotate = true;
+let threeAnimId = null;
+
+let stackCinePlaying = false, stackCineTimer = null;
+let currentStackSlice = 16;
+const TOTAL_STACK_SLICES = 32;
+
+function setViewportMode(mode) {
+  currentViewportMode = mode;
+  ['2d', '3d', 'stack'].forEach(m => {
+    const btn = document.getElementById('btnMode' + (m === '2d' ? '2D' : m === '3d' ? '3D' : 'Stack'));
+    if (btn) btn.classList.toggle('is-active', m === mode);
+  });
+
+  const v2d = document.getElementById('view2DContainer');
+  const v3d = document.getElementById('view3DContainer');
+  const vst = document.getElementById('viewStackContainer');
+
+  if (v2d) v2d.style.display = (mode === '2d') ? 'flex' : 'none';
+  if (v3d) v3d.style.display = (mode === '3d') ? 'block' : 'none';
+  if (vst) vst.style.display = (mode === 'stack') ? 'flex' : 'none';
+
+  if (mode === '2d') {
+    renderWorkstationCanvas();
+  } else if (mode === '3d') {
+    if (!threeScene) {
+      initThreeDViewer();
+    }
+    update3DTumor(workstationCohort);
+    setTimeout(onThreeResize, 50);
+  } else if (mode === 'stack') {
+    renderStackSlice(currentStackSlice);
+  }
+}
+
+function initThreeDViewer() {
+  const container = document.getElementById('threeCanvasMount');
+  if (!container || typeof THREE === 'undefined') return;
+
+  const w = container.clientWidth || 600;
+  const h = container.clientHeight || 500;
+
+  threeScene = new THREE.Scene();
+  threeScene.background = new THREE.Color(0x020a0a);
+  threeScene.fog = new THREE.FogExp2(0x020a0a, 0.04);
+
+  threeCamera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
+  threeCamera.position.set(0, 1.8, 7.2);
+
+  threeRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  threeRenderer.setSize(w, h);
+  threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.innerHTML = '';
+  container.appendChild(threeRenderer.domElement);
+
+  // Lighting
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+  threeScene.add(ambientLight);
+
+  const dirLight1 = new THREE.DirectionalLight(0x16aba9, 1.4);
+  dirLight1.position.set(5, 8, 5);
+  threeScene.add(dirLight1);
+
+  const dirLight2 = new THREE.DirectionalLight(0x005453, 0.9);
+  dirLight2.position.set(-5, -4, -4);
+  threeScene.add(dirLight2);
+
+  // Brain Group
+  brainGroup = new THREE.Group();
+  threeScene.add(brainGroup);
+
+  // Procedural Dual-Hemisphere Cerebral Cortex
+  cortexMeshes = [];
+  const cortexMat = new THREE.MeshPhysicalMaterial({
+    color: 0x16aba9,
+    transparent: true,
+    opacity: 0.30,
+    roughness: 0.2,
+    metalness: 0.1,
+    transmission: 0.65,
+    ior: 1.4,
+    side: THREE.DoubleSide
+  });
+
+  const wireMat = new THREE.MeshBasicMaterial({
+    color: 0x005453,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.12
+  });
+
+  [-0.78, 0.78].forEach((hemiX) => {
+    const geo = new THREE.SphereGeometry(2.3, 40, 40);
+    geo.scale(0.74, 0.92, 1.22);
+
+    // Procedural Gyri & Sulci Displacement
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i);
+      const vy = pos.getY(i);
+      const vz = pos.getZ(i);
+      const noise = (Math.sin(vx * 5.5) * Math.cos(vy * 5.5) * Math.sin(vz * 4.5)) * 0.13;
+      pos.setXYZ(i, vx + vx * noise, vy + vy * noise, vz + vz * noise);
+    }
+    geo.computeVertexNormals();
+
+    const mesh = new THREE.Mesh(geo, cortexMat);
+    mesh.position.x = hemiX;
+    brainGroup.add(mesh);
+    cortexMeshes.push(mesh);
+
+    const wireMesh = new THREE.Mesh(geo, wireMat);
+    wireMesh.position.x = hemiX;
+    brainGroup.add(wireMesh);
+  });
+
+  // Base Radial Pedestal Grid
+  const gridHelper = new THREE.PolarGridHelper(4.0, 16, 8, 32, 0x16aba9, 0x003333);
+  gridHelper.position.y = -2.8;
+  threeScene.add(gridHelper);
+
+  // OrbitControls
+  if (typeof THREE.OrbitControls !== 'undefined') {
+    threeControls = new THREE.OrbitControls(threeCamera, threeRenderer.domElement);
+    threeControls.enableDamping = true;
+    threeControls.dampingFactor = 0.05;
+    threeControls.maxDistance = 14;
+    threeControls.minDistance = 3;
+  }
+
+  // Animation Loop
+  function animate3D() {
+    threeAnimId = requestAnimationFrame(animate3D);
+    if (is3dAutoRotate && brainGroup) {
+      brainGroup.rotation.y += 0.005;
+    }
+    if (threeControls) threeControls.update();
+    threeRenderer.render(threeScene, threeCamera);
+  }
+  animate3D();
+}
+
+function update3DTumor(cohortKey, customVol, customSubtype) {
+  if (!threeScene || !brainGroup) return;
+
+  // Remove existing tumor
+  if (tumorMesh) brainGroup.remove(tumorMesh);
+  if (tumorGlowMesh) brainGroup.remove(tumorGlowMesh);
+  if (calliperLines3D) brainGroup.remove(calliperLines3D);
+
+  let color = 0xef4444; // Glioblastoma red
+  let emissive = 0xff4d4f;
+  let pos = new THREE.Vector3(1.1, 0.4, 0.2);
+  let baseRadius = 0.82;
+
+  if (cohortKey === 'meningioma' || (customSubtype && customSubtype.includes('Menin'))) {
+    color = 0x10b981;
+    emissive = 0x34d399;
+    pos = new THREE.Vector3(1.6, 1.1, -0.4);
+    baseRadius = 0.65;
+  } else if (cohortKey === 'pituitary' || (customSubtype && customSubtype.includes('Pitui'))) {
+    color = 0xf59e0b;
+    emissive = 0xfbbf24;
+    pos = new THREE.Vector3(0.0, -1.1, 0.7);
+    baseRadius = 0.52;
+  }
+
+  if (customVol) {
+    baseRadius = Math.max(0.4, Math.min(1.2, Math.cbrt(customVol / 34.0) * 0.8));
+  }
+
+  const tumorGeo = new THREE.DodecahedronGeometry(baseRadius, 3);
+  // Organic lobulation
+  const tPos = tumorGeo.attributes.position;
+  for (let i = 0; i < tPos.count; i++) {
+    const x = tPos.getX(i), y = tPos.getY(i), z = tPos.getZ(i);
+    const n = (Math.sin(x * 8) + Math.cos(y * 8) + Math.sin(z * 8)) * 0.08;
+    tPos.setXYZ(i, x + n, y + n, z + n);
+  }
+  tumorGeo.computeVertexNormals();
+
+  const tumorMat = new THREE.MeshStandardMaterial({
+    color: color,
+    emissive: emissive,
+    emissiveIntensity: 0.6,
+    roughness: 0.3,
+    metalness: 0.1
+  });
+  tumorMesh = new THREE.Mesh(tumorGeo, tumorMat);
+  tumorMesh.position.copy(pos);
+  brainGroup.add(tumorMesh);
+
+  // Outer Volumetric Halo Glow
+  const glowGeo = tumorGeo.clone();
+  glowGeo.scale(1.15, 1.15, 1.15);
+  const glowMat = new THREE.MeshBasicMaterial({
+    color: emissive,
+    transparent: true,
+    opacity: 0.25,
+    wireframe: true
+  });
+  tumorGlowMesh = new THREE.Mesh(glowGeo, glowMat);
+  tumorGlowMesh.position.copy(pos);
+  brainGroup.add(tumorGlowMesh);
+
+  // 3D Orthogonal Callipers
+  const lineMat = new THREE.LineDashedMaterial({
+    color: 0xffffff,
+    dashSize: 0.15,
+    gapSize: 0.1,
+    linewidth: 1.5
+  });
+  const pts = [
+    new THREE.Vector3(pos.x - baseRadius * 1.3, pos.y, pos.z),
+    new THREE.Vector3(pos.x + baseRadius * 1.3, pos.y, pos.z),
+    new THREE.Vector3(pos.x, pos.y - baseRadius * 1.3, pos.z),
+    new THREE.Vector3(pos.x, pos.y + baseRadius * 1.3, pos.z)
+  ];
+  const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+  calliperLines3D = new THREE.LineSegments(lineGeo, lineMat);
+  calliperLines3D.computeLineDistances();
+  brainGroup.add(calliperLines3D);
+}
+
+function toggle3DAutoRotate() {
+  is3dAutoRotate = !is3dAutoRotate;
+  const btn = document.getElementById('btn3dAutoRotate');
+  if (btn) btn.classList.toggle('is-active', is3dAutoRotate);
+}
+
+function update3DCortexOpacity(val) {
+  const op = parseFloat(val) / 100.0;
+  cortexMeshes.forEach(m => {
+    if (m && m.material) m.material.opacity = op;
+  });
+}
+
+function reset3DCamera() {
+  if (threeCamera && threeControls && brainGroup) {
+    threeCamera.position.set(0, 1.8, 7.2);
+    threeControls.target.set(0, 0, 0);
+    brainGroup.rotation.set(0, 0, 0);
+  }
+}
+
+function onThreeResize() {
+  const container = document.getElementById('threeCanvasMount');
+  if (!container || !threeRenderer || !threeCamera) return;
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+  if (w && h) {
+    threeCamera.aspect = w / h;
+    threeCamera.updateProjectionMatrix();
+    threeRenderer.setSize(w, h);
+  }
+}
+
+// --------------------------------------------------------------------------
+// 5C. Multi-Slice PACS Axial Stack Scrubber
+// --------------------------------------------------------------------------
+function onStackSliderChange(val) {
+  currentStackSlice = parseInt(val, 10);
+  const label = document.getElementById('stackSliceLabel');
+  const depth = document.getElementById('stackDepthLabel');
+  if (label) label.textContent = `Slice ${currentStackSlice} / 32`;
+  const zMm = (-24.0 + (currentStackSlice / 32) * 52.0).toFixed(1);
+  if (depth) depth.textContent = `Z: ${zMm >= 0 ? '+' : ''}${zMm} mm`;
+  renderStackSlice(currentStackSlice);
+}
+
+function toggleStackCine() {
+  stackCinePlaying = !stackCinePlaying;
+  const btn = document.getElementById('btnStackCine');
+  if (btn) {
+    btn.innerHTML = stackCinePlaying ? '<i class="fa-solid fa-pause"></i> Pause' : '<i class="fa-solid fa-play"></i> Cine Play';
+    btn.classList.toggle('is-active', stackCinePlaying);
+  }
+
+  if (stackCinePlaying) {
+    stackCineTimer = setInterval(() => {
+      currentStackSlice = (currentStackSlice % TOTAL_STACK_SLICES) + 1;
+      const slider = document.getElementById('stackSlider');
+      if (slider) slider.value = currentStackSlice;
+      onStackSliderChange(currentStackSlice);
+    }, 90);
+  } else {
+    if (stackCineTimer) clearInterval(stackCineTimer);
+  }
+}
+
+function renderStackSlice(sliceIdx) {
+  const canvas = document.getElementById('stackCanvas');
+  const container = document.getElementById('viewStackContainer');
+  if (!canvas || !container || !workstationImg) return;
+
+  const w = container.clientWidth || 600;
+  const h = (container.clientHeight || 500) - 56;
+  canvas.width = w;
+  canvas.height = h;
+
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+
+  const imgW = workstationImg.naturalWidth || 512;
+  const imgH = workstationImg.naturalHeight || 512;
+  const ratio = Math.min(w / imgW, h / imgH);
+  const drawW = imgW * ratio;
+  const drawH = imgH * ratio;
+  const dx = (w - drawW) / 2;
+  const dy = (h - drawH) / 2;
+
+  // Render MRI base
+  ctx.drawImage(workstationImg, dx, dy, drawW, drawH);
+
+  // Depth modulation: calculate slice distance from lesion centroid (assumed slice 16)
+  const distFromCenter = Math.abs(sliceIdx - 16);
+  const maxSpread = 10;
+
+  if (distFromCenter < maxSpread) {
+    const scaleFactor = Math.sqrt(1.0 - Math.pow(distFromCenter / maxSpread, 2));
+    const c = COHORTS[workstationCohort] || COHORTS.glioma;
+    const cx = dx + c.cx * drawW;
+    const cy = dy + c.cy * drawH;
+    const rx = c.rx * drawW * scaleFactor;
+    const ry = c.ry * drawH * scaleFactor;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, c.angle || 0, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(22, 171, 169, ${(0.45 * scaleFactor).toFixed(2)})`;
+    ctx.fill();
+    ctx.strokeStyle = '#16aba9';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Calliper Tag
+    if (distFromCenter <= 4) {
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(cx - rx, cy); ctx.lineTo(cx + rx, cy);
+      ctx.moveTo(cx, cy - ry); ctx.lineTo(cx, cy + ry);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Crosshair HUD
+  ctx.save();
+  ctx.strokeStyle = 'rgba(22, 171, 169, 0.25)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+  ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 async function handleWorkstationUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
@@ -866,6 +1237,12 @@ async function handleWorkstationUpload(e) {
       const initVolEl = document.getElementById('wsSimInitialVol');
       if (initVolEl) initVolEl.textContent = `${vol.toFixed(2)} cm³`;
       updateWorkstationSimulator();
+
+      if (currentViewportMode === '3d') {
+        update3DTumor('custom', vol, sub);
+      } else if (currentViewportMode === 'stack') {
+        renderStackSlice(currentStackSlice);
+      }
 
       const majEl = document.getElementById('wsMajor');
       const minEl = document.getElementById('wsMinor');
@@ -1118,7 +1495,13 @@ window.addEventListener('DOMContentLoaded', () => {
     syncCanvasSizes();
     renderLens();
     if (document.getElementById('stage-workstation')?.classList.contains('is-active')) {
-      renderWorkstationCanvas();
+      if (currentViewportMode === '2d') {
+        renderWorkstationCanvas();
+      } else if (currentViewportMode === '3d') {
+        onThreeResize();
+      } else if (currentViewportMode === 'stack') {
+        renderStackSlice(currentStackSlice);
+      }
     }
   });
 });

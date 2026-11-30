@@ -1418,6 +1418,128 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+/* Floating Viewport Mode Switcher Pill */
+.viewport-mode-bar {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 24, 24, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(22, 171, 169, 0.35);
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  z-index: 15;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+.viewport-mode-pill {
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.viewport-mode-pill:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.viewport-mode-pill.is-active {
+  background: #16aba9;
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(22, 171, 169, 0.4);
+}
+
+/* 3D Viewport Controls */
+.three-controls-pill {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0, 24, 24, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(22, 171, 169, 0.3);
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  z-index: 15;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+.three-ctrl-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.three-ctrl-btn:hover {
+  background: rgba(22, 171, 169, 0.35);
+  border-color: #16aba9;
+}
+
+.three-ctrl-btn.is-active {
+  background: #16aba9;
+  border-color: #16aba9;
+  box-shadow: 0 0 12px rgba(22, 171, 169, 0.4);
+}
+
+.three-compass-badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: rgba(0, 20, 20, 0.7);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(22, 171, 169, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  text-align: right;
+  z-index: 15;
+}
+
+/* Multi-Slice Stack Scrubber */
+.stack-scrubber-bar {
+  position: absolute;
+  bottom: 12px;
+  left: 20px;
+  right: 20px;
+  background: rgba(0, 24, 24, 0.85);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(22, 171, 169, 0.3);
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  z-index: 15;
+}
+
 /* Holographic HUD Clinical Scanner Overlay */
 .hud-scan-overlay {
   position: absolute;

@@ -8,6 +8,9 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <!-- Smooth Inertial Scroll Engine (Lenis) -->
   <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.23/bundled/lenis.min.js"></script>
+  <!-- Three.js & OrbitControls 3D Neuro-Visualization Engine -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
 <body>
 
@@ -589,9 +592,61 @@
         </div>
       </aside>
 
-      <!-- Center: 4K Canvas Viewport -->
+      <!-- Center: 4K Multi-Modal Canvas Viewport -->
       <section class="cockpit-center-viewport cascade-in delay-2" id="workstationCenter">
-        <canvas id="workstationCanvas" style="width: 100%; height: 100%; object-fit: contain;"></canvas>
+        <!-- Floating Viewport Mode Switcher Pill -->
+        <div class="viewport-mode-bar">
+          <button class="viewport-mode-pill is-active" id="btnMode2D" onclick="setViewportMode('2d')">
+            <i class="fa-solid fa-layer-group"></i> 2D Orthogonal Slice
+          </button>
+          <button class="viewport-mode-pill" id="btnMode3D" onclick="setViewportMode('3d')">
+            <i class="fa-solid fa-cubes"></i> 3D Volumetric Mesh
+          </button>
+          <button class="viewport-mode-pill" id="btnModeStack" onclick="setViewportMode('stack')">
+            <i class="fa-solid fa-film"></i> Multi-Slice Stack
+          </button>
+        </div>
+
+        <!-- MODE 1: 2D Orthogonal Slice Viewport -->
+        <div id="view2DContainer" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;">
+          <canvas id="workstationCanvas" style="width: 100%; height: 100%; object-fit: contain;"></canvas>
+        </div>
+
+        <!-- MODE 2: 3D Interactive Volumetric Glass-Brain Viewport -->
+        <div id="view3DContainer" style="width: 100%; height: 100%; display: none; position: relative;">
+          <div id="threeCanvasMount" style="width: 100%; height: 100%;"></div>
+          <!-- 3D Viewport Controls Pill -->
+          <div class="three-controls-pill">
+            <button class="three-ctrl-btn is-active" id="btn3dAutoRotate" onclick="toggle3DAutoRotate()">
+              <i class="fa-solid fa-rotate"></i> Auto-Rotate
+            </button>
+            <div style="display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: #ffffff; padding: 0 8px;">
+              <span>Cortex:</span>
+              <input type="range" id="threeCortexOpacity" min="5" max="80" value="30" style="width: 70px; accent-color: #16aba9;" oninput="update3DCortexOpacity(this.value)" />
+            </div>
+            <button class="three-ctrl-btn" onclick="reset3DCamera()">
+              <i class="fa-solid fa-arrows-to-dot"></i> Reset
+            </button>
+          </div>
+          <!-- 3D Anatomical Compass Badge -->
+          <div class="three-compass-badge">
+            <span class="mono" style="color: #16aba9; font-weight: 800; font-size: 0.76rem;">3D NEURO-ATLAS</span>
+            <span style="font-size: 0.65rem; color: rgba(255,255,255,0.7); display: block;">R: Right • L: Left • A: Anterior</span>
+          </div>
+        </div>
+
+        <!-- MODE 3: Multi-Slice PACS Axial Stack Scrubber -->
+        <div id="viewStackContainer" style="width: 100%; height: 100%; display: none; position: relative; flex-direction: column; align-items: center; justify-content: center;">
+          <canvas id="stackCanvas" style="width: 100%; height: calc(100% - 56px); object-fit: contain;"></canvas>
+          <div class="stack-scrubber-bar">
+            <button class="three-ctrl-btn" id="btnStackCine" onclick="toggleStackCine()">
+              <i class="fa-solid fa-play"></i> Cine Play
+            </button>
+            <span class="mono" id="stackSliceLabel" style="font-size: 0.8rem; color: #ffffff; min-width: 95px;">Slice 16 / 32</span>
+            <input type="range" id="stackSlider" min="1" max="32" value="16" style="flex: 1; accent-color: #16aba9;" oninput="onStackSliderChange(this.value)" />
+            <span class="mono" id="stackDepthLabel" style="font-size: 0.75rem; color: #16aba9; min-width: 75px; text-align: right;">Z: +12.4 mm</span>
+          </div>
+        </div>
 
         <!-- Holographic HUD Clinical Scanning Overlay -->
         <div class="hud-scan-overlay" id="scanHudOverlay">
