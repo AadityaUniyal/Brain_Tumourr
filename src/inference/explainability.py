@@ -49,9 +49,9 @@ class GradCAM:
         if target_class is None:
             target_class = torch.argmax(logits, dim=-1).item()
 
-        self.model.zero_grad()
+        self.model.zero_grad(set_to_none=True)
         loss = logits[0, target_class]
-        loss.backward(retain_graph=True)
+        loss.backward(retain_graph=False)
 
         # Global average pooling of gradients
         pooled_gradients = torch.mean(self.gradients, dim=[0, 2, 3])
@@ -63,6 +63,11 @@ class GradCAM:
 
         heatmap = torch.mean(activations, dim=0).detach().cpu().numpy()
         heatmap = np.maximum(heatmap, 0)  # ReLU on weighted map
+
+        # Clear gradient and activation cache to prevent memory accumulation
+        self.gradients = None
+        self.activations = None
+        self.model.zero_grad(set_to_none=True)
 
         # Resize to input resolution
         _, _, h, w = input_tensor.shape

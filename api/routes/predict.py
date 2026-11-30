@@ -20,6 +20,8 @@ from src.services.aws_service import aws_service
 
 router = APIRouter(prefix="/api/v1", tags=["Diagnostic & Radiogenomics Inference"])
 
+MAX_UPLOAD_SIZE = 35 * 1024 * 1024  # 35 MB security threshold for volumetric scan uploads
+
 # Global singleton predictor instances
 _predictor = None
 _radiogenomics_predictor = None
@@ -60,6 +62,18 @@ async def diagnose_scan(
 ):
     try:
         content = await file.read()
+        if not content or len(content) == 0:
+            raise HTTPException(status_code=400, detail="Uploaded file is empty (0 bytes). Please provide a valid MRI scan.")
+        if len(content) > MAX_UPLOAD_SIZE:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Uploaded file exceeds maximum allowed threshold of 35MB (received {len(content) / (1024*1024):.1f}MB)."
+            )
+        if slice_thickness_mm <= 0.0:
+            raise HTTPException(status_code=400, detail=f"Invalid slice_thickness_mm ({slice_thickness_mm}). Must be greater than 0.")
+        if pixel_spacing_mm <= 0.0:
+            raise HTTPException(status_code=400, detail=f"Invalid pixel_spacing_mm ({pixel_spacing_mm}). Must be greater than 0.")
+
         predictor = get_predictor()
 
         # Check for native DICOM tags
@@ -125,6 +139,8 @@ async def diagnose_scan(
             gradcam_base64=cam_overlay_b64,
             mask_base64=mask_b64,
         )
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Diagnostic pipeline error: {str(e)}")
 
@@ -138,6 +154,16 @@ async def analyze_radiogenomics(
 ):
     try:
         content = await file.read()
+        if not content or len(content) == 0:
+            raise HTTPException(status_code=400, detail="Uploaded file is empty (0 bytes). Please provide a valid MRI scan.")
+        if len(content) > MAX_UPLOAD_SIZE:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Uploaded file exceeds maximum allowed threshold of 35MB (received {len(content) / (1024*1024):.1f}MB)."
+            )
+        if patient_age < 0.0 or patient_age > 130.0:
+            raise HTTPException(status_code=400, detail=f"Invalid patient_age ({patient_age}). Must be between 0 and 130 years.")
+
         rad_predictor = get_radiogenomics_predictor()
 
         # If DICOM, override default age/sex if available
@@ -160,6 +186,8 @@ async def analyze_radiogenomics(
             is_gbm=is_gbm,
         )
         return RadiogenomicsResponse(**result)
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Radiogenomics pipeline error: {str(e)}")
 
@@ -180,6 +208,20 @@ async def export_tumor_board_report(
     """
     try:
         content = await file.read()
+        if not content or len(content) == 0:
+            raise HTTPException(status_code=400, detail="Uploaded file is empty (0 bytes). Please provide a valid MRI scan.")
+        if len(content) > MAX_UPLOAD_SIZE:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Uploaded file exceeds maximum allowed threshold of 35MB (received {len(content) / (1024*1024):.1f}MB)."
+            )
+        if slice_thickness_mm <= 0.0:
+            raise HTTPException(status_code=400, detail=f"Invalid slice_thickness_mm ({slice_thickness_mm}). Must be greater than 0.")
+        if pixel_spacing_mm <= 0.0:
+            raise HTTPException(status_code=400, detail=f"Invalid pixel_spacing_mm ({pixel_spacing_mm}). Must be greater than 0.")
+        if patient_age < 0.0 or patient_age > 130.0:
+            raise HTTPException(status_code=400, detail=f"Invalid patient_age ({patient_age}). Must be between 0 and 130 years.")
+
         predictor = get_predictor()
         rad_predictor = get_radiogenomics_predictor()
 
@@ -270,6 +312,8 @@ async def export_tumor_board_report(
             media_type="application/pdf",
             headers={"Content-Disposition": f"attachment; filename={safe_filename}"}
         )
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"PDF report generation error: {str(e)}")
 

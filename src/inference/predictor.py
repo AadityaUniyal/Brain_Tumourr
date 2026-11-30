@@ -67,8 +67,8 @@ class ClinicalPredictor:
         img_3c = np.repeat(np.expand_dims(preprocessed_2d, axis=0), 3, axis=0)
         tensor = torch.tensor(img_3c, dtype=torch.float32).unsqueeze(0).to(self.device)
 
-        # Forward pass
-        with torch.set_grad_enabled(True):
+        # Forward pass (eval mode with zero gradient memory retention)
+        with torch.no_grad():
             outputs = self.model(tensor)
             logits = outputs["logits"]
             seg_logits = outputs["seg_mask"]

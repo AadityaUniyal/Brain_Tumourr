@@ -28,10 +28,15 @@ def extract_slice_radiomics(image: np.ndarray, mask: np.ndarray) -> dict:
     
     # 1. First-Order Intensity Statistics
     feats["intensity_mean"] = float(np.mean(tumor_pixels))
-    feats["intensity_std"] = float(np.std(tumor_pixels))
+    std = float(np.std(tumor_pixels))
+    feats["intensity_std"] = std
     feats["intensity_variance"] = float(np.var(tumor_pixels))
-    feats["intensity_skewness"] = float(stats.skew(tumor_pixels))
-    feats["intensity_kurtosis"] = float(stats.kurtosis(tumor_pixels))
+    if std > 1e-4:
+        feats["intensity_skewness"] = float(stats.skew(tumor_pixels))
+        feats["intensity_kurtosis"] = float(stats.kurtosis(tumor_pixels))
+    else:
+        feats["intensity_skewness"] = 0.0
+        feats["intensity_kurtosis"] = 0.0
     feats["intensity_median"] = float(np.median(tumor_pixels))
     feats["intensity_p10"] = float(np.percentile(tumor_pixels, 10))
     feats["intensity_p90"] = float(np.percentile(tumor_pixels, 90))

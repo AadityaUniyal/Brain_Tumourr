@@ -19,11 +19,11 @@ app = FastAPI(
     version="2.0.0",
 )
 
-# CORS configuration for web clients
+# CORS configuration for web clients (CloudFront, local workstation, PACS clients)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
