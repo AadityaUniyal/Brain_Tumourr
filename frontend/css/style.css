@@ -1329,9 +1329,12 @@ body {
 .cockpit-tabs {
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: var(--pol-bg-mint);
-  padding: 4px;
+  gap: 6px;
+  background: rgba(22, 171, 169, 0.08);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(22, 171, 169, 0.2);
+  padding: 5px;
   border-radius: var(--radius-pill);
 }
 
@@ -1345,16 +1348,39 @@ body {
   padding: 8px 18px;
   border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   align-items: center;
   gap: 8px;
+  position: relative;
+}
+
+.cockpit-tab-btn:hover {
+  color: var(--pol-deep-green);
+  background: rgba(255, 255, 255, 0.5);
 }
 
 .cockpit-tab-btn.is-active {
   background: #ffffff;
   color: var(--pol-deep-green);
-  box-shadow: 0 2px 8px rgba(0, 84, 83, 0.12);
+  box-shadow: 0 3px 12px rgba(0, 84, 83, 0.14);
+  font-weight: 700;
+}
+
+/* Silky Tab Transition Animation */
+.tab-pane-animated {
+  animation: tabFadeIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes tabFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.995);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .cockpit-workspace-grid {
@@ -1369,14 +1395,14 @@ body {
 
 .cockpit-sidebar-panel {
   background: #ffffff;
-  border: 1px solid var(--pol-border-subtle);
+  border: 1px solid rgba(0, 84, 83, 0.1);
   border-radius: var(--radius-lg);
   padding: 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
   overflow-y: auto;
-  box-shadow: var(--shadow-sm);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 24px rgba(0, 84, 83, 0.04);
 }
 
 .cockpit-center-viewport {
@@ -1384,11 +1410,182 @@ body {
   border-radius: var(--radius-lg);
   position: relative;
   overflow: hidden;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
   min-height: 480px;
   display: flex;
   align-items: center;
   justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Holographic HUD Clinical Scanner Overlay */
+.hud-scan-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+  z-index: 20;
+  background: radial-gradient(circle at center, rgba(22, 171, 169, 0.1) 0%, rgba(0, 0, 0, 0.55) 100%);
+  border-radius: var(--radius-lg);
+  align-items: center;
+  justify-content: center;
+}
+
+.hud-scan-overlay.is-scanning {
+  display: flex;
+}
+
+.hud-laser-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 0%, #16aba9 25%, #ffffff 50%, #16aba9 75%, transparent 100%);
+  box-shadow: 0 0 16px #16aba9, 0 0 32px #16aba9, 0 0 48px #16aba9;
+  animation: laserSweep 1.8s infinite ease-in-out;
+}
+
+@keyframes laserSweep {
+  0% { top: 6%; opacity: 0.3; }
+  50% { top: 92%; opacity: 1; }
+  100% { top: 6%; opacity: 0.3; }
+}
+
+.hud-corner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: #16aba9;
+  border-style: solid;
+  pointer-events: none;
+}
+.hud-corner-tl { top: 20px; left: 20px; border-width: 3px 0 0 3px; }
+.hud-corner-tr { top: 20px; right: 20px; border-width: 3px 3px 0 0; }
+.hud-corner-bl { bottom: 20px; left: 20px; border-width: 0 0 3px 3px; }
+.hud-corner-br { bottom: 20px; right: 20px; border-width: 0 3px 3px 0; }
+
+.hud-center-card {
+  background: rgba(0, 30, 30, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(22, 171, 169, 0.5);
+  border-radius: var(--radius-md);
+  padding: 20px 28px;
+  text-align: center;
+  color: #ffffff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), 0 0 24px rgba(22, 171, 169, 0.3);
+  max-width: 380px;
+}
+
+.hud-scan-title {
+  font-size: 0.82rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #16aba9;
+  font-weight: 800;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.hud-scan-ticker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  color: #ffffff;
+  line-height: 1.5;
+}
+
+/* PACS Registry Table Luxury Enhancements */
+.pacs-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #ffffff;
+  border: 1px solid var(--pol-border-medium);
+  border-radius: var(--radius-pill);
+  padding: 8px 18px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0, 84, 83, 0.05);
+}
+
+.pacs-search-input {
+  border: none;
+  outline: none;
+  width: 100%;
+  font-family: inherit;
+  font-size: 0.88rem;
+  color: var(--pol-charcoal);
+}
+
+.pacs-filter-chips {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.pacs-filter-chip {
+  background: var(--pol-bg-mint);
+  border: 1px solid var(--pol-border-subtle);
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--pol-ink-body);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pacs-filter-chip.is-active, .pacs-filter-chip:hover {
+  background: var(--pol-deep-green);
+  color: #ffffff;
+  border-color: var(--pol-deep-green);
+}
+
+.registry-table tr {
+  transition: all 0.2s ease;
+}
+
+.registry-table tbody tr:hover {
+  background: rgba(22, 171, 169, 0.05) !important;
+  transform: scale(1.002);
+}
+
+.pulse-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  background: #10b981;
+  box-shadow: 0 0 0 rgba(16, 185, 129, 0.4);
+  animation: pulse-dot-anim 1.8s infinite;
+}
+
+@keyframes pulse-dot-anim {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+  70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+/* Copy hash button micro-interaction */
+.btn-copy-hash {
+  background: rgba(0, 84, 83, 0.08);
+  border: 1px solid rgba(0, 84, 83, 0.15);
+  border-radius: var(--radius-pill);
+  padding: 4px 10px;
+  font-size: 0.74rem;
+  font-family: inherit;
+  color: var(--pol-deep-green);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-copy-hash:hover {
+  background: var(--pol-deep-green);
+  color: #ffffff;
 }
 
 /* ==========================================================================

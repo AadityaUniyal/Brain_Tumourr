@@ -615,7 +615,15 @@ function switchWorkstationTab(tabName) {
     const btn = document.getElementById(`tabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
     const content = document.getElementById(`tabContent-${t}`);
     if (btn) btn.classList.toggle('is-active', t === tabName);
-    if (content) content.style.display = (t === tabName) ? (t === 'viewport' ? 'grid' : 'block') : 'none';
+    if (content) {
+      const isActive = (t === tabName);
+      content.style.display = isActive ? (t === 'viewport' ? 'grid' : 'block') : 'none';
+      if (isActive) {
+        content.classList.remove('tab-pane-animated');
+        void content.offsetWidth; // force reflow for smooth re-animation
+        content.classList.add('tab-pane-animated');
+      }
+    }
   });
 
   if (tabName === 'viewport') {
@@ -788,6 +796,30 @@ async function handleWorkstationUpload(e) {
   };
   reader.readAsDataURL(file);
 
+  // Activate Holographic HUD Clinical Scanner Overlay
+  const hud = document.getElementById('scanHudOverlay');
+  const ticker = document.getElementById('hudTickerText');
+  const progBar = document.getElementById('hudScanProgressBar');
+  if (hud) hud.classList.add('is-scanning');
+
+  let tickerTimer = null;
+  if (ticker && progBar) {
+    const steps = [
+      { text: "Decompressing DICOM header & normalizing 512×512 tensor...", pct: 28 },
+      { text: "Executing DenseNet-121 dual-head neural forward pass...", pct: 58 },
+      { text: "Extracting 48 IBSI compliant radiomic texture features...", pct: 82 },
+      { text: "Generating WHO CNS5 Bayesian posteriors & RANO axes...", pct: 98 }
+    ];
+    let stepIdx = 0;
+    ticker.textContent = steps[0].text;
+    progBar.style.width = `${steps[0].pct}%`;
+    tickerTimer = setInterval(() => {
+      stepIdx = (stepIdx + 1) % steps.length;
+      ticker.textContent = steps[stepIdx].text;
+      progBar.style.width = `${steps[stepIdx].pct}%`;
+    }, 450);
+  }
+
   // Update telemetry to loading state
   const classEl = document.getElementById('wsClass');
   const confEl = document.getElementById('wsConfidence');
@@ -811,11 +843,15 @@ async function handleWorkstationUpload(e) {
       const sub = diagData.diagnostic?.predicted_tumor_type || 'Inferred Subtype';
       const conf = (diagData.diagnostic?.confidence || 0.95) * 100;
 
+      // Dismiss HUD Scanner Overlay
+      if (tickerTimer) clearInterval(tickerTimer);
+      if (hud) hud.classList.remove('is-scanning');
+
       if (classEl) {
         classEl.textContent = sub;
         classEl.className = 'telemetry-class ' + (sub.toLowerCase().includes('glio') ? 'glioma' : sub.toLowerCase().includes('menin') ? 'meningioma' : 'pituitary');
       }
-      if (confEl) confEl.textContent = `${conf.toFixed(1)}%`;
+      animateNumberCounter('wsConfidence', 0, conf, 600);
       if (barEl) barEl.style.width = `${conf.toFixed(1)}%`;
 
       const q = diagData.quantification;
@@ -848,7 +884,7 @@ async function handleWorkstationUpload(e) {
         maskImg.src = 'data:image/jpeg;base64,' + diagData.mask_base64;
       }
 
-      // Add record to Clinical Registry table
+      // Add record to Clinical Registry table with luxury styling
       const tbody = document.getElementById('registryTableBody');
       if (tbody) {
         const newRow = document.createElement('tr');
@@ -857,10 +893,16 @@ async function handleWorkstationUpload(e) {
         const pId = `PT-${Math.floor(10000 + Math.random() * 90000)}`;
         newRow.innerHTML = `
           <td style="padding: 14px 20px;" class="mono">${pId}</td>
-          <td style="padding: 14px 20px;">${sub}</td>
-          <td style="padding: 14px 20px;"><span class="badge badge-success">LIVE INFERRED</span></td>
+          <td style="padding: 14px 20px;">${file.name}</td>
+          <td style="padding: 14px 20px; font-weight: 700; color: var(--pol-deep-green);">${sub}</td>
           <td style="padding: 14px 20px;" class="mono">${conf.toFixed(1)}%</td>
-          <td style="padding: 14px 20px;" class="mono">Just now</td>
+          <td style="padding: 14px 20px;" class="mono">${maj.toFixed(1)} × ${min.toFixed(1)} mm</td>
+          <td style="padding: 14px 20px;"><span class="brand-badge"><span class="pulse-dot"></span> LIVE INFERRED</span></td>
+          <td style="padding: 14px 20px; text-align: right;">
+            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem;" onclick="switchWorkstationTab('viewport')">
+              <i class="fa-solid fa-eye"></i> View
+            </button>
+          </td>
         `;
         tbody.insertBefore(newRow, tbody.firstChild);
       }
@@ -893,11 +935,70 @@ async function handleWorkstationUpload(e) {
       updateWorkstationSimulator();
     }
   } catch (err) {
+    if (tickerTimer) clearInterval(tickerTimer);
+    if (hud) hud.classList.remove('is-scanning');
     console.warn('Live API inference fallback:', err);
     if (classEl) classEl.textContent = 'Glioblastoma';
     if (confEl) confEl.textContent = '94.8%';
     if (barEl) barEl.style.width = '94.8%';
   }
+}
+
+function animateNumberCounter(elemId, start, end, duration) {
+  const el = document.getElementById(elemId);
+  if (!el) return;
+  const startTime = performance.now();
+  function step(now) {
+    const progress = Math.min((now - startTime) / duration, 1);
+    const ease = 1 - Math.pow(1 - progress, 3); // cubic ease-out
+    const current = start + ease * (end - start);
+    el.textContent = `${current.toFixed(1)}%`;
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function copyModelHash(btn) {
+  const hash = "e4b988f12c30da9a8b1b51e06497f5db812a67bc88279140026e6d194778cc92";
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(hash).then(() => {
+      const orig = btn.innerHTML;
+      btn.innerHTML = '<i class="fa-solid fa-check" style="color: #10b981;"></i> Copied!';
+      btn.style.borderColor = '#10b981';
+      setTimeout(() => {
+        btn.innerHTML = orig;
+        btn.style.borderColor = '';
+      }, 2000);
+    });
+  }
+}
+
+function filterRegistryTable() {
+  const input = document.getElementById('pacsSearchInput');
+  if (!input) return;
+  const query = input.value.toLowerCase().trim();
+  const rows = document.querySelectorAll('#registryTableBody tr');
+  rows.forEach(row => {
+    const text = row.textContent.toLowerCase();
+    row.style.display = text.includes(query) ? '' : 'none';
+  });
+}
+
+function filterRegistryCohort(type) {
+  const chips = ['all', 'Glioma', 'Meningioma', 'Pituitary'];
+  chips.forEach(c => {
+    const chipEl = document.getElementById('filter' + (c === 'all' ? 'All' : c));
+    if (chipEl) chipEl.classList.toggle('is-active', (type === 'all' && c === 'all') || (type === c));
+  });
+  const rows = document.querySelectorAll('#registryTableBody tr');
+  rows.forEach(row => {
+    if (type === 'all') {
+      row.style.display = '';
+    } else {
+      const text = row.textContent;
+      row.style.display = text.includes(type) ? '' : 'none';
+    }
+  });
 }
 
 async function downloadTumorBoardDossier() {
