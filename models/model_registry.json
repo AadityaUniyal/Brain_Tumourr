@@ -11,6 +11,7 @@
       "input_resolution": [3, 128, 128],
       "output_classes": ["Meningioma", "Glioma", "Pituitary"],
       "checkpoint_relpath": "models/checkpoints/neurovision_dualhead_best.pt",
+      "sha256": "728e97161aabc3b49d9a571d85cf5b47e17a157557e25b67f5a0ad40b29e94bd",
       "status": "Production-Active",
       "benchmark_metrics": {
         "macro_auroc": 0.9631,

@@ -68,6 +68,15 @@ class DICOMParser:
         # 1. Extract Pixel Array
         pixel_array = ds.pixel_array.astype(np.float32)
 
+        # Handle 3D / multi-frame / RGB DICOM volume
+        if pixel_array.ndim == 3:
+            if pixel_array.shape[2] == 3:  # RGB slice
+                pixel_array = 0.2989 * pixel_array[:, :, 0] + 0.5870 * pixel_array[:, :, 1] + 0.1140 * pixel_array[:, :, 2]
+            elif pixel_array.shape[0] < pixel_array.shape[1]:  # Multi-slice stack [slices, H, W] -> pick central slice
+                pixel_array = pixel_array[pixel_array.shape[0] // 2]
+            else:
+                pixel_array = pixel_array[:, :, 0]
+
         # Apply RescaleSlope & RescaleIntercept if present
         slope = getattr(ds, "RescaleSlope", 1.0)
         intercept = getattr(ds, "RescaleIntercept", 0.0)
@@ -85,10 +94,18 @@ class DICOMParser:
         try:
             spacing_y = float(pixel_spacing[0])
             spacing_x = float(pixel_spacing[1])
+            if spacing_y <= 0 or spacing_x <= 0:
+                spacing_y, spacing_x = 1.0, 1.0
         except (IndexError, TypeError, ValueError):
             spacing_y, spacing_x = 1.0, 1.0
 
-        slice_thickness = float(getattr(ds, "SliceThickness", 3.0))
+        try:
+            raw_thickness = getattr(ds, "SliceThickness", 3.0)
+            slice_thickness = float(raw_thickness) if raw_thickness else 3.0
+            if slice_thickness <= 0.0:
+                slice_thickness = 3.0
+        except (ValueError, TypeError):
+            slice_thickness = 3.0
 
         # Field strength
         field_strength = getattr(ds, "MagneticFieldStrength", None)

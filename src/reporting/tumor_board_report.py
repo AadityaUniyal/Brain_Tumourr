@@ -327,7 +327,7 @@ class TumorBoardReportGenerator:
         elements.append(Spacer(1, 10))
 
         # 6. Governance & Cryptographic Provenance Footer
-        sha_hash = "b9284f0bd78a34c56ad4a47998910cf507d78ab38cf36283810ba92ebc4971c5"
+        sha_hash = "728e97161aabc3b49d9a571d85cf5b47e17a157557e25b67f5a0ad40b29e94bd"
         elements.append(HRFlowable(width="100%", thickness=0.8, color=colors.HexColor("#cbd5e1"), spaceAfter=6))
         footer_text = (
             f"<b>Model Provenance SHA-256:</b> <code>{sha_hash}</code> | "

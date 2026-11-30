@@ -829,6 +829,11 @@ function initThreeDViewer() {
   const container = document.getElementById('threeCanvasMount');
   if (!container || typeof THREE === 'undefined') return;
 
+  if (threeAnimId) {
+    cancelAnimationFrame(threeAnimId);
+    threeAnimId = null;
+  }
+
   const w = container.clientWidth || 600;
   const h = container.clientHeight || 500;
 
@@ -930,6 +935,7 @@ function initThreeDViewer() {
     threeRenderer.render(threeScene, threeCamera);
   }
   animate3D();
+  window.addEventListener('resize', onThreeResize);
 }
 
 function update3DTumor(cohortKey, customVol, customSubtype) {
@@ -1336,7 +1342,7 @@ function animateNumberCounter(elemId, start, end, duration) {
 }
 
 function copyModelHash(btn) {
-  const hash = "e4b988f12c30da9a8b1b51e06497f5db812a67bc88279140026e6d194778cc92";
+  const hash = "728e97161aabc3b49d9a571d85cf5b47e17a157557e25b67f5a0ad40b29e94bd";
   if (navigator.clipboard) {
     navigator.clipboard.writeText(hash).then(() => {
       const orig = btn.innerHTML;
