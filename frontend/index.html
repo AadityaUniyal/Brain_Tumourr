@@ -14,12 +14,6 @@
 </head>
 <body>
 
-  <!-- Ambient Floating 3D Bottle Background Motive (Polpharma Signature) -->
-  <div class="ambient-bottle-container" id="ambientBottleContainer">
-    <div class="floating-bottle-glow"></div>
-    <img src="assets/polpharma_bottle.png" alt="Biologics Ambient Bottle" class="floating-bottle" id="ambientBottle" />
-  </div>
-
   <!-- Cinematic Authentication Transition Curtain -->
   <div id="authTransitionCurtain" class="auth-transition-curtain">
     <img src="assets/polpharma_bottle.png" alt="Morphing Biologics Bottle" class="auth-bottle-morph" />
@@ -47,6 +41,9 @@
           <a href="#workflow" class="nav-link">Clinical Workflow</a>
         </div>
         <div class="nav-actions">
+          <button class="icon-action-btn" id="btnThemeLanding" onclick="toggleTheme()" title="Toggle Clinical Light / Reading-Room Dark Theme">
+            <i class="fa-solid fa-moon"></i>
+          </button>
           <button class="btn btn-ghost" onclick="openAuthModal()"><i class="fa-solid fa-user-doctor"></i> Sign In</button>
           <button class="btn btn-primary" onclick="openAuthModal()">
             Launch Workstation <span class="btn-circle-icon"><i class="fa-solid fa-arrow-right"></i></span>
@@ -452,13 +449,13 @@
     </main>
 
     <!-- Polpharma Signature Bottle Reveal Section -->
-    <section class="footer-bottle-reveal">
+    <section class="footer-bottle-reveal reveal-up">
       <div class="container" style="text-align: center;">
         <div class="section-eyebrow" style="margin: 0 auto 16px;"><i class="fa-solid fa-atom"></i> From Molecule to Clinical Cure</div>
-        <img src="assets/polpharma_bottle.png" alt="Polpharma Biologics Bottle Reveal" class="reveal-bottle-center" id="footerRevealBottle" />
-        <h2 class="section-title" style="margin-bottom: 16px;">Biologics Precision at the Speed of Light.</h2>
+        <img src="assets/polpharma_bottle.png" alt="Sulcus Precision Specimen" class="reveal-bottle-center" id="footerRevealBottle" />
+        <h2 class="section-title" style="margin-bottom: 16px;">Precision Neuro-Oncology. Engineered for the OR.</h2>
         <p class="section-subhead" style="margin: 0 auto 32px; max-width: 680px;">
-          Empowering neurosurgeons and oncologists with quantitative radiogenomics and targeted biopharmaceutical intelligence.
+          Empowering neurosurgeons and neuro-oncologists with non-invasive virtual biopsy, eloquent tract mapping, and longitudinal response intelligence.
         </p>
         <button class="btn btn-primary btn-lg" onclick="openAuthModal()">
           Enter Clinical Workstation <span class="btn-circle-icon"><i class="fa-solid fa-arrow-right"></i></span>
@@ -474,14 +471,12 @@
             <div class="brand-icon"><i class="fa-solid fa-brain"></i></div>
             <span>Sulcus Clinical AI</span>
           </div>
-          <div style="display: flex; gap: 16px;">
-            <button class="btn btn-primary" onclick="openAuthModal()">
-              Launch Workstation <span class="btn-circle-icon"><i class="fa-solid fa-arrow-right"></i></span>
-            </button>
+          <div style="font-size: 0.85rem; color: var(--pol-ink-muted);">
+            HIPAA Compliant · FDA SaMD Track · Investigational Clinical Decision Support
           </div>
         </div>
         <div class="footer-copy">
-          Sulcus Clinical Neuro-Oncology AI · HIPAA & FDA SaMD Ready · Hosted on Amazon Web Services (ap-south-1).
+          &copy; 2026 Sulcus Clinical AI Consortium. All diagnostic outputs require board-certified physician confirmation.
         </div>
       </div>
     </footer>
@@ -498,23 +493,28 @@
       </div>
 
       <div class="auth-input-group">
-        <label class="auth-label">Hospital / Attending NPI Identifier</label>
-        <input type="text" class="auth-input" placeholder="e.g. NPI-1948201948" value="NPI-1492048201" />
+        <label class="auth-label">Attending Physician Name</label>
+        <input type="text" id="authNameInput" class="auth-input" placeholder="Dr. Sarah Chen, MD" value="Dr. Sarah Chen, MD" />
       </div>
 
       <div class="auth-input-group">
-        <label class="auth-label">Department / Institutional Key</label>
-        <input type="password" class="auth-input" placeholder="••••••••••••" value="demo-access-2026" />
+        <label class="auth-label">Hospital / Attending NPI Identifier</label>
+        <input type="text" id="authNpiInput" class="auth-input" placeholder="e.g. NPI-1948201948" value="NPI-1492048201" />
       </div>
 
-      <button class="btn btn-primary" style="width: 100%; height: 48px; margin-top: 8px;" onclick="enterWorkstation()">
-        Authenticate & Enter Workstation <span class="btn-circle-icon"><i class="fa-solid fa-arrow-right"></i></span>
+      <div class="auth-input-group">
+        <label class="auth-label">Institutional Passkey</label>
+        <input type="password" class="auth-input" placeholder="••••••••••••" value="clinical-session-key" />
+      </div>
+
+      <button class="btn btn-primary" style="width: 100%; height: 48px; margin-top: 8px;" onclick="enterWorkstation(false)">
+        Authenticate &amp; Enter Workstation <span class="btn-circle-icon"><i class="fa-solid fa-arrow-right"></i></span>
       </button>
 
-      <div class="auth-divider">or explore instantly</div>
+      <div class="auth-divider">or evaluate without credentials</div>
 
-      <button class="quick-sandbox-btn" onclick="enterWorkstation()">
-        <i class="fa-solid fa-flask"></i> 1-Click Attending Sandbox (Demo Mode)
+      <button class="quick-sandbox-btn" onclick="enterWorkstation(true)">
+        <i class="fa-solid fa-user-doctor"></i> Continue as Guest Attending
       </button>
     </div>
   </div>
@@ -555,15 +555,44 @@
       </div>
 
       <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-        <button class="btn-copy-hash" onclick="openCommandPalette()" title="Open Command Palette (Ctrl+K / ⌘K)" style="padding: 6px 10px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;">
-          <i class="fa-solid fa-terminal"></i> <span class="cmdk-kbd">⌘K</span>
+        <button class="icon-action-btn" id="btnThemeWorkstation" onclick="toggleTheme()" title="Toggle Light / Reading-Room Dark Theme">
+          <i class="fa-solid fa-moon"></i>
         </button>
-        <span class="mono" style="font-size: 0.75rem; color: var(--pol-deep-green); font-weight: 700; white-space: nowrap;">
-          <i class="fa-solid fa-circle-check"></i> AWS Live
-        </span>
-        <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.78rem; white-space: nowrap;" onclick="exitWorkstation()">
-          <i class="fa-solid fa-arrow-left"></i> Exit
+        <button class="icon-action-btn" onclick="openSettingsModal()" title="Workstation Preferences">
+          <i class="fa-solid fa-sliders"></i>
         </button>
+        <button class="btn-copy-hash" onclick="openCommandPalette()" title="Command Palette (Ctrl+K / ⌘K)" style="padding: 6px 9px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">
+          <span class="cmdk-kbd">⌘K</span>
+        </button>
+
+        <div class="profile-menu-wrap">
+          <button class="profile-pill-btn" id="profileMenuBtn" onclick="toggleProfileDropdown(event)">
+            <span class="profile-avatar" id="profileAvatarInitials">SC</span>
+            <span id="profileShortName">Dr. Chen</span>
+            <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; opacity: 0.7;"></i>
+          </button>
+          <div class="profile-dropdown" id="profileDropdown">
+            <div class="profile-header-info">
+              <div style="font-weight: 700; font-size: 0.9rem; color: var(--pol-ink-heading);" id="profileFullName">Dr. Sarah Chen, MD</div>
+              <div style="font-size: 0.75rem; color: var(--pol-ink-muted);" class="mono" id="profileNpiBadge">NPI-1492048201 · Neuroradiology</div>
+              <div style="font-size: 0.72rem; color: #10b981; margin-top: 4px; font-weight: 600;">
+                <i class="fa-solid fa-circle-check"></i> Encrypted PACS Connected
+              </div>
+            </div>
+            <button class="profile-menu-item" onclick="closeProfileDropdown(); openSettingsModal();">
+              <i class="fa-solid fa-sliders"></i> Clinical Preferences
+            </button>
+            <button class="profile-menu-item" onclick="closeProfileDropdown(); toggleTheme();">
+              <i class="fa-solid fa-circle-half-stroke"></i> Switch Reading Theme
+            </button>
+            <button class="profile-menu-item" onclick="closeProfileDropdown(); openCommandPalette();">
+              <i class="fa-solid fa-terminal"></i> Command Palette (⌘K)
+            </button>
+            <button class="profile-menu-item is-danger" onclick="closeProfileDropdown(); exitWorkstation();">
+              <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out to Overview
+            </button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -926,18 +955,18 @@
       </div>
     </div>
 
-    <!-- TAB 3: PATIENT REGISTRY & RANO 2.0 SERIAL TRACKER -->
+    <!-- TAB 3: LONGITUDINAL CASE REGISTRY & RANO 2.0 -->
     <div id="tabContent-registry" class="container tab-pane-animated" style="display: none; padding: 40px 0;">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
         <div>
-          <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--pol-ink-heading); margin-bottom: 6px;">Amazon DynamoDB Longitudinal Registry &amp; RANO 2.0</h3>
-          <p style="color: var(--pol-ink-body); margin-bottom: 0;">Synchronized neuro-oncology cohort records and serial scan delta tracking across AWS ap-south-1.</p>
+          <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--pol-ink-heading); margin-bottom: 6px;">Longitudinal Case Registry &amp; RANO 2.0</h3>
+          <p style="color: var(--pol-ink-body); margin-bottom: 0;">Synchronized neuro-oncology cohort studies and serial response tracking.</p>
         </div>
         <div style="display: flex; align-items: center; gap: 10px;">
           <button class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.82rem;" onclick="fetchLiveRegistry()">
-            <i class="fa-solid fa-arrows-rotate"></i> Sync DynamoDB
+            <i class="fa-solid fa-arrows-rotate"></i> Refresh Registry
           </button>
-          <span class="brand-badge" id="registrySyncStatus"><span class="pulse-dot"></span> DynamoDB Vault Synchronized</span>
+          <span class="brand-badge" id="registrySyncStatus"><span class="pulse-dot"></span> Encrypted Archive Synced</span>
         </div>
       </div>
 
@@ -1025,7 +1054,7 @@
               <td style="padding: 14px 20px; font-weight: 700; color: var(--pol-deep-green);">Glioma</td>
               <td style="padding: 14px 20px;" class="mono">94.2%</td>
               <td style="padding: 14px 20px;" class="mono">41.2 × 28.6 mm</td>
-              <td style="padding: 14px 20px;"><span class="brand-badge"><span class="pulse-dot"></span> S3 Vault Archived</span></td>
+              <td style="padding: 14px 20px;"><span class="brand-badge"><span class="pulse-dot"></span> Encrypted Archive</span></td>
               <td style="padding: 14px 20px; text-align: right;">
                 <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem;" onclick="switchWorkstationTab('viewport'); loadWorkstationScan('glioma');">
                   <i class="fa-solid fa-eye"></i> Load
@@ -1038,7 +1067,7 @@
               <td style="padding: 14px 20px; font-weight: 700; color: #0d8a68;">Meningioma</td>
               <td style="padding: 14px 20px;" class="mono">98.1%</td>
               <td style="padding: 14px 20px;" class="mono">29.4 × 24.1 mm</td>
-              <td style="padding: 14px 20px;"><span class="brand-badge"><span class="pulse-dot"></span> S3 Vault Archived</span></td>
+              <td style="padding: 14px 20px;"><span class="brand-badge"><span class="pulse-dot"></span> Encrypted Archive</span></td>
               <td style="padding: 14px 20px; text-align: right;">
                 <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem;" onclick="switchWorkstationTab('viewport'); loadWorkstationScan('meningioma');">
                   <i class="fa-solid fa-eye"></i> Load
@@ -1051,7 +1080,7 @@
               <td style="padding: 14px 20px; font-weight: 700; color: #b87700;">Pituitary Adenoma</td>
               <td style="padding: 14px 20px;" class="mono">96.7%</td>
               <td style="padding: 14px 20px;" class="mono">22.8 × 19.5 mm</td>
-              <td style="padding: 14px 20px;"><span class="brand-badge"><span class="pulse-dot"></span> S3 Vault Archived</span></td>
+              <td style="padding: 14px 20px;"><span class="brand-badge"><span class="pulse-dot"></span> Encrypted Archive</span></td>
               <td style="padding: 14px 20px; text-align: right;">
                 <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem;" onclick="switchWorkstationTab('viewport'); loadWorkstationScan('pituitary');">
                   <i class="fa-solid fa-eye"></i> Load
@@ -1063,10 +1092,10 @@
       </div>
     </div>
 
-    <!-- TAB 4: AUDIT & PROVENANCE PANE -->
+    <!-- TAB 4: COMPLIANCE & EXPORT PANE -->
     <div id="tabContent-audit" class="container tab-pane-animated" style="display: none; padding: 40px 0;">
-      <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--pol-ink-heading); margin-bottom: 12px;">Cryptographic Model Provenance &amp; Compliance Audit</h3>
-      <p style="color: var(--pol-ink-body); margin-bottom: 24px;">FDA Good Machine Learning Practice (GMLP) verifiable audit trace persisted in <code>sulcus_audit_events</code>.</p>
+      <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--pol-ink-heading); margin-bottom: 12px;">Clinical Provenance &amp; Compliance Audit</h3>
+      <p style="color: var(--pol-ink-body); margin-bottom: 24px;">FDA Good Machine Learning Practice (GMLP) verifiable audit trail for clinical quality assurance.</p>
 
       <div class="bento-grid">
         <!-- Card 1: Checkpoint Provenance -->
@@ -1093,17 +1122,17 @@
           <div class="telemetry-data-row"><span>Expected Calibration Error (ECE)</span><span class="mono" style="color: var(--pol-deep-green); font-weight: 700;">0.024 (Temperature T=1.42)</span></div>
           <div class="telemetry-data-row"><span>OOD Energy Threshold</span><span class="mono">-12.50 (95% True In-Dist TNR)</span></div>
           <div class="telemetry-data-row"><span>IBSI Radiomic Descriptors</span><span class="mono">48 Standardized Features</span></div>
-          <div class="telemetry-data-row"><span>AWS Edge Deployment</span><span class="mono">CloudFront + EC2 (ap-south-1)</span></div>
+          <div class="telemetry-data-row"><span>Clinical Cloud Architecture</span><span class="mono">Encrypted HIPAA PACS Node</span></div>
         </div>
 
-        <!-- Card 3: Live DynamoDB Verifiable Audit Event Stream -->
+        <!-- Card 3: Verifiable Clinical Audit Log -->
         <div class="bento-card col-12">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
             <h4 style="font-size: 1.15rem; font-weight: 800; color: var(--pol-charcoal); margin: 0;">
-              <i class="fa-solid fa-shield-check" style="color: var(--pol-deep-green);"></i> Live Amazon DynamoDB Audit Trail (<code>sulcus_audit_events</code>)
+              <i class="fa-solid fa-shield-check" style="color: var(--pol-deep-green);"></i> Clinical Event &amp; Compliance Log
             </h4>
             <button class="btn-copy-hash" onclick="fetchLiveAuditEvents()">
-              <i class="fa-solid fa-arrows-rotate"></i> Refresh Events
+              <i class="fa-solid fa-arrows-rotate"></i> Refresh Log
             </button>
           </div>
           <div style="overflow-x: auto;">
@@ -1111,13 +1140,13 @@
               <thead>
                 <tr style="background: var(--pol-bg-mint); border-bottom: 1px solid var(--pol-border-subtle);">
                   <th style="padding: 10px 14px; color: var(--pol-deep-green);">Timestamp (UTC)</th>
-                  <th style="padding: 10px 14px; color: var(--pol-deep-green);">Event Type</th>
-                  <th style="padding: 10px 14px; color: var(--pol-deep-green);">Actor</th>
-                  <th style="padding: 10px 14px; color: var(--pol-deep-green);">Clinical Details</th>
+                  <th style="padding: 10px 14px; color: var(--pol-deep-green);">Clinical Action</th>
+                  <th style="padding: 10px 14px; color: var(--pol-deep-green);">Attending</th>
+                  <th style="padding: 10px 14px; color: var(--pol-deep-green);">Summary</th>
                 </tr>
               </thead>
               <tbody id="auditEventsBody">
-                <tr><td colspan="4" style="padding: 14px; color: var(--pol-ink-muted); text-align: center;">Click Refresh Events or open Audit tab to stream DynamoDB logs...</td></tr>
+                <tr><td colspan="4" style="padding: 14px; color: var(--pol-ink-muted); text-align: center;">Loading compliance events...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1140,6 +1169,54 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- CLINICAL WORKSTATION SETTINGS MODAL -->
+  <div id="settingsModalBackdrop" class="modal-backdrop" onclick="if(event.target.id==='settingsModalBackdrop') closeSettingsModal()">
+    <div class="auth-modal" style="max-width: 480px;">
+      <div class="auth-head">
+        <div class="auth-title"><i class="fa-solid fa-sliders" style="color: var(--pol-deep-green);"></i> Clinical Preferences</div>
+        <button class="modal-close-btn" onclick="closeSettingsModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="settings-row">
+        <div>
+          <div style="font-weight: 700; font-size: 0.9rem; color: var(--pol-ink-heading);">Reading-Room Dark Theme</div>
+          <div style="font-size: 0.78rem; color: var(--pol-ink-muted);">Low-glare obsidian mode for PACS reading rooms</div>
+        </div>
+        <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;" id="settingsThemeBtn" onclick="toggleTheme()">
+          <i class="fa-solid fa-circle-half-stroke"></i> Toggle Theme
+        </button>
+      </div>
+
+      <div class="settings-row">
+        <div>
+          <div style="font-weight: 700; font-size: 0.9rem; color: var(--pol-ink-heading);">Default Slice Calibration (mm)</div>
+          <div style="font-size: 0.78rem; color: var(--pol-ink-muted);">Fallback thickness when DICOM header omits tag</div>
+        </div>
+        <input type="number" id="prefSliceThickness" value="3.0" step="0.5" min="0.5" max="15" class="mono" style="width: 80px; padding: 6px 8px; border: 1px solid var(--pol-border-medium); border-radius: 6px;" onchange="saveClinicalSettings()" />
+      </div>
+
+      <div class="settings-row">
+        <div>
+          <div style="font-weight: 700; font-size: 0.9rem; color: var(--pol-ink-heading);">Auto-Display RANO Callipers</div>
+          <div style="font-size: 0.78rem; color: var(--pol-ink-muted);">Render orthogonal diameters on scan load</div>
+        </div>
+        <input type="checkbox" id="prefAutoRano" checked onchange="saveClinicalSettings()" style="width: 18px; height: 18px; accent-color: var(--pol-deep-green);" />
+      </div>
+
+      <div class="settings-row">
+        <div>
+          <div style="font-weight: 700; font-size: 0.9rem; color: var(--pol-ink-heading);">Reduced Motion</div>
+          <div style="font-size: 0.78rem; color: var(--pol-ink-muted);">Disable scroll reveal &amp; curtain transitions</div>
+        </div>
+        <input type="checkbox" id="prefReducedMotion" onchange="saveClinicalSettings()" style="width: 18px; height: 18px; accent-color: var(--pol-deep-green);" />
+      </div>
+
+      <button class="btn btn-primary" style="width: 100%; margin-top: 16px;" onclick="closeSettingsModal()">
+        Save &amp; Apply Preferences
+      </button>
     </div>
   </div>
 

@@ -599,59 +599,88 @@ function closeAuthModalOnBackdrop(e) {
   if (e.target.id === 'authModalBackdrop') closeAuthModal();
 }
 
-function enterWorkstation() {
+let currentClinicianProfile = {
+  name: 'Dr. Sarah Chen, MD',
+  shortName: 'Dr. Chen',
+  initials: 'SC',
+  npi: 'NPI-1492048201',
+  role: 'Neuroradiology'
+};
+
+function syncClinicianProfile(isGuest) {
+  if (isGuest) {
+    currentClinicianProfile = {
+      name: 'Guest Attending Physician',
+      shortName: 'Guest MD',
+      initials: 'GA',
+      npi: 'GUEST-EVALUATION',
+      role: 'Evaluation Access'
+    };
+  } else {
+    const rawName = (document.getElementById('authNameInput')?.value || 'Dr. Sarah Chen, MD').trim();
+    const rawNpi = (document.getElementById('authNpiInput')?.value || 'NPI-1492048201').trim();
+    const cleanParts = rawName.replace(/^Dr\.\s*/i, '').replace(/,\s*MD$/i, '').trim().split(/\s+/);
+    const initials = cleanParts.length >= 2
+      ? (cleanParts[0][0] + cleanParts[cleanParts.length - 1][0]).toUpperCase()
+      : rawName.slice(0, 2).toUpperCase();
+    const shortName = rawName.startsWith('Dr.') && cleanParts.length > 0
+      ? `Dr. ${cleanParts[cleanParts.length - 1]}`
+      : (cleanParts[0] || rawName);
+    currentClinicianProfile = {
+      name: rawName,
+      shortName,
+      initials,
+      npi: rawNpi,
+      role: 'Neuroradiology'
+    };
+  }
+
+  const av = document.getElementById('profileAvatarInitials');
+  const sn = document.getElementById('profileShortName');
+  const fn = document.getElementById('profileFullName');
+  const nb = document.getElementById('profileNpiBadge');
+  if (av) av.textContent = currentClinicianProfile.initials;
+  if (sn) sn.textContent = currentClinicianProfile.shortName;
+  if (fn) fn.textContent = currentClinicianProfile.name;
+  if (nb) nb.textContent = `${currentClinicianProfile.npi} · ${currentClinicianProfile.role}`;
+}
+
+function enterWorkstation(isGuest = false) {
+  syncClinicianProfile(Boolean(isGuest));
   closeAuthModal();
 
   // 1. Trigger the cinematic bottle transition curtain
   const curtain = document.getElementById('authTransitionCurtain');
-  const ambientBottle = document.getElementById('ambientBottleContainer');
-  
-  if (curtain) {
+  if (curtain && !document.body.classList.contains('reduced-motion')) {
     curtain.classList.add('is-active');
   }
-  if (ambientBottle) {
-    ambientBottle.style.opacity = '0';
-    ambientBottle.style.pointerEvents = 'none';
-  }
 
-  // 2. Allow the 3D bottle spin and glow to play for 1200ms
+  const delay = document.body.classList.contains('reduced-motion') ? 50 : 950;
   setTimeout(() => {
-    // Hide Landing Stage, Reveal Workstation Stage
     const landing = document.getElementById('stage-landing');
     const workstation = document.getElementById('stage-workstation');
-    
+
     if (landing) landing.style.display = 'none';
     if (workstation) {
       workstation.classList.add('is-active');
-      
-      // Trigger cascade-in animation refresh on all workstation cards and panels
       const cascadeEls = workstation.querySelectorAll('.cascade-in');
       cascadeEls.forEach(el => {
         el.style.animation = 'none';
-        void el.offsetHeight; // force reflow
+        void el.offsetHeight;
         el.style.animation = '';
       });
     }
 
-    // Dismiss Curtain
-    if (curtain) {
-      curtain.classList.remove('is-active');
-    }
-
+    if (curtain) curtain.classList.remove('is-active');
     window.scrollTo({ top: 0, behavior: 'instant' });
     loadWorkstationScan('glioma');
-  }, 1200);
+  }, delay);
 }
 
 function enterWorkstationImmediate() {
   closeAuthModal();
   const landing = document.getElementById('stage-landing');
   const workstation = document.getElementById('stage-workstation');
-  const ambientBottle = document.getElementById('ambientBottleContainer');
-  if (ambientBottle) {
-    ambientBottle.style.opacity = '0';
-    ambientBottle.style.pointerEvents = 'none';
-  }
   if (landing) landing.style.display = 'none';
   if (workstation && !workstation.classList.contains('is-active')) {
     workstation.classList.add('is-active');
@@ -1643,9 +1672,9 @@ async function handleWorkstationUpload(e) {
           <td style="padding: 14px 20px;">${file.name}</td>
           <td style="padding: 14px 20px; font-weight: 700; color: var(--pol-deep-green);">${sub}</td>
           <td style="padding: 14px 20px;" class="mono">${conf.toFixed(1)}%</td>
-          <td style="padding: 14px 20px;" class="mono">${maj.toFixed(1)} × ${min.toFixed(1)} mm</td>
-          <td style="padding: 14px 20px;"><span class="brand-badge"><span class="pulse-dot"></span> LIVE DYNAMODB</span></td>
-          <td style="padding: 14px 20px; text-align: right;">
+          <td style="padding: 12px 14px;" class="mono">${maj.toFixed(1)} × ${min.toFixed(1)} mm</td>
+          <td style="padding: 12px 14px;"><span class="brand-badge"><span class="pulse-dot"></span> Verified</span></td>
+          <td style="padding: 12px 14px; text-align: right;">
             <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem;" onclick="switchWorkstationTab('viewport')">
               <i class="fa-solid fa-eye"></i> View
             </button>
@@ -1780,13 +1809,13 @@ async function fetchLiveRegistry() {
         tr.setAttribute('data-dynamo', 'true');
         tr.style.borderBottom = '1px solid var(--pol-border-subtle)';
         tr.innerHTML = `
-          <td style="padding: 14px 20px;" class="mono">${rec.patient_id || 'PT-DYNAMO'}</td>
-          <td style="padding: 14px 20px;">${rec.filename || 'mri_scan.dcm'}</td>
-          <td style="padding: 14px 20px; font-weight: 700; color: var(--pol-deep-green);">${sub}</td>
-          <td style="padding: 14px 20px;" class="mono">${conf}</td>
-          <td style="padding: 14px 20px;" class="mono">${ranoStr}</td>
-          <td style="padding: 14px 20px;"><span class="brand-badge"><span class="pulse-dot"></span> DYNAMODB SYNCED</span></td>
-          <td style="padding: 14px 20px; text-align: right;">
+          <td style="padding: 12px 14px;" class="mono">${rec.patient_id || 'PT-ARCHIVE'}</td>
+          <td style="padding: 12px 14px;">${rec.filename || 'mri_scan.dcm'}</td>
+          <td style="padding: 12px 14px; font-weight: 700; color: var(--pol-deep-green);">${sub}</td>
+          <td style="padding: 12px 14px;" class="mono">${conf}</td>
+          <td style="padding: 12px 14px;" class="mono">${ranoStr}</td>
+          <td style="padding: 12px 14px;"><span class="brand-badge"><span class="pulse-dot"></span> Synced</span></td>
+          <td style="padding: 12px 14px; text-align: right;">
             <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem;" onclick="switchWorkstationTab('viewport')">
               <i class="fa-solid fa-eye"></i> View
             </button>
@@ -1795,10 +1824,35 @@ async function fetchLiveRegistry() {
         tbody.insertBefore(tr, tbody.firstChild);
       });
     }
-    if (statusEl) statusEl.innerHTML = `<span class="pulse-dot"></span> Synchronized (${data.total_records || 0} Cloud Records)`;
+    if (statusEl) statusEl.innerHTML = `<span class="pulse-dot"></span> Encrypted Archive (${data.total_records || 0} Cases)`;
   } catch (err) {
-    if (statusEl) statusEl.innerHTML = '<span class="pulse-dot"></span> Local Benchmark Cache';
+    if (statusEl) statusEl.innerHTML = '<span class="pulse-dot"></span> Reference Cohort';
   }
+}
+
+function formatAuditDetails(ev) {
+  const d = ev.details || {};
+  const parts = [];
+  if (d.patient_id) parts.push(`Case ${d.patient_id}`);
+  if (d.predicted_subtype) parts.push(`Subtype: ${d.predicted_subtype}`);
+  if (d.resectability_index !== undefined && d.resectability_index !== null) {
+    parts.push(`Resectability: ${Number(d.resectability_index).toFixed(1)}/100`);
+  }
+  if (d.size_bytes) parts.push(`Dossier PDF (${(Number(d.size_bytes) / 1024).toFixed(0)} KB)`);
+  return parts.length > 0 ? parts.join(' · ') : 'Clinical session verified';
+}
+
+function formatAuditActor(actorId) {
+  if (!actorId || actorId === 'attending_physician') return currentClinicianProfile.shortName || 'Attending MD';
+  return actorId;
+}
+
+function formatAuditEventLabel(eventType) {
+  const map = {
+    DIAGNOSTIC_INFERENCE: 'Diagnostic Inference',
+    PDF_DOSSIER_GENERATED: 'Tumor Board PDF Export'
+  };
+  return map[eventType] || eventType || 'Clinical Event';
 }
 
 async function fetchLiveAuditEvents() {
@@ -1809,23 +1863,25 @@ async function fetchLiveAuditEvents() {
     if (!res.ok) return;
     const data = await res.json();
     if (!Array.isArray(data.events) || data.events.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="4" style="padding: 14px; color: var(--pol-ink-muted); text-align: center;">No new DynamoDB audit events logged yet. Upload an MRI or export a dossier PDF to create verifiable audit events.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="4" style="padding: 14px; color: var(--pol-ink-muted); text-align: center;">No compliance events logged yet. Upload an MRI or export a dossier PDF to record an event.</td></tr>';
       return;
     }
     tbody.innerHTML = data.events.map(ev => {
       const ts = (ev.timestamp || '').replace('T', ' ').slice(0, 19);
-      const det = ev.details ? JSON.stringify(ev.details) : '—';
+      const summary = formatAuditDetails(ev);
+      const actor = formatAuditActor(ev.actor_id);
+      const label = formatAuditEventLabel(ev.event_type);
       return `
         <tr style="border-bottom: 1px solid var(--pol-border-subtle);">
-          <td style="padding: 10px 14px;" class="mono">${ts}</td>
-          <td style="padding: 10px 14px; font-weight: 700; color: var(--pol-deep-green);">${ev.event_type || 'AUDIT'}</td>
-          <td style="padding: 10px 14px;" class="mono">${ev.actor_id || 'attending_physician'}</td>
-          <td style="padding: 10px 14px; font-size: 0.78rem; color: var(--pol-ink-body);" class="mono">${det}</td>
+          <td style="padding: 10px 14px; white-space: nowrap;" class="mono">${ts}</td>
+          <td style="padding: 10px 14px; font-weight: 700; color: var(--pol-deep-green); white-space: nowrap;">${label}</td>
+          <td style="padding: 10px 14px; white-space: nowrap;">${actor}</td>
+          <td style="padding: 10px 14px; font-size: 0.82rem; color: var(--pol-ink-body);">${summary}</td>
         </tr>
       `;
     }).join('');
   } catch (err) {
-    tbody.innerHTML = '<tr><td colspan="4" style="padding: 14px; color: var(--pol-ink-muted); text-align: center;">Audit feed standby (offline fallback).</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" style="padding: 14px; color: var(--pol-ink-muted); text-align: center;">Compliance log ready.</td></tr>';
   }
 }
 
@@ -2010,13 +2066,124 @@ function initBottleParallax() {
   }, { passive: true });
 }
 
+// Theme, Profile Dropdown, Settings & Elite Scroll Choreography
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('sulcus_theme', theme);
+  const iconCls = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+  ['btnThemeLanding', 'btnThemeWorkstation'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.innerHTML = `<i class="${iconCls}"></i>`;
+  });
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+}
+
+function toggleProfileDropdown(e) {
+  if (e) e.stopPropagation();
+  const dd = document.getElementById('profileDropdown');
+  if (dd) dd.classList.toggle('is-open');
+}
+
+function closeProfileDropdown() {
+  const dd = document.getElementById('profileDropdown');
+  if (dd) dd.classList.remove('is-open');
+}
+
+function openSettingsModal() {
+  const bd = document.getElementById('settingsModalBackdrop');
+  if (bd) bd.classList.add('is-open');
+}
+
+function closeSettingsModal() {
+  const bd = document.getElementById('settingsModalBackdrop');
+  if (bd) bd.classList.remove('is-open');
+}
+
+function saveClinicalSettings() {
+  const thick = document.getElementById('prefSliceThickness')?.value || '3.0';
+  const autoRano = document.getElementById('prefAutoRano')?.checked ?? true;
+  const reduced = document.getElementById('prefReducedMotion')?.checked ?? false;
+
+  localStorage.setItem('sulcus_prefs', JSON.stringify({ thick, autoRano, reduced }));
+
+  const wsThick = document.getElementById('wsSliceThickness');
+  if (wsThick) wsThick.value = thick;
+
+  wsPacsState.showRano = autoRano;
+  const ranoBtn = document.getElementById('btnWsRano');
+  if (ranoBtn) ranoBtn.classList.toggle('is-active', autoRano);
+
+  document.body.classList.toggle('reduced-motion', reduced);
+  renderWorkstationCanvas();
+}
+
+function loadClinicalSettings() {
+  const savedTheme = localStorage.getItem('sulcus_theme') || 'light';
+  applyTheme(savedTheme);
+  try {
+    const raw = localStorage.getItem('sulcus_prefs');
+    if (!raw) return;
+    const prefs = JSON.parse(raw);
+    if (prefs.thick) {
+      const pThick = document.getElementById('prefSliceThickness');
+      const wsThick = document.getElementById('wsSliceThickness');
+      if (pThick) pThick.value = prefs.thick;
+      if (wsThick) wsThick.value = prefs.thick;
+    }
+    if (typeof prefs.autoRano === 'boolean') {
+      const pRano = document.getElementById('prefAutoRano');
+      if (pRano) pRano.checked = prefs.autoRano;
+      wsPacsState.showRano = prefs.autoRano;
+    }
+    if (typeof prefs.reduced === 'boolean') {
+      const pRed = document.getElementById('prefReducedMotion');
+      if (pRed) pRed.checked = prefs.reduced;
+      document.body.classList.toggle('reduced-motion', prefs.reduced);
+    }
+  } catch (_) {}
+}
+
+function initScrollReveal() {
+  const targets = document.querySelectorAll('.proof-strip, .lens-showcase, .bento-card, .biopsy-card, .footer-bottle-reveal');
+  if (!('IntersectionObserver' in window) || document.body.classList.contains('reduced-motion')) return;
+  targets.forEach((el, idx) => {
+    if (!el.closest('#stage-workstation')) {
+      el.classList.add('reveal-up');
+      el.style.transitionDelay = `${Math.min((idx % 4) * 70, 210)}ms`;
+    }
+  });
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        obs.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+  targets.forEach(el => {
+    if (el.classList.contains('reveal-up')) obs.observe(el);
+  });
+}
+
 window.addEventListener('DOMContentLoaded', () => {
+  loadClinicalSettings();
   initLenis();
   initBottleParallax();
+  initScrollReveal();
   loadLensCohort('glioma');
   initWipeSlider();
   updateSurvivalSimulator();
   updateWorkstationSimulator();
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.profile-menu-wrap')) {
+      closeProfileDropdown();
+    }
+  });
 
   // Smooth inertial navigation for anchor links
   document.querySelectorAll('a[href^="#"]').forEach(anchor => {

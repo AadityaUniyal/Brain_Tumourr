@@ -53,6 +53,83 @@
   --shadow-modal: 0 25px 60px rgba(0, 40, 40, 0.25);
 }
 
+/* Radiology Reading-Room Dark Theme */
+[data-theme="dark"] {
+  --pol-deep-green: #16aba9;
+  --pol-deep-green-hover: #1ec6c4;
+  --pol-teal-vibrant: #22d3ee;
+  --pol-teal-soft: #134e4a;
+  --pol-teal-subtle: rgba(22, 171, 169, 0.14);
+  --pol-green-subtle: rgba(22, 171, 169, 0.12);
+
+  --pol-bg-base: #090e10;
+  --pol-bg-mint: #101b1e;
+  --pol-bg-card: #121c20;
+  --pol-bg-card-hover: #162227;
+
+  --pol-charcoal: #e6f0f0;
+  --pol-ink-heading: #f0f9f9;
+  --pol-ink-body: #a3b8b8;
+  --pol-ink-muted: #7b9393;
+  --pol-ink-light: #5c7272;
+
+  --pol-border-subtle: rgba(255, 255, 255, 0.08);
+  --pol-border-medium: rgba(22, 171, 169, 0.25);
+  --pol-border-green: rgba(22, 171, 169, 0.35);
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-hover: 0 18px 48px rgba(0, 0, 0, 0.6);
+  --shadow-modal: 0 28px 72px rgba(0, 0, 0, 0.75);
+}
+
+[data-theme="dark"] body {
+  background-image:
+    radial-gradient(ellipse at 85% 15%, rgba(22, 171, 169, 0.10) 0%, transparent 50%),
+    radial-gradient(ellipse at 10% 80%, rgba(16, 185, 129, 0.06) 0%, transparent 45%);
+}
+
+[data-theme="dark"] .nav-bar,
+[data-theme="dark"] .cockpit-top-bar {
+  background: rgba(13, 21, 24, 0.90);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .bento-card,
+[data-theme="dark"] .biopsy-card,
+[data-theme="dark"] .telemetry-card,
+[data-theme="dark"] .cockpit-sidebar-panel,
+[data-theme="dark"] .proof-strip,
+[data-theme="dark"] .lens-showcase,
+[data-theme="dark"] .auth-modal,
+[data-theme="dark"] .cmdk-modal,
+[data-theme="dark"] .site-footer,
+[data-theme="dark"] .registry-table,
+[data-theme="dark"] .btn-secondary {
+  background: var(--pol-bg-card) !important;
+  color: var(--pol-charcoal);
+  border-color: var(--pol-border-subtle);
+}
+
+[data-theme="dark"] .cockpit-tab-btn.is-active {
+  background: #18282d;
+  color: #22d3ee;
+}
+
+[data-theme="dark"] .pacs-search-bar,
+[data-theme="dark"] input[type="text"],
+[data-theme="dark"] input[type="number"],
+[data-theme="dark"] input[type="password"],
+[data-theme="dark"] select {
+  background: #0d1518 !important;
+  color: var(--pol-charcoal) !important;
+  border-color: var(--pol-border-subtle) !important;
+}
+
+[data-theme="dark"] .footer-bottle-reveal {
+  background: linear-gradient(180deg, #090e10 0%, #0d171a 100%);
+}
+
 /* Base Reset */
 *, *::before, *::after {
   box-sizing: border-box;
@@ -1891,6 +1968,169 @@ body {
   background: rgba(0, 84, 83, 0.08);
   color: var(--pol-deep-green);
   border: 1px solid rgba(0, 84, 83, 0.15);
+}
+
+/* ==========================================================================
+   PROFILE MENU, SETTINGS MODAL, THEME TOGGLE & ELITE ANIMATIONS
+   ========================================================================== */
+.icon-action-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--pol-border-subtle);
+  background: var(--pol-bg-mint);
+  color: var(--pol-deep-green);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, border-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.icon-action-btn:hover {
+  transform: translateY(-1px) scale(1.04);
+  border-color: var(--pol-teal-vibrant);
+  background: var(--pol-teal-subtle);
+}
+
+.profile-menu-wrap {
+  position: relative;
+}
+
+.profile-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--pol-border-subtle);
+  background: var(--pol-bg-mint);
+  color: var(--pol-charcoal);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.profile-pill-btn:hover {
+  border-color: var(--pol-teal-vibrant);
+  box-shadow: 0 4px 14px rgba(22, 171, 169, 0.15);
+}
+
+.profile-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #005453, #16aba9);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.02em;
+}
+
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 260px;
+  background: var(--pol-bg-card);
+  border: 1px solid var(--pol-border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-modal);
+  padding: 12px;
+  z-index: 1200;
+  display: none;
+  transform-origin: top right;
+  animation: dropdownPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.profile-dropdown.is-open {
+  display: block;
+}
+
+@keyframes dropdownPop {
+  0% { opacity: 0; transform: scale(0.95) translateY(-6px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.profile-header-info {
+  padding: 6px 8px 10px;
+  border-bottom: 1px solid var(--pol-border-subtle);
+  margin-bottom: 8px;
+}
+
+.profile-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-xs);
+  color: var(--pol-charcoal);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.profile-menu-item:hover {
+  background: var(--pol-bg-mint);
+  color: var(--pol-deep-green);
+}
+
+.profile-menu-item.is-danger:hover {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+}
+
+/* Settings Row */
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--pol-border-subtle);
+}
+
+.settings-row:last-child {
+  border-bottom: none;
+}
+
+/* Elite Scroll-Reveal Choreography */
+.reveal-up {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.72s cubic-bezier(0.16, 1, 0.3, 1), transform 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-up.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+body.reduced-motion *,
+body.reduced-motion .reveal-up {
+  animation: none !important;
+  transition: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+body {
+  transition: background-color 0.35s ease, color 0.25s ease;
 }
 
 /* ==========================================================================
