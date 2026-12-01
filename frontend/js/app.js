@@ -702,6 +702,7 @@ function switchWorkstationTab(tabName) {
   } else if (tabName === 'audit') {
     fetchLiveAuditEvents();
   }
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 let workstationCohort = 'glioma';
@@ -855,11 +856,10 @@ function loadWorkstationScan(key) {
 
 function renderWorkstationCanvas() {
   const canvas = document.getElementById('workstationCanvas');
-  const container = document.getElementById('workstationCenter');
-  if (!canvas || !container || !workstationImg) return;
+  if (!canvas || !workstationImg) return;
 
-  const w = container.clientWidth || 600;
-  const h = container.clientHeight || 600;
+  const w = canvas.clientWidth || 600;
+  const h = canvas.clientHeight || 500;
   canvas.width = w;
   canvas.height = h;
 
@@ -1036,7 +1036,7 @@ function setViewportMode(mode) {
   const vst = document.getElementById('viewStackContainer');
 
   if (v2d) v2d.style.display = (mode === '2d') ? 'flex' : 'none';
-  if (v3d) v3d.style.display = (mode === '3d') ? 'block' : 'none';
+  if (v3d) v3d.style.display = (mode === '3d') ? 'flex' : 'none';
   if (vst) vst.style.display = (mode === 'stack') ? 'flex' : 'none';
 
   if (mode === '2d') {
@@ -1383,11 +1383,10 @@ function toggleStackCine() {
 
 function renderStackSlice(sliceIdx) {
   const canvas = document.getElementById('stackCanvas');
-  const container = document.getElementById('viewStackContainer');
-  if (!canvas || !container || !workstationImg) return;
+  if (!canvas || !workstationImg) return;
 
-  const w = container.clientWidth || 600;
-  const h = (container.clientHeight || 500) - 56;
+  const w = canvas.clientWidth || 600;
+  const h = canvas.clientHeight || 480;
   canvas.width = w;
   canvas.height = h;
 

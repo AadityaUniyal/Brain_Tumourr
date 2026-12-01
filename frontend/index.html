@@ -554,15 +554,15 @@
         </div>
       </div>
 
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <button class="btn-copy-hash" onclick="openCommandPalette()" title="Open Command Palette (Ctrl+K / ⌘K)" style="padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px;">
-          <i class="fa-solid fa-terminal"></i> Commands <span class="cmdk-kbd">⌘K</span>
+      <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+        <button class="btn-copy-hash" onclick="openCommandPalette()" title="Open Command Palette (Ctrl+K / ⌘K)" style="padding: 6px 10px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;">
+          <i class="fa-solid fa-terminal"></i> <span class="cmdk-kbd">⌘K</span>
         </button>
-        <span class="mono" style="font-size: 0.8rem; color: var(--pol-deep-green); font-weight: 700;">
-          <i class="fa-solid fa-circle-check"></i> AWS Backend Online
+        <span class="mono" style="font-size: 0.75rem; color: var(--pol-deep-green); font-weight: 700; white-space: nowrap;">
+          <i class="fa-solid fa-circle-check"></i> AWS Live
         </span>
-        <button class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.82rem;" onclick="exitWorkstation()">
-          <i class="fa-solid fa-arrow-left"></i> Exit to Overview
+        <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.78rem; white-space: nowrap;" onclick="exitWorkstation()">
+          <i class="fa-solid fa-arrow-left"></i> Exit
         </button>
       </div>
     </header>
@@ -616,10 +616,10 @@
           </div>
         </div>
 
-        <div style="margin-top: auto; padding: 14px; background: var(--pol-bg-mint); border-radius: var(--radius-sm); border: 1px dashed var(--pol-border-medium); text-align: center;">
+        <div style="margin-top: auto; padding: 12px; background: var(--pol-bg-mint); border-radius: var(--radius-sm); border: 1px dashed var(--pol-border-medium); text-align: center;">
           <input type="file" id="workstationFileInput" style="display: none;" onchange="handleWorkstationUpload(event)" />
-          <button class="btn btn-primary" style="width: 100%; font-size: 0.82rem;" onclick="document.getElementById('workstationFileInput').click()">
-            <i class="fa-solid fa-upload"></i> Upload DICOM / Image
+          <button class="btn btn-primary" style="width: 100%; font-size: 0.78rem; padding: 10px 10px; white-space: nowrap;" onclick="document.getElementById('workstationFileInput').click()">
+            <i class="fa-solid fa-upload"></i> Upload MRI / DICOM
           </button>
           <div style="font-size: 0.72rem; color: var(--pol-ink-muted); margin-top: 6px;">Supports .png, .dcm, .mat</div>
         </div>
@@ -641,9 +641,9 @@
         </div>
 
         <!-- MODE 1: 2D Orthogonal Slice Viewport -->
-        <div id="view2DContainer" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative;">
-          <canvas id="workstationCanvas" style="width: 100%; height: 100%; object-fit: contain;"></canvas>
-          <!-- 2D PACS Instrumentation Floating Bar -->
+        <div id="view2DContainer" style="width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; position: relative;">
+          <canvas id="workstationCanvas" style="width: 100%; flex: 1; min-height: 0; object-fit: contain;"></canvas>
+          <!-- 2D PACS Instrumentation Docked Bar -->
           <div class="pacs-2d-controls-pill">
             <button class="three-ctrl-btn" id="btnWsLayerRaw" onclick="setWsLayer('raw')">Raw</button>
             <button class="three-ctrl-btn is-active" id="btnWsLayerSeg" onclick="setWsLayer('seg')">Seg</button>
@@ -657,7 +657,7 @@
             </select>
             <div style="display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: #fff;">
               <span>Alpha:</span>
-              <input type="range" id="wsOverlayAlpha" min="0" max="100" value="45" style="width: 60px; accent-color: #16aba9;" oninput="renderWorkstationCanvas()" />
+              <input type="range" id="wsOverlayAlpha" min="0" max="100" value="45" style="width: 55px; accent-color: #16aba9;" oninput="renderWorkstationCanvas()" />
             </div>
             <div class="pacs-tool-divider"></div>
             <button class="three-ctrl-btn" onclick="adjustWsZoom(-0.15)" title="Zoom Out">-</button>
@@ -668,8 +668,8 @@
         </div>
 
         <!-- MODE 2: 3D Interactive Volumetric Glass-Brain Viewport -->
-        <div id="view3DContainer" style="width: 100%; height: 100%; display: none; position: relative;">
-          <div id="threeCanvasMount" style="width: 100%; height: 100%;"></div>
+        <div id="view3DContainer" style="width: 100%; flex: 1; min-height: 0; display: none; flex-direction: column; position: relative;">
+          <div id="threeCanvasMount" style="width: 100%; flex: 1; min-height: 0;"></div>
           <!-- 3D Eloquent Tract Telemetry HUD -->
           <div class="three-eloquent-hud" id="threeEloquentHud">
             <div class="mono" style="color: #16aba9; font-weight: 800; font-size: 0.72rem; margin-bottom: 4px;">
@@ -686,7 +686,7 @@
             </button>
             <div style="display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: #ffffff; padding: 0 8px;">
               <span>Cortex:</span>
-              <input type="range" id="threeCortexOpacity" min="5" max="80" value="30" style="width: 70px; accent-color: #16aba9;" oninput="update3DCortexOpacity(this.value)" />
+              <input type="range" id="threeCortexOpacity" min="5" max="80" value="30" style="width: 65px; accent-color: #16aba9;" oninput="update3DCortexOpacity(this.value)" />
             </div>
             <button class="three-ctrl-btn" onclick="reset3DCamera()">
               <i class="fa-solid fa-arrows-to-dot"></i> Reset
@@ -700,8 +700,8 @@
         </div>
 
         <!-- MODE 3: Multi-Slice PACS Axial Stack Scrubber -->
-        <div id="viewStackContainer" style="width: 100%; height: 100%; display: none; position: relative; flex-direction: column; align-items: center; justify-content: center;">
-          <canvas id="stackCanvas" style="width: 100%; height: calc(100% - 56px); object-fit: contain;"></canvas>
+        <div id="viewStackContainer" style="width: 100%; flex: 1; min-height: 0; display: none; position: relative; flex-direction: column; align-items: stretch; justify-content: space-between;">
+          <canvas id="stackCanvas" style="width: 100%; flex: 1; min-height: 0; object-fit: contain;"></canvas>
           <div class="stack-scrubber-bar">
             <button class="three-ctrl-btn" id="btnStackCine" onclick="toggleStackCine()">
               <i class="fa-solid fa-play"></i> Cine Play
@@ -1005,17 +1005,17 @@
         <button class="pacs-filter-chip" id="filterPituitary" onclick="filterRegistryCohort('Pituitary')">Pituitary Adenoma</button>
       </div>
 
-      <div style="background: #ffffff; border: 1px solid var(--pol-border-subtle); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-card);">
-        <table class="registry-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.88rem;">
+      <div style="background: #ffffff; border: 1px solid var(--pol-border-subtle); border-radius: var(--radius-lg); overflow-x: auto; box-shadow: var(--shadow-card);">
+        <table class="registry-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.84rem;">
           <thead>
             <tr style="background: var(--pol-bg-mint); border-bottom: 1px solid var(--pol-border-subtle);">
-              <th style="padding: 14px 20px; color: var(--pol-deep-green);">Patient ID</th>
-              <th style="padding: 14px 20px; color: var(--pol-deep-green);">Scan Source</th>
-              <th style="padding: 14px 20px; color: var(--pol-deep-green);">Predicted Subtype</th>
-              <th style="padding: 14px 20px; color: var(--pol-deep-green);">Confidence</th>
-              <th style="padding: 14px 20px; color: var(--pol-deep-green);">RANO Axes</th>
-              <th style="padding: 14px 20px; color: var(--pol-deep-green);">Vault Status</th>
-              <th style="padding: 14px 20px; color: var(--pol-deep-green); text-align: right;">Action</th>
+              <th style="padding: 12px 14px; color: var(--pol-deep-green);">Patient ID</th>
+              <th style="padding: 12px 14px; color: var(--pol-deep-green);">Scan Source</th>
+              <th style="padding: 12px 14px; color: var(--pol-deep-green);">Predicted Subtype</th>
+              <th style="padding: 12px 14px; color: var(--pol-deep-green);">Confidence</th>
+              <th style="padding: 12px 14px; color: var(--pol-deep-green);">RANO Axes</th>
+              <th style="padding: 12px 14px; color: var(--pol-deep-green);">Vault Status</th>
+              <th style="padding: 12px 14px; color: var(--pol-deep-green); text-align: right;">Action</th>
             </tr>
           </thead>
           <tbody id="registryTableBody">

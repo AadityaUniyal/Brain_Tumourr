@@ -109,15 +109,7 @@ body {
    THE SIGNATURE FLOATING BOTTLE MOTIVE (Polpharma 3D Scroll Motive)
    ========================================================================== */
 .ambient-bottle-container {
-  position: fixed;
-  top: 0;
-  right: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  z-index: 1;
-  overflow: hidden;
-  transition: opacity 0.5s ease;
+  display: none;
 }
 
 .floating-bottle {
@@ -360,19 +352,21 @@ body {
   color: var(--pol-deep-green);
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .nav-menu {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 20px;
 }
 
 .nav-link {
   color: var(--pol-ink-body);
   text-decoration: none;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-weight: 500;
+  white-space: nowrap;
   transition: color 0.2s ease;
 }
 
@@ -801,9 +795,15 @@ body {
 .telemetry-data-row {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
   padding: 8px 0;
   border-top: 1px solid rgba(0, 84, 83, 0.08);
   font-size: 0.86rem;
+}
+
+.section-wrapper {
+  scroll-margin-top: 96px;
 }
 
 .telemetry-data-row span:first-child {
@@ -1287,9 +1287,10 @@ body {
   display: none;
   min-height: 100vh;
   background: var(--pol-bg-base);
-  padding-top: 96px;
+  padding-top: 78px;
   position: relative;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: visible;
 }
 
 #stage-workstation.is-active {
@@ -1301,11 +1302,11 @@ body {
   position: fixed;
   bottom: -40px;
   right: -20px;
-  width: 280px;
-  opacity: 0.12;
+  width: 260px;
+  opacity: 0.05;
   pointer-events: none;
   z-index: 0;
-  filter: blur(1px);
+  filter: blur(2px);
   transform: rotate(-10deg);
 }
 
@@ -1313,8 +1314,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 28px;
-  background: rgba(255, 255, 255, 0.94);
+  gap: 12px;
+  padding: 10px 20px;
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--pol-border-subtle);
@@ -1329,12 +1331,12 @@ body {
 .cockpit-tabs {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   background: rgba(22, 171, 169, 0.08);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(22, 171, 169, 0.2);
-  padding: 5px;
+  padding: 4px;
   border-radius: var(--radius-pill);
 }
 
@@ -1342,16 +1344,17 @@ body {
   background: transparent;
   border: none;
   font-family: inherit;
-  font-size: 0.86rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--pol-ink-body);
-  padding: 8px 18px;
+  padding: 7px 12px;
   border-radius: var(--radius-pill);
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   position: relative;
 }
 
@@ -1385,10 +1388,10 @@ body {
 
 .cockpit-workspace-grid {
   display: grid;
-  grid-template-columns: 340px 1fr 380px;
-  gap: 20px;
-  padding: 20px 28px;
-  height: calc(100vh - 96px);
+  grid-template-columns: minmax(245px, 285px) minmax(420px, 1fr) minmax(260px, 310px);
+  gap: 16px;
+  padding: 14px 20px;
+  height: calc(100vh - 78px);
   position: relative;
   z-index: 1;
 }
@@ -1397,44 +1400,42 @@ body {
   background: #ffffff;
   border: 1px solid rgba(0, 84, 83, 0.1);
   border-radius: var(--radius-lg);
-  padding: 24px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   overflow-y: auto;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 24px rgba(0, 84, 83, 0.04);
 }
 
 .cockpit-center-viewport {
-  background: #000000;
+  background: #040b0b;
   border-radius: var(--radius-lg);
   position: relative;
   overflow: hidden;
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
   min-height: 480px;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* Floating Viewport Mode Switcher Pill */
+/* Docked Viewport Mode Switcher Pill (Zero Overlap) */
 .viewport-mode-bar {
-  position: absolute;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
+  position: relative;
+  margin: 10px auto 6px;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: rgba(0, 24, 24, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  gap: 4px;
+  background: rgba(0, 24, 24, 0.85);
   border: 1px solid rgba(22, 171, 169, 0.35);
   padding: 4px;
   border-radius: var(--radius-pill);
   z-index: 15;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 
 .viewport-mode-pill {
@@ -1464,23 +1465,22 @@ body {
   box-shadow: 0 2px 10px rgba(22, 171, 169, 0.4);
 }
 
-/* 3D Viewport Controls */
+/* Docked 3D Viewport Controls */
 .three-controls-pill {
-  position: absolute;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
+  position: relative;
+  margin: 6px auto 10px;
+  display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
-  background: rgba(0, 24, 24, 0.82);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(0, 24, 24, 0.88);
   border: 1px solid rgba(22, 171, 169, 0.3);
   padding: 6px 14px;
   border-radius: var(--radius-pill);
   z-index: 15;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
 .three-ctrl-btn {
@@ -1523,21 +1523,19 @@ body {
   z-index: 15;
 }
 
-/* Multi-Slice Stack Scrubber */
+/* Docked Multi-Slice Stack Scrubber */
 .stack-scrubber-bar {
-  position: absolute;
-  bottom: 12px;
-  left: 20px;
-  right: 20px;
-  background: rgba(0, 24, 24, 0.85);
-  backdrop-filter: blur(16px);
+  position: relative;
+  margin: 6px 16px 10px;
+  background: rgba(0, 24, 24, 0.88);
   border: 1px solid rgba(22, 171, 169, 0.3);
-  padding: 8px 16px;
+  padding: 8px 14px;
   border-radius: var(--radius-pill);
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   z-index: 15;
+  flex-shrink: 0;
 }
 
 /* Holographic HUD Clinical Scanner Overlay */
@@ -1670,6 +1668,18 @@ body {
   transition: all 0.2s ease;
 }
 
+.registry-table td:first-child,
+.registry-table td:nth-child(5),
+.registry-table td:nth-child(6) {
+  white-space: nowrap;
+}
+
+#auditEventsBody td:last-child {
+  word-break: break-word;
+  white-space: normal;
+  max-width: 340px;
+}
+
 .registry-table tbody tr:hover {
   background: rgba(22, 171, 169, 0.05) !important;
   transform: scale(1.002);
@@ -1714,24 +1724,21 @@ body {
    FRONTIER CLINICAL INSTRUMENTATION (2D PACS TOOLS, ⌘K, ONCO-FUNCTIONAL, SHAP)
    ========================================================================== */
 .pacs-2d-controls-pill {
-  position: absolute;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
+  position: relative;
+  margin: 6px auto 10px;
+  display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
-  background: rgba(0, 24, 24, 0.85);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  gap: 6px;
+  background: rgba(0, 24, 24, 0.88);
   border: 1px solid rgba(22, 171, 169, 0.35);
-  padding: 6px 14px;
+  padding: 6px 12px;
   border-radius: var(--radius-pill);
   z-index: 15;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-  max-width: 94%;
+  flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  max-width: 96%;
 }
 
 .pacs-tool-divider {
@@ -1912,6 +1919,21 @@ body {
 /* ==========================================================================
    MEDIA QUERIES / RESPONSIVENESS
    ========================================================================== */
+@media (max-width: 1180px) {
+  .cockpit-workspace-grid {
+    grid-template-columns: 230px minmax(360px, 1fr) 245px;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+  .cockpit-top-bar { padding: 8px 14px; gap: 8px; }
+  .cockpit-top-bar .brand-badge { display: none; }
+  .cockpit-tab-btn { padding: 6px 9px; font-size: 0.75rem; gap: 4px; }
+  .nav-bar { padding: 0 10px 0 16px; }
+  .nav-menu { gap: 12px; }
+  .nav-link { font-size: 0.82rem; }
+  .nav-actions .btn { padding: 8px 12px; font-size: 0.8rem; }
+}
+
 @media (max-width: 992px) {
   .hero-section { grid-template-columns: 1fr; }
   .hero-bottle-stage { display: none; }
