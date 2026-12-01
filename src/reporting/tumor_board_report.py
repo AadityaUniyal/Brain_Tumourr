@@ -307,6 +307,8 @@ class TumorBoardReportGenerator:
             [Paragraph(f"• <b>Expected Median Survival:</b> <b>{median_os:.1f} Months</b>", self.body_style)],
             [Paragraph(f"• <b>Conformal 95% Set:</b> {case_data.get('conformal_set', ['Glioma'])}", self.body_style)],
             [Paragraph(f"• <b>Energy OOD Score:</b> {case_data.get('energy_score', -8.12):.2f} (In-Distribution Brain)", self.body_style)],
+            [Paragraph(f"• <b>Eloquent Resectability:</b> {case_data.get('resectability_index', 88.0):.1f}/100 ({case_data.get('dominant_tract_at_risk', 'Safe Corridor')})", self.body_style)],
+            [Paragraph(f"• <b>Simulated Surgical Plan:</b> {case_data.get('target_eor_pct', 98.0):.0f}% EOR + {case_data.get('adjuvant_regimen', 'Stupp Protocol')}", self.body_style)],
             [Paragraph(f"• <b>Top Radiomic Driver:</b> GLCM Texture Heterogeneity", self.body_style)]
         ]
         t_triage = Table(triage_details, colWidths=[240])

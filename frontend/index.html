@@ -555,6 +555,9 @@
       </div>
 
       <div style="display: flex; align-items: center; gap: 12px;">
+        <button class="btn-copy-hash" onclick="openCommandPalette()" title="Open Command Palette (Ctrl+K / ⌘K)" style="padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px;">
+          <i class="fa-solid fa-terminal"></i> Commands <span class="cmdk-kbd">⌘K</span>
+        </button>
         <span class="mono" style="font-size: 0.8rem; color: var(--pol-deep-green); font-weight: 700;">
           <i class="fa-solid fa-circle-check"></i> AWS Backend Online
         </span>
@@ -583,7 +586,37 @@
           </button>
         </div>
 
-        <div style="margin-top: auto; padding: 16px; background: var(--pol-bg-mint); border-radius: var(--radius-sm); border: 1px dashed var(--pol-border-medium); text-align: center;">
+        <!-- Patient & Acquisition Calibration -->
+        <div style="border-top: 1px solid var(--pol-border-subtle); padding-top: 12px; display: flex; flex-direction: column; gap: 8px;">
+          <span style="font-size: 0.74rem; font-weight: 800; color: var(--pol-deep-green); text-transform: uppercase; letter-spacing: 0.05em;">Calibration &amp; Patient Context</span>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div>
+              <label style="font-size: 0.7rem; color: var(--pol-ink-muted); display: block;">Age (Yrs)</label>
+              <input type="number" id="wsPatientAge" value="54" min="1" max="120" style="width: 100%; padding: 5px 8px; border: 1px solid var(--pol-border-medium); border-radius: 6px; font-size: 0.8rem;" class="mono" />
+            </div>
+            <div>
+              <label style="font-size: 0.7rem; color: var(--pol-ink-muted); display: block;">Sex</label>
+              <select id="wsPatientSex" style="width: 100%; padding: 5px 8px; border: 1px solid var(--pol-border-medium); border-radius: 6px; font-size: 0.8rem; background: #fff;">
+                <option value="MALE">MALE</option>
+                <option value="FEMALE">FEMALE</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 0.7rem; color: var(--pol-ink-muted); display: block;">Thickness (mm)</label>
+              <input type="number" id="wsSliceThickness" value="3.0" step="0.5" min="0.5" max="15" style="width: 100%; padding: 5px 8px; border: 1px solid var(--pol-border-medium); border-radius: 6px; font-size: 0.8rem;" class="mono" />
+            </div>
+            <div>
+              <label style="font-size: 0.7rem; color: var(--pol-ink-muted); display: block;">Spacing (mm)</label>
+              <input type="number" id="wsPixelSpacing" value="0.8" step="0.1" min="0.2" max="5" style="width: 100%; padding: 5px 8px; border: 1px solid var(--pol-border-medium); border-radius: 6px; font-size: 0.8rem;" class="mono" />
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 0.7rem; color: var(--pol-ink-muted); display: block;">Patient ID (Serial Linking)</label>
+            <input type="text" id="wsPatientIdInput" placeholder="Auto or e.g. PT-8812" style="width: 100%; padding: 5px 8px; border: 1px solid var(--pol-border-medium); border-radius: 6px; font-size: 0.8rem;" class="mono" />
+          </div>
+        </div>
+
+        <div style="margin-top: auto; padding: 14px; background: var(--pol-bg-mint); border-radius: var(--radius-sm); border: 1px dashed var(--pol-border-medium); text-align: center;">
           <input type="file" id="workstationFileInput" style="display: none;" onchange="handleWorkstationUpload(event)" />
           <button class="btn btn-primary" style="width: 100%; font-size: 0.82rem;" onclick="document.getElementById('workstationFileInput').click()">
             <i class="fa-solid fa-upload"></i> Upload DICOM / Image
@@ -608,13 +641,44 @@
         </div>
 
         <!-- MODE 1: 2D Orthogonal Slice Viewport -->
-        <div id="view2DContainer" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;">
+        <div id="view2DContainer" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative;">
           <canvas id="workstationCanvas" style="width: 100%; height: 100%; object-fit: contain;"></canvas>
+          <!-- 2D PACS Instrumentation Floating Bar -->
+          <div class="pacs-2d-controls-pill">
+            <button class="three-ctrl-btn" id="btnWsLayerRaw" onclick="setWsLayer('raw')">Raw</button>
+            <button class="three-ctrl-btn is-active" id="btnWsLayerSeg" onclick="setWsLayer('seg')">Seg</button>
+            <button class="three-ctrl-btn" id="btnWsLayerCam" onclick="setWsLayer('cam')">Grad-CAM</button>
+            <div class="pacs-tool-divider"></div>
+            <button class="three-ctrl-btn is-active" id="btnWsRano" onclick="toggleWsRano()">RANO</button>
+            <select id="wsWindowPreset" onchange="setWsWindow(this.value)" style="background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 99px; font-size: 0.74rem; padding: 4px 10px; outline: none; cursor: pointer;">
+              <option value="brain" style="color: #000;">W: Brain</option>
+              <option value="subdural" style="color: #000;">W: Subdural</option>
+              <option value="contrast" style="color: #000;">W: High Contrast</option>
+            </select>
+            <div style="display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: #fff;">
+              <span>Alpha:</span>
+              <input type="range" id="wsOverlayAlpha" min="0" max="100" value="45" style="width: 60px; accent-color: #16aba9;" oninput="renderWorkstationCanvas()" />
+            </div>
+            <div class="pacs-tool-divider"></div>
+            <button class="three-ctrl-btn" onclick="adjustWsZoom(-0.15)" title="Zoom Out">-</button>
+            <span class="mono" id="wsZoomLabel" style="font-size: 0.72rem; color: #16aba9; min-width: 36px; text-align: center;">100%</span>
+            <button class="three-ctrl-btn" onclick="adjustWsZoom(0.15)" title="Zoom In">+</button>
+            <button class="three-ctrl-btn" onclick="resetWsZoom()" title="Reset View (Z)">Reset</button>
+          </div>
         </div>
 
         <!-- MODE 2: 3D Interactive Volumetric Glass-Brain Viewport -->
         <div id="view3DContainer" style="width: 100%; height: 100%; display: none; position: relative;">
           <div id="threeCanvasMount" style="width: 100%; height: 100%;"></div>
+          <!-- 3D Eloquent Tract Telemetry HUD -->
+          <div class="three-eloquent-hud" id="threeEloquentHud">
+            <div class="mono" style="color: #16aba9; font-weight: 800; font-size: 0.72rem; margin-bottom: 4px;">
+              <i class="fa-solid fa-route"></i> ELOQUENT CORTEX CLEARANCE
+            </div>
+            <div id="threeEloquentSummary" style="color: rgba(255,255,255,0.9); line-height: 1.45;">
+              Nearest Tract: <strong>Left M1/CST</strong><br/>Margin: <span class="mono" style="color: #fbbf24;">9.4 mm</span>
+            </div>
+          </div>
           <!-- 3D Viewport Controls Pill -->
           <div class="three-controls-pill">
             <button class="three-ctrl-btn is-active" id="btn3dAutoRotate" onclick="toggle3DAutoRotate()">
@@ -683,6 +747,10 @@
         <div class="telemetry-data-row"><span>RANO Major Diameter</span><span class="mono" id="wsMajor">41.2 mm</span></div>
         <div class="telemetry-data-row"><span>RANO Minor Diameter</span><span class="mono" id="wsMinor">28.6 mm</span></div>
         <div class="telemetry-data-row"><span>Tumor Volume</span><span class="mono" id="wsVolume">34.82 cm³</span></div>
+        <div class="telemetry-data-row"><span>Conformal 95% Set</span><span class="mono" id="wsConformal">{Glioma} (Singleton)</span></div>
+        <div class="telemetry-data-row"><span>Conformal Safety Gate</span><span class="mono" id="wsTriageBadge" style="color: var(--pol-deep-green); font-weight: 700;">AUTOMATED SIGN-OFF</span></div>
+        <div class="telemetry-data-row"><span>Eloquent Resectability</span><span class="mono" id="wsResectability" style="font-weight: 700;">74.2 / 100</span></div>
+        <div class="telemetry-data-row"><span>Nearest Critical Tract</span><span class="mono" id="wsNearestTract" style="font-size: 0.78rem; color: var(--pol-coral);">Left M1/CST (9.4mm)</span></div>
         <div class="telemetry-data-row"><span>IDH1 Mutation</span><span class="mono" id="wsIdh">Wild-type (8.2%)</span></div>
         <div class="telemetry-data-row"><span>1p/19q Codeletion</span><span class="mono" id="wsCodeletion">Intact (1.1%)</span></div>
 
@@ -710,18 +778,51 @@
             <h4 style="font-size: 1.1rem; font-weight: 700; color: var(--pol-charcoal); margin-bottom: 16px;">
               <i class="fa-solid fa-dna" style="color: var(--pol-deep-green);"></i> Non-Invasive Molecular Biomarkers
             </h4>
+            <div class="telemetry-data-row" style="padding: 12px 0;"><span>WHO 2021 Subtype</span><span class="mono" id="biopsyWhoSubtype" style="font-weight: 700; color: var(--pol-deep-green);">Glioblastoma, IDH-Wildtype</span></div>
             <div class="telemetry-data-row" style="padding: 12px 0;"><span>IDH1 (R132H) Status</span><span class="mono" id="biopsyIdh" style="color: var(--pol-coral);">8.2% (Wild-Type)</span></div>
             <div class="telemetry-data-row" style="padding: 12px 0;"><span>1p/19q Chromosomal Co-deletion</span><span class="mono" id="biopsyCodel" style="color: var(--pol-coral);">1.1% (Intact)</span></div>
-            <div class="telemetry-data-row" style="padding: 12px 0;"><span>MGMT Promoter Methylation</span><span class="mono" id="biopsyMgmt" style="color: var(--pol-deep-green);">68.4% (Likely Methylated)</span></div>
+            <div class="telemetry-data-row" style="padding: 12px 0;"><span>DeepSurv Risk Tier</span><span class="mono" id="biopsyRiskTier" style="font-weight: 700;">High Risk</span></div>
             <div class="telemetry-data-row" style="padding: 12px 0;"><span>Natural Baseline Median OS</span><span class="mono" id="biopsyBaseOs" style="font-weight: 800; color: var(--pol-charcoal);">14.5 Months</span></div>
           </div>
           <div>
             <h4 style="font-size: 1.1rem; font-weight: 700; color: var(--pol-charcoal); margin-bottom: 16px;">
-              <i class="fa-solid fa-scissors" style="color: var(--pol-deep-green);"></i> Active Case Surgical Strategy
+              <i class="fa-solid fa-scissors" style="color: var(--pol-deep-green);"></i> Active Case Surgical Strategy &amp; Eloquent Margins
             </h4>
-            <div style="background: var(--pol-bg-mint); padding: 20px; border-radius: var(--radius-md); font-size: 0.92rem; line-height: 1.6; color: var(--pol-charcoal);" id="wsSurgicalAdvice">
+            <div style="background: var(--pol-bg-mint); padding: 18px; border-radius: var(--radius-md); font-size: 0.9rem; line-height: 1.6; color: var(--pol-charcoal); margin-bottom: 14px;" id="wsSurgicalAdvice">
               <strong>Surgical Oncological Consensus:</strong> Supratotal or Gross Total Resection (GTR &ge;98%) indicated. Wild-type phenotype with methylated MGMT exhibits substantial sensitivity to concurrent Temozolomide chemoradiotherapy.
             </div>
+            <div id="biopsyEloquentList" style="display: flex; flex-wrap: wrap; gap: 6px;">
+              <span class="eloquent-pill is-mod"><i class="fa-solid fa-route"></i> Left M1/CST: 9.4 mm</span>
+              <span class="eloquent-pill is-safe"><i class="fa-solid fa-comment-medical"></i> Broca's IFG: 18.2 mm</span>
+              <span class="eloquent-pill is-safe"><i class="fa-solid fa-brain"></i> Resectability: 74.2/100</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Patient-Specific SHAP Feature Attributions -->
+      <div class="biopsy-card" style="margin-bottom: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <h4 style="font-size: 1.1rem; font-weight: 800; color: var(--pol-ink-heading); margin: 0;">
+            <i class="fa-solid fa-ranking-star" style="color: var(--pol-deep-green);"></i> IBSI Radiomic &amp; Clinical SHAP Drivers
+          </h4>
+          <span style="font-size: 0.78rem; color: var(--pol-ink-muted);">Cohort-calibrated DeepSurv hazard attribution</span>
+        </div>
+        <div id="biopsyShapList">
+          <div class="shap-bar-row">
+            <span class="mono" style="color: var(--pol-charcoal);">GLCM Contrast Heterogeneity</span>
+            <div class="shap-track"><div class="shap-fill" style="width: 72%; background: #ef4444;"></div></div>
+            <span class="mono" style="color: #ef4444; text-align: right;">+0.34</span>
+          </div>
+          <div class="shap-bar-row">
+            <span class="mono" style="color: var(--pol-charcoal);">Patient Age at Presentation</span>
+            <div class="shap-track"><div class="shap-fill" style="width: 48%; background: #ef4444;"></div></div>
+            <span class="mono" style="color: #ef4444; text-align: right;">+0.21</span>
+          </div>
+          <div class="shap-bar-row">
+            <span class="mono" style="color: var(--pol-charcoal);">Shape Solidity Margin</span>
+            <div class="shap-track"><div class="shap-fill" style="width: 34%; background: #10b981;"></div></div>
+            <span class="mono" style="color: #10b981; text-align: right;">-0.15</span>
           </div>
         </div>
       </div>
@@ -803,19 +904,92 @@
             <div class="sim-verdict-card" id="wsSimVerdict">
               <strong>Oncological Benefit:</strong> GTR (&ge;98%) cytoreduction minimizes hypoxic clonal niche and significantly delays secondary malignant transformation.
             </div>
+
+            <!-- Onco-Functional Balance Indicator -->
+            <div class="onco-balance-box" id="wsOncoBalanceBox">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span style="font-size: 0.78rem; font-weight: 800; color: var(--pol-deep-green); text-transform: uppercase;">
+                  <i class="fa-solid fa-scale-balanced"></i> Onco-Functional Morbidity Trade-off
+                </span>
+                <span class="mono" id="wsOncoSweetSpot" style="font-size: 0.78rem; font-weight: 800; color: #059669;">Optimal Margin: 92% (Awake Mapping)</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--pol-ink-body); margin-bottom: 4px;">
+                <span>Eloquent Deficit Risk at Target EOR:</span>
+                <strong class="mono" id="wsDeficitRiskPct" style="color: #d97706;">14.2% (Moderate)</strong>
+              </div>
+              <div class="bar-track" style="height: 6px;">
+                <div class="bar-fill" id="wsDeficitRiskBar" style="width: 14.2%; background: #f59e0b;"></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- TAB 3: PATIENT REGISTRY (DYNAMODB) -->
+    <!-- TAB 3: PATIENT REGISTRY & RANO 2.0 SERIAL TRACKER -->
     <div id="tabContent-registry" class="container tab-pane-animated" style="display: none; padding: 40px 0;">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
         <div>
-          <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--pol-ink-heading); margin-bottom: 6px;">Amazon DynamoDB Longitudinal Registry</h3>
-          <p style="color: var(--pol-ink-body); margin-bottom: 0;">Synchronized neuro-oncology cohort records persisted across AWS ap-south-1.</p>
+          <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--pol-ink-heading); margin-bottom: 6px;">Amazon DynamoDB Longitudinal Registry &amp; RANO 2.0</h3>
+          <p style="color: var(--pol-ink-body); margin-bottom: 0;">Synchronized neuro-oncology cohort records and serial scan delta tracking across AWS ap-south-1.</p>
         </div>
-        <span class="brand-badge"><span class="pulse-dot"></span> DynamoDB Vault Synchronized</span>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.82rem;" onclick="fetchLiveRegistry()">
+            <i class="fa-solid fa-arrows-rotate"></i> Sync DynamoDB
+          </button>
+          <span class="brand-badge" id="registrySyncStatus"><span class="pulse-dot"></span> DynamoDB Vault Synchronized</span>
+        </div>
+      </div>
+
+      <!-- RANO 2.0 Serial Scan Comparator (Pseudoprogression vs True Progression) -->
+      <div class="biopsy-card" style="margin-bottom: 24px;" id="ranoSerialCard">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+          <h4 style="font-size: 1.15rem; font-weight: 800; color: var(--pol-ink-heading); margin: 0;">
+            <i class="fa-solid fa-timeline" style="color: var(--pol-deep-green);"></i> RANO 2.0 Longitudinal Delta &amp; Pseudoprogression Engine
+          </h4>
+          <button class="btn btn-primary" style="padding: 6px 14px; font-size: 0.8rem;" onclick="evaluateRanoSerial()">
+            <i class="fa-solid fa-calculator"></i> Evaluate Serial Delta
+          </button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px;">
+          <div>
+            <label style="font-size: 0.72rem; color: var(--pol-ink-muted); display: block;">T₀ Baseline Major (mm)</label>
+            <input type="number" id="ranoBaseMaj" value="32.0" step="0.5" class="mono" style="width: 100%; padding: 6px 10px; border: 1px solid var(--pol-border-medium); border-radius: 6px;" />
+          </div>
+          <div>
+            <label style="font-size: 0.72rem; color: var(--pol-ink-muted); display: block;">T₀ Baseline Minor (mm)</label>
+            <input type="number" id="ranoBaseMin" value="22.0" step="0.5" class="mono" style="width: 100%; padding: 6px 10px; border: 1px solid var(--pol-border-medium); border-radius: 6px;" />
+          </div>
+          <div>
+            <label style="font-size: 0.72rem; color: var(--pol-ink-muted); display: block;">T₁ Follow-up Major (mm)</label>
+            <input type="number" id="ranoFollowMaj" value="38.5" step="0.5" class="mono" style="width: 100%; padding: 6px 10px; border: 1px solid var(--pol-border-medium); border-radius: 6px;" />
+          </div>
+          <div>
+            <label style="font-size: 0.72rem; color: var(--pol-ink-muted); display: block;">T₁ Follow-up Minor (mm)</label>
+            <input type="number" id="ranoFollowMin" value="26.0" step="0.5" class="mono" style="width: 100%; padding: 6px 10px; border: 1px solid var(--pol-border-medium); border-radius: 6px;" />
+          </div>
+          <div>
+            <label style="font-size: 0.72rem; color: var(--pol-ink-muted); display: block;">Post-RT Interval (Weeks)</label>
+            <input type="number" id="ranoWeeks" value="10" step="1" class="mono" style="width: 100%; padding: 6px 10px; border: 1px solid var(--pol-border-medium); border-radius: 6px;" />
+          </div>
+          <div style="display: flex; flex-direction: column; justify-content: flex-end;">
+            <label style="font-size: 0.76rem; color: var(--pol-charcoal); display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="checkbox" id="ranoPostRt" checked /> Post-Chemoradiation
+            </label>
+          </div>
+        </div>
+        <div id="ranoSerialResultBox" style="background: var(--pol-bg-mint); border: 1px solid var(--pol-border-medium); border-radius: var(--radius-md); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <span class="eloquent-pill is-mod" id="ranoStatusBadge">PD + PSEUDOPROGRESSION WATCH</span>
+            <p id="ranoRationaleText" style="margin: 6px 0 0; font-size: 0.85rem; color: var(--pol-charcoal);">
+              Click Evaluate Serial Delta to compute RANO 2.0 bidirectional % change and volumetric growth velocity.
+            </p>
+          </div>
+          <div style="text-align: right;">
+            <div class="mono" id="ranoDeltaMetric" style="font-size: 1.25rem; font-weight: 800; color: var(--pol-deep-green);">+42.2% Product</div>
+            <div class="mono" id="ranoVelocityMetric" style="font-size: 0.78rem; color: var(--pol-ink-muted);">+2.61 cm³/mo</div>
+          </div>
+        </div>
       </div>
 
       <!-- PACS Search & Cohort Filter Strip -->
@@ -922,7 +1096,34 @@
           <div class="telemetry-data-row"><span>AWS Edge Deployment</span><span class="mono">CloudFront + EC2 (ap-south-1)</span></div>
         </div>
 
-        <!-- Card 3: Real-Time Consultation PDF Generator -->
+        <!-- Card 3: Live DynamoDB Verifiable Audit Event Stream -->
+        <div class="bento-card col-12">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h4 style="font-size: 1.15rem; font-weight: 800; color: var(--pol-charcoal); margin: 0;">
+              <i class="fa-solid fa-shield-check" style="color: var(--pol-deep-green);"></i> Live Amazon DynamoDB Audit Trail (<code>sulcus_audit_events</code>)
+            </h4>
+            <button class="btn-copy-hash" onclick="fetchLiveAuditEvents()">
+              <i class="fa-solid fa-arrows-rotate"></i> Refresh Events
+            </button>
+          </div>
+          <div style="overflow-x: auto;">
+            <table class="registry-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.84rem;">
+              <thead>
+                <tr style="background: var(--pol-bg-mint); border-bottom: 1px solid var(--pol-border-subtle);">
+                  <th style="padding: 10px 14px; color: var(--pol-deep-green);">Timestamp (UTC)</th>
+                  <th style="padding: 10px 14px; color: var(--pol-deep-green);">Event Type</th>
+                  <th style="padding: 10px 14px; color: var(--pol-deep-green);">Actor</th>
+                  <th style="padding: 10px 14px; color: var(--pol-deep-green);">Clinical Details</th>
+                </tr>
+              </thead>
+              <tbody id="auditEventsBody">
+                <tr><td colspan="4" style="padding: 14px; color: var(--pol-ink-muted); text-align: center;">Click Refresh Events or open Audit tab to stream DynamoDB logs...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Card 4: Real-Time Consultation PDF Generator -->
         <div class="bento-card col-12" style="background: linear-gradient(135deg, #ffffff 0%, var(--pol-bg-mint) 100%);">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
             <div style="max-width: 650px;">
@@ -938,6 +1139,55 @@
             </button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOBAL SPOTLIGHT COMMAND PALETTE (⌘K / Ctrl+K) -->
+  <div id="cmdkBackdrop" class="cmdk-backdrop" onclick="closeCommandPaletteOnBackdrop(event)">
+    <div class="cmdk-modal">
+      <div class="cmdk-input-wrap">
+        <i class="fa-solid fa-terminal" style="color: var(--pol-deep-green);"></i>
+        <input type="text" id="cmdkInput" class="cmdk-input" placeholder="Type command (e.g., 3D Brain, Grad-CAM, RANO, Export PDF, Glioma)..." oninput="filterCommandPalette()" />
+        <span class="cmdk-kbd">ESC</span>
+      </div>
+      <div class="cmdk-list" id="cmdkList">
+        <button class="cmdk-item" onclick="execCmd(() => { enterWorkstationImmediate(); switchWorkstationTab('viewport'); setViewportMode('2d'); })">
+          <span><i class="fa-solid fa-layer-group"></i> Switch Viewport: 2D Orthogonal Slice</span><span class="cmdk-kbd">2D</span>
+        </button>
+        <button class="cmdk-item" onclick="execCmd(() => { enterWorkstationImmediate(); switchWorkstationTab('viewport'); setViewportMode('3d'); })">
+          <span><i class="fa-solid fa-cubes"></i> Switch Viewport: 3D Volumetric Glass-Brain</span><span class="cmdk-kbd">3D</span>
+        </button>
+        <button class="cmdk-item" onclick="execCmd(() => { enterWorkstationImmediate(); switchWorkstationTab('viewport'); setViewportMode('stack'); })">
+          <span><i class="fa-solid fa-film"></i> Switch Viewport: Multi-Slice PACS Stack</span><span class="cmdk-kbd">STACK</span>
+        </button>
+        <button class="cmdk-item" onclick="execCmd(() => { setWsLayer('cam'); })">
+          <span><i class="fa-solid fa-fire"></i> Layer Overlay: Grad-CAM Saliency Map</span><span class="cmdk-kbd">CAM</span>
+        </button>
+        <button class="cmdk-item" onclick="execCmd(() => { setWsLayer('seg'); })">
+          <span><i class="fa-solid fa-draw-polygon"></i> Layer Overlay: Neural Segmentation Mask</span><span class="cmdk-kbd">SEG</span>
+        </button>
+        <button class="cmdk-item" onclick="execCmd(() => { toggleWsRano(); })">
+          <span><i class="fa-solid fa-ruler-combined"></i> Toggle RANO 2D Orthogonal Callipers</span><span class="cmdk-kbd">RANO</span>
+        </button>
+        <button class="cmdk-item" onclick="execCmd(() => { switchWorkstationTab('biopsy'); })">
+          <span><i class="fa-solid fa-dna"></i> Open WHO CNS5 Virtual Biopsy &amp; RESECT-SIM</span><span class="cmdk-kbd">TAB 2</span>
+        </button>
+        <button class="cmdk-item" onclick="execCmd(() => { switchWorkstationTab('registry'); })">
+          <span><i class="fa-solid fa-database"></i> Open DynamoDB Registry &amp; RANO 2.0 Serial</span><span class="cmdk-kbd">TAB 3</span>
+        </button>
+        <button class="cmdk-item" onclick="execCmd(() => { switchWorkstationTab('audit'); })">
+          <span><i class="fa-solid fa-certificate"></i> Open Cryptographic Audit &amp; Provenance</span><span class="cmdk-kbd">TAB 4</span>
+        </button>
+        <button class="cmdk-item" onclick="execCmd(() => { loadWorkstationScan('glioma'); })">
+          <span><i class="fa-solid fa-brain"></i> Load Cohort: PT-8812 (Glioblastoma)</span><span class="cmdk-kbd">CASE 1</span>
+        </button>
+        <button class="cmdk-item" onclick="execCmd(() => { loadWorkstationScan('meningioma'); })">
+          <span><i class="fa-solid fa-brain"></i> Load Cohort: PT-4109 (Meningioma)</span><span class="cmdk-kbd">CASE 2</span>
+        </button>
+        <button class="cmdk-item" onclick="execCmd(() => { downloadTumorBoardDossier(); })">
+          <span><i class="fa-solid fa-file-pdf"></i> Export Signed Tumor Board Dossier PDF</span><span class="cmdk-kbd">PDF</span>
+        </button>
       </div>
     </div>
   </div>

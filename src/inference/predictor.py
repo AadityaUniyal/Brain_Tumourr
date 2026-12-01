@@ -13,7 +13,7 @@ from src.inference.explainability import GradCAM
 from src.inference.ood_detector import EnergyOODDetector
 from src.inference.conformal import ConformalPredictor
 from src.inference.selective_classifier import SelectiveClassifier
-from src.inference.tumor_quantification import compute_rano_callipers
+from src.inference.tumor_quantification import compute_rano_callipers, compute_eloquent_cortex_proximity
 
 CLASS_NAMES = ["Meningioma", "Glioma", "Pituitary"]
 
@@ -97,6 +97,8 @@ class ClinicalPredictor:
         tumor_volume_cm3 = (tumor_area_mm2 * slice_thickness_mm) / 1000.0
         # RANO Bidirectional Callipers (D_max, D_perp)
         rano_callipers = compute_rano_callipers(binary_mask, pixel_spacing_mm=pixel_spacing_mm)
+        # Eloquent Cortex Proximity & Resectability Index
+        eloquent_atlas = compute_eloquent_cortex_proximity(binary_mask, pixel_spacing_mm=pixel_spacing_mm)
 
         # Grad-CAM Heatmap
         heatmap, _ = self.grad_cam.generate_heatmap(tensor, target_class=pred_idx)
@@ -133,6 +135,7 @@ class ClinicalPredictor:
                 "tumor_area_mm2": round(tumor_area_mm2, 2),
                 "estimated_volume_cm3": round(tumor_volume_cm3, 3),
                 "rano_callipers": rano_callipers,
+                "eloquent_atlas": eloquent_atlas,
             },
             "selective_triage": selective_res,
             "visualizations": {

@@ -11,7 +11,12 @@ from PIL import Image
 from fastapi import APIRouter, UploadFile, File, Query, HTTPException
 from fastapi.responses import Response
 
-from api.schemas.models import DiagnosticResponse, RadiogenomicsResponse
+from api.schemas.models import (
+    DiagnosticResponse,
+    RadiogenomicsResponse,
+    RanoSerialRequest,
+    RanoSerialResponse,
+)
 from src.inference.predictor import ClinicalPredictor
 from src.inference.radiogenomics_predictor import RadiogenomicsPredictor
 from src.data.dicom_parser import DICOMParser
@@ -54,25 +59,39 @@ def encode_image_base64(image_np, is_bgr=True):
     return base64.b64encode(buff.getvalue()).decode("utf-8")
 
 
+def _validate_upload_and_params(
+    content: bytes,
+    slice_thickness_mm: float = 3.0,
+    pixel_spacing_mm: float = 0.8,
+    patient_age: float = 52.0,
+) -> None:
+    """Validates uploaded scan byte buffer and physical/clinical boundaries."""
+    if not content or len(content) == 0:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty (0 bytes). Please provide a valid MRI scan.")
+    if len(content) > MAX_UPLOAD_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Uploaded file exceeds maximum allowed threshold of 35MB (received {len(content) / (1024*1024):.1f}MB)."
+        )
+    if slice_thickness_mm <= 0.0:
+        raise HTTPException(status_code=400, detail=f"Invalid slice_thickness_mm ({slice_thickness_mm}). Must be greater than 0.")
+    if pixel_spacing_mm <= 0.0:
+        raise HTTPException(status_code=400, detail=f"Invalid pixel_spacing_mm ({pixel_spacing_mm}). Must be greater than 0.")
+    if patient_age < 0.0 or patient_age > 130.0:
+        raise HTTPException(status_code=400, detail=f"Invalid patient_age ({patient_age}). Must be between 0 and 130 years.")
+
+
 @router.post("/diagnose", response_model=DiagnosticResponse)
 async def diagnose_scan(
     file: UploadFile = File(..., description="MRI Scan in DICOM, NIfTI, MAT, or standard image format"),
     slice_thickness_mm: float = Query(3.0, description="MRI slice thickness in mm (for volume estimation)"),
     pixel_spacing_mm: float = Query(0.8, description="In-plane pixel spacing in mm"),
+    patient_id: str = Query(None, description="Optional explicit Patient ID for serial tracking"),
+    actor_id: str = Query("attending_physician", description="Authenticated clinician identifier"),
 ):
     try:
         content = await file.read()
-        if not content or len(content) == 0:
-            raise HTTPException(status_code=400, detail="Uploaded file is empty (0 bytes). Please provide a valid MRI scan.")
-        if len(content) > MAX_UPLOAD_SIZE:
-            raise HTTPException(
-                status_code=413,
-                detail=f"Uploaded file exceeds maximum allowed threshold of 35MB (received {len(content) / (1024*1024):.1f}MB)."
-            )
-        if slice_thickness_mm <= 0.0:
-            raise HTTPException(status_code=400, detail=f"Invalid slice_thickness_mm ({slice_thickness_mm}). Must be greater than 0.")
-        if pixel_spacing_mm <= 0.0:
-            raise HTTPException(status_code=400, detail=f"Invalid pixel_spacing_mm ({pixel_spacing_mm}). Must be greater than 0.")
+        _validate_upload_and_params(content, slice_thickness_mm=slice_thickness_mm, pixel_spacing_mm=pixel_spacing_mm)
 
         predictor = get_predictor()
 
@@ -100,13 +119,14 @@ async def diagnose_scan(
 
         # AWS Cloud Integration: S3 Image Archival & DynamoDB Record Logging
         try:
-            p_id = (dicom_meta.get("patient_id") if dicom_meta else None) or f"PT-{abs(hash(file.filename)) % 100000:05d}"
+            p_id = patient_id or (dicom_meta.get("patient_id") if dicom_meta else None) or f"PT-{abs(hash(file.filename)) % 100000:05d}"
             s3_uri = aws_service.archive_imaging_artifact(
                 patient_id=p_id,
                 filename=file.filename,
                 file_bytes=content,
                 artifact_type="raw_scan"
             )
+            eloquent = result["quantification"].get("eloquent_atlas", {})
             record = {
                 "filename": file.filename,
                 "predicted_tumor_type": result["diagnostic"]["predicted_tumor_type"],
@@ -115,13 +135,19 @@ async def diagnose_scan(
                 "energy_score": result["energy_score"],
                 "estimated_volume_cm3": result["quantification"]["estimated_volume_cm3"],
                 "rano_callipers": result["quantification"].get("rano_callipers"),
+                "resectability_index": eloquent.get("resectability_index"),
+                "dominant_tract_at_risk": eloquent.get("dominant_tract_at_risk"),
                 "s3_scan_uri": s3_uri,
             }
             aws_service.save_patient_record(patient_id=p_id, record_data=record)
             aws_service.log_audit_event(
                 event_type="DIAGNOSTIC_INFERENCE",
-                actor_id="attending_physician",
-                details={"patient_id": p_id, "predicted_subtype": result["diagnostic"]["predicted_tumor_type"]}
+                actor_id=actor_id,
+                details={
+                    "patient_id": p_id,
+                    "predicted_subtype": result["diagnostic"]["predicted_tumor_type"],
+                    "resectability_index": eloquent.get("resectability_index"),
+                }
             )
         except Exception:
             pass
@@ -154,15 +180,7 @@ async def analyze_radiogenomics(
 ):
     try:
         content = await file.read()
-        if not content or len(content) == 0:
-            raise HTTPException(status_code=400, detail="Uploaded file is empty (0 bytes). Please provide a valid MRI scan.")
-        if len(content) > MAX_UPLOAD_SIZE:
-            raise HTTPException(
-                status_code=413,
-                detail=f"Uploaded file exceeds maximum allowed threshold of 35MB (received {len(content) / (1024*1024):.1f}MB)."
-            )
-        if patient_age < 0.0 or patient_age > 130.0:
-            raise HTTPException(status_code=400, detail=f"Invalid patient_age ({patient_age}). Must be between 0 and 130 years.")
+        _validate_upload_and_params(content, patient_age=patient_age)
 
         rad_predictor = get_radiogenomics_predictor()
 
@@ -200,27 +218,22 @@ async def export_tumor_board_report(
     is_gbm: bool = Query(False, description="Whether scan exhibits Glioblastoma phenotype"),
     slice_thickness_mm: float = Query(3.0, description="Slice thickness in mm"),
     pixel_spacing_mm: float = Query(0.8, description="Pixel spacing in mm"),
+    target_eor_pct: float = Query(98.0, description="Simulated Extent of Resection (%) from RESECT-SIM"),
+    adjuvant_regimen: str = Query("Stupp Protocol (RT + TMZ)", description="Selected Adjuvant Regimen"),
 ):
     """
     Generates a publication-grade Multidisciplinary Neuro-Oncology Tumor Board Consultation PDF.
     Incorporates tri-modal visual plates, WHO 2021 molecular predictions, DeepSurv trajectory,
-    conformal triage risk bounds, and cryptographic SHA-256 model provenance.
+    conformal triage risk bounds, eloquent tract clearance, and cryptographic SHA-256 model provenance.
     """
     try:
         content = await file.read()
-        if not content or len(content) == 0:
-            raise HTTPException(status_code=400, detail="Uploaded file is empty (0 bytes). Please provide a valid MRI scan.")
-        if len(content) > MAX_UPLOAD_SIZE:
-            raise HTTPException(
-                status_code=413,
-                detail=f"Uploaded file exceeds maximum allowed threshold of 35MB (received {len(content) / (1024*1024):.1f}MB)."
-            )
-        if slice_thickness_mm <= 0.0:
-            raise HTTPException(status_code=400, detail=f"Invalid slice_thickness_mm ({slice_thickness_mm}). Must be greater than 0.")
-        if pixel_spacing_mm <= 0.0:
-            raise HTTPException(status_code=400, detail=f"Invalid pixel_spacing_mm ({pixel_spacing_mm}). Must be greater than 0.")
-        if patient_age < 0.0 or patient_age > 130.0:
-            raise HTTPException(status_code=400, detail=f"Invalid patient_age ({patient_age}). Must be between 0 and 130 years.")
+        _validate_upload_and_params(
+            content,
+            slice_thickness_mm=slice_thickness_mm,
+            pixel_spacing_mm=pixel_spacing_mm,
+            patient_age=patient_age,
+        )
 
         predictor = get_predictor()
         rad_predictor = get_radiogenomics_predictor()
@@ -277,7 +290,11 @@ async def export_tumor_board_report(
             "conformal_set": diag_res["diagnostic"]["conformal_prediction_set"],
             "energy_score": diag_res["energy_score"],
             "selective_signoff": diag_res.get("selective_triage", {}).get("is_selective_approved", True),
-            "triage_priority": diag_res.get("selective_triage", {}).get("triage_priority", "STAT / URGENT")
+            "triage_priority": diag_res.get("selective_triage", {}).get("triage_priority", "STAT / URGENT"),
+            "resectability_index": diag_res["quantification"].get("eloquent_atlas", {}).get("resectability_index", 88.0),
+            "dominant_tract_at_risk": diag_res["quantification"].get("eloquent_atlas", {}).get("dominant_tract_at_risk", "Safe Corridor"),
+            "target_eor_pct": target_eor_pct,
+            "adjuvant_regimen": adjuvant_regimen,
         }
 
         # Visual plates
@@ -323,3 +340,79 @@ async def get_patient_history(patient_id: str):
     """Retrieves clinical inference history for a given patient from Amazon DynamoDB."""
     records = aws_service.get_recent_patient_records(patient_id=patient_id)
     return {"patient_id": patient_id, "total_records": len(records), "records": records}
+
+
+@router.get("/registry")
+async def list_cohort_registry(limit: int = Query(25, ge=1, le=100)):
+    """Retrieves synchronized cohort diagnostic records from Amazon DynamoDB."""
+    records = aws_service.list_recent_patient_records(limit=limit)
+    return {"total_records": len(records), "records": records, "aws_enabled": aws_service.enabled}
+
+
+@router.get("/audit-events")
+async def list_audit_events(limit: int = Query(25, ge=1, le=100)):
+    """Retrieves verifiable HIPAA/FDA GMLP audit events from Amazon DynamoDB."""
+    events = aws_service.list_recent_audit_events(limit=limit)
+    return {"total_events": len(events), "events": events, "aws_enabled": aws_service.enabled}
+
+
+@router.post("/rano-serial", response_model=RanoSerialResponse)
+async def compute_rano_serial_delta(req: RanoSerialRequest):
+    """
+    RANO 2.0 Longitudinal Response Assessment:
+    Computes bidirectional product % change, volumetric growth velocity (cm3/mo),
+    CR/PR/SD/PD status, and flags Pseudoprogression Watch within post-radiation window.
+    """
+    base_prod = round((req.baseline_major_mm * req.baseline_minor_mm) / 100.0, 3)
+    follow_prod = round((req.followup_major_mm * req.followup_minor_mm) / 100.0, 3)
+    prod_delta_pct = round(((follow_prod - base_prod) / max(base_prod, 0.01)) * 100.0, 1)
+
+    vol_delta_pct = (
+        round(((req.followup_volume_cm3 - req.baseline_volume_cm3) / req.baseline_volume_cm3) * 100.0, 1)
+        if req.baseline_volume_cm3 > 0.01 else 0.0
+    )
+    months = max(req.interval_weeks / 4.345, 0.25)
+    vol_velocity = round((req.followup_volume_cm3 - req.baseline_volume_cm3) / months, 2)
+
+    if follow_prod <= 0.01 and req.followup_volume_cm3 <= 0.05:
+        status, label = "CR", "Complete Response"
+    elif prod_delta_pct <= -50.0:
+        status, label = "PR", "Partial Response (>=50% reduction)"
+    elif prod_delta_pct >= 25.0:
+        status, label = "PD", "Progressive Disease (>=25% expansion)"
+    else:
+        status, label = "SD", "Stable Disease"
+
+    pseudo_watch = bool(status == "PD" and req.post_radiation and req.interval_weeks <= 16.0)
+    if pseudo_watch:
+        rationale = (
+            f"Pseudoprogression Watch Triggered: +{prod_delta_pct:.1f}% apparent RANO expansion occurred at "
+            f"{req.interval_weeks:.0f} weeks post-chemoradiation ({'IDH-Mutant' if req.idh_mutant else 'Stupp window'}). "
+            "Recommend confirmatory repeat perfusion MRI in 4-8 weeks per RANO 2.0 before halting adjuvant TMZ."
+        )
+    elif status == "PD":
+        rationale = (
+            f"True Progression Suspected: Bidirectional product increased by +{prod_delta_pct:.1f}% "
+            f"(volumetric velocity {vol_velocity:+.2f} cm³/mo). Evaluate salvage resection or second-line Lomustine/TTF."
+        )
+    elif status == "PR":
+        rationale = (
+            f"Favorable Cytoreductive Response: Bidirectional burden fell {prod_delta_pct:.1f}% "
+            f"({vol_velocity:+.2f} cm³/mo). Continue active maintenance protocol."
+        )
+    elif status == "CR":
+        rationale = "Complete Radiographic Clearance of measurable contrast-enhancing target lesion."
+    else:
+        rationale = f"Radiographically Stable Disease ({prod_delta_pct:+.1f}% RANO product change, within [-50%, +25%] band)."
+
+    return RanoSerialResponse(
+        baseline_product_cm2=base_prod,
+        followup_product_cm2=follow_prod,
+        product_delta_pct=prod_delta_pct,
+        volume_delta_pct=vol_delta_pct,
+        volume_velocity_cm3_per_month=vol_velocity,
+        rano_status=status,
+        rano_label=label,
+        pseudoprogression_watch=pseudo_watch,
+        clinical_rationale=rationale,
+    )

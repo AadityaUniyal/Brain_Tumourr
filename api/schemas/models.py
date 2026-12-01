@@ -28,11 +28,33 @@ class RanoBidirectionalCallipers(BaseModel):
     minor_line: List[List[float]] = Field(default=[], description="[[u1, v1], [u2, v2]] coordinates in pixel space")
 
 
+class EloquentHubProximity(BaseModel):
+    hub_id: str
+    name: str
+    hemisphere: str
+    clearance_mm: float
+    risk_level: str = Field(..., description="'INFILTRATING', 'CLOSE_PROXIMITY', or 'SAFE_MARGIN'")
+    functional_role: str
+    coords_3d: List[float]
+
+
+class EloquentAtlasSummary(BaseModel):
+    laterality: str
+    centroid_norm: List[float]
+    coords_3d: List[float]
+    resectability_index: float
+    safe_max_eor_pct: int
+    dominant_tract_at_risk: str
+    overall_risk_tier: str
+    hubs: List[EloquentHubProximity] = []
+
+
 class TumorQuantification(BaseModel):
     tumor_pixel_count: int
     tumor_area_mm2: float
     estimated_volume_cm3: float
     rano_callipers: Optional[RanoBidirectionalCallipers] = None
+    eloquent_atlas: Optional[EloquentAtlasSummary] = None
 
 
 class SelectiveTriageDetails(BaseModel):
@@ -97,3 +119,27 @@ class HealthResponse(BaseModel):
     version: str
     device: str
     gpu_available: bool
+
+
+class RanoSerialRequest(BaseModel):
+    baseline_major_mm: float = Field(..., gt=0.0)
+    baseline_minor_mm: float = Field(..., gt=0.0)
+    baseline_volume_cm3: float = Field(..., ge=0.0)
+    followup_major_mm: float = Field(..., ge=0.0)
+    followup_minor_mm: float = Field(..., ge=0.0)
+    followup_volume_cm3: float = Field(..., ge=0.0)
+    interval_weeks: float = Field(12.0, gt=0.0)
+    post_radiation: bool = True
+    idh_mutant: bool = False
+
+
+class RanoSerialResponse(BaseModel):
+    baseline_product_cm2: float
+    followup_product_cm2: float
+    product_delta_pct: float
+    volume_delta_pct: float
+    volume_velocity_cm3_per_month: float
+    rano_status: str
+    rano_label: str
+    pseudoprogression_watch: bool
+    clinical_rationale: str

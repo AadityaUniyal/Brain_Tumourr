@@ -33,6 +33,17 @@ def _convert_floats_to_decimals(obj: Any) -> Any:
     return obj
 
 
+def _clean_dynamo_value(val: Any) -> Any:
+    """Recursively converts DynamoDB Decimal objects back to Python float/int for JSON serialization."""
+    if isinstance(val, Decimal):
+        return float(val) if val % 1 else int(val)
+    elif isinstance(val, dict):
+        return {k: _clean_dynamo_value(v) for k, v in val.items()}
+    elif isinstance(val, list):
+        return [_clean_dynamo_value(v) for v in val]
+    return val
+
+
 class AWSService:
     _instance = None
 
@@ -145,18 +156,37 @@ class AWSService:
                 Limit=limit,
             )
             items = response.get("Items", [])
-            # Convert Decimal back to float/int for JSON serialization
-            def _clean(val):
-                if isinstance(val, Decimal):
-                    return float(val) if val % 1 else int(val)
-                elif isinstance(val, dict):
-                    return {k: _clean(v) for k, v in val.items()}
-                elif isinstance(val, list):
-                    return [_clean(v) for v in val]
-                return val
-            return [_clean(item) for item in items]
+            return [_clean_dynamo_value(item) for item in items]
         except Exception as e:
             logger.error("Failed to query patient records: %s", str(e))
+            return []
+
+    def list_recent_patient_records(self, limit: int = 25) -> list:
+        """Lists recent cohort diagnostic records across DynamoDB ordered by timestamp descending."""
+        if not self.enabled:
+            return []
+        try:
+            bounded_limit = max(1, min(int(limit), 100))
+            response = self.patient_table.scan(Limit=bounded_limit)
+            items = [_clean_dynamo_value(item) for item in response.get("Items", [])]
+            items.sort(key=lambda x: str(x.get("timestamp", "")), reverse=True)
+            return items[:bounded_limit]
+        except Exception as e:
+            logger.error("Failed to scan recent patient records: %s", str(e))
+            return []
+
+    def list_recent_audit_events(self, limit: int = 25) -> list:
+        """Lists recent HIPAA/FDA audit events from DynamoDB ordered by timestamp descending."""
+        if not self.enabled:
+            return []
+        try:
+            bounded_limit = max(1, min(int(limit), 100))
+            response = self.audit_table.scan(Limit=bounded_limit)
+            items = [_clean_dynamo_value(item) for item in response.get("Items", [])]
+            items.sort(key=lambda x: str(x.get("timestamp", "")), reverse=True)
+            return items[:bounded_limit]
+        except Exception as e:
+            logger.error("Failed to scan audit events: %s", str(e))
             return []
 
 

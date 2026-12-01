@@ -23,7 +23,14 @@ const COHORTS = {
     energy: '-12.84 (In-Distribution)',
     idh: 'Wild-type (8.2%)',
     codeletion: 'Intact (1.1%)',
-    cx: 0.58, cy: 0.44, rx: 0.16, ry: 0.13, angle: 0.2
+    cx: 0.58, cy: 0.44, rx: 0.16, ry: 0.13, angle: 0.2,
+    eloquent: {
+      resectabilityIndex: 74.2,
+      safeMaxEor: 92,
+      nearestTract: 'Primary Motor Cortex / CST (Left)',
+      clearanceMm: 9.4,
+      coords3d: [0.85, 0.35, 0.30]
+    }
   },
   meningioma: {
     caseId: 'PT-4109 (Convexity Meningioma)',
@@ -40,7 +47,14 @@ const COHORTS = {
     energy: '-14.22 (In-Distribution)',
     idh: 'Non-applicable',
     codeletion: 'Intact (0.4%)',
-    cx: 0.68, cy: 0.36, rx: 0.12, ry: 0.11, angle: -0.1
+    cx: 0.68, cy: 0.36, rx: 0.12, ry: 0.11, angle: -0.1,
+    eloquent: {
+      resectabilityIndex: 94.8,
+      safeMaxEor: 99,
+      nearestTract: 'Broca\'s Expressive Speech Area (IFG)',
+      clearanceMm: 19.6,
+      coords3d: [1.35, 0.90, 0.70]
+    }
   },
   pituitary: {
     caseId: 'PT-2291 (Pituitary Macroadenoma)',
@@ -57,7 +71,14 @@ const COHORTS = {
     energy: '-15.01 (In-Distribution)',
     idh: 'Non-applicable',
     codeletion: 'Intact (0.2%)',
-    cx: 0.50, cy: 0.56, rx: 0.09, ry: 0.09, angle: 0.0
+    cx: 0.50, cy: 0.56, rx: 0.09, ry: 0.09, angle: 0.0,
+    eloquent: {
+      resectabilityIndex: 66.5,
+      safeMaxEor: 84,
+      nearestTract: 'Optic Radiations / Chiasm',
+      clearanceMm: 3.8,
+      coords3d: [0.0, -0.85, 0.35]
+    }
   }
 };
 
@@ -297,7 +318,10 @@ let wsSimState = {
   idh: 'WT',
   stupp: true,
   ttfields: false,
-  lomustine: false
+  lomustine: false,
+  safeMaxEor: 92,
+  nearestTract: 'Primary Motor Cortex / CST (Left)',
+  clearanceMm: 9.4
 };
 
 function setSimSex(sex) {
@@ -529,6 +553,33 @@ function updateWorkstationSimulator() {
       verdictEl.innerHTML = `<strong>Oncological Benefit:</strong> Subtotal debulking leaves high residual tumor volume (${res.residualVol.toFixed(2)} cm³); early salvage radiation planning recommended.`;
     }
   }
+
+  // Onco-Functional Morbidity Trade-off Calculation
+  const clearance = wsSimState.clearanceMm || 9.4;
+  const safeMax = wsSimState.safeMaxEor || 92;
+  const overshoot = Math.max(0, wsSimState.eor - safeMax);
+  const proximityBase = clearance <= 5 ? 16.0 : clearance <= 15 ? 7.5 : 2.2;
+  const deficitRisk = Math.min(68.0, proximityBase + Math.pow(overshoot, 1.45) * (clearance <= 5 ? 2.1 : 1.15));
+
+  const sweetSpotEl = document.getElementById('wsOncoSweetSpot');
+  const riskPctEl = document.getElementById('wsDeficitRiskPct');
+  const riskBarEl = document.getElementById('wsDeficitRiskBar');
+
+  if (sweetSpotEl) {
+    sweetSpotEl.textContent = safeMax >= 99
+      ? `Optimal Margin: 98–100% GTR Safe`
+      : `Optimal Margin: ${safeMax}% (Awake / 5-ALA Mapping)`;
+  }
+  if (riskPctEl && riskBarEl) {
+    let tier = 'Low';
+    let color = '#10b981';
+    if (deficitRisk >= 25.0) { tier = 'High Deficit Risk'; color = '#ef4444'; }
+    else if (deficitRisk >= 10.0) { tier = 'Moderate'; color = '#f59e0b'; }
+    riskPctEl.textContent = `${deficitRisk.toFixed(1)}% (${tier})`;
+    riskPctEl.style.color = color;
+    riskBarEl.style.width = `${Math.min(100, deficitRisk).toFixed(1)}%`;
+    riskBarEl.style.background = color;
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -592,6 +643,22 @@ function enterWorkstation() {
   }, 1200);
 }
 
+function enterWorkstationImmediate() {
+  closeAuthModal();
+  const landing = document.getElementById('stage-landing');
+  const workstation = document.getElementById('stage-workstation');
+  const ambientBottle = document.getElementById('ambientBottleContainer');
+  if (ambientBottle) {
+    ambientBottle.style.opacity = '0';
+    ambientBottle.style.pointerEvents = 'none';
+  }
+  if (landing) landing.style.display = 'none';
+  if (workstation && !workstation.classList.contains('is-active')) {
+    workstation.classList.add('is-active');
+    loadWorkstationScan(workstationCohort || 'glioma');
+  }
+}
+
 function exitWorkstation() {
   const landing = document.getElementById('stage-landing');
   const workstation = document.getElementById('stage-workstation');
@@ -630,22 +697,112 @@ function switchWorkstationTab(tabName) {
     setTimeout(renderWorkstationCanvas, 50);
   } else if (tabName === 'biopsy') {
     setTimeout(updateWorkstationSimulator, 50);
+  } else if (tabName === 'registry') {
+    fetchLiveRegistry();
+  } else if (tabName === 'audit') {
+    fetchLiveAuditEvents();
   }
 }
 
 let workstationCohort = 'glioma';
 let workstationImg = null;
 let customMaskImg = null;
+let customCamImg = null;
 let activeCustomFile = null;
 let customRano = null;
+let activeEloquentAtlas = null;
+
+const wsPacsState = {
+  layer: 'seg',       // 'raw' | 'seg' | 'cam'
+  showRano: true,
+  windowPreset: 'brain', // 'brain' | 'subdural' | 'contrast'
+  zoom: 1.0
+};
+
+function setWsLayer(layer) {
+  wsPacsState.layer = layer;
+  ['Raw', 'Seg', 'Cam'].forEach(k => {
+    const btn = document.getElementById(`btnWsLayer${k}`);
+    if (btn) btn.classList.toggle('is-active', k.toLowerCase() === layer);
+  });
+  renderWorkstationCanvas();
+}
+
+function toggleWsRano() {
+  wsPacsState.showRano = !wsPacsState.showRano;
+  const btn = document.getElementById('btnWsRano');
+  if (btn) btn.classList.toggle('is-active', wsPacsState.showRano);
+  renderWorkstationCanvas();
+}
+
+function setWsWindow(preset) {
+  wsPacsState.windowPreset = preset;
+  renderWorkstationCanvas();
+}
+
+function adjustWsZoom(delta) {
+  wsPacsState.zoom = Math.max(0.6, Math.min(2.2, +(wsPacsState.zoom + delta).toFixed(2)));
+  const lbl = document.getElementById('wsZoomLabel');
+  if (lbl) lbl.textContent = `${Math.round(wsPacsState.zoom * 100)}%`;
+  renderWorkstationCanvas();
+}
+
+function resetWsZoom() {
+  wsPacsState.zoom = 1.0;
+  const lbl = document.getElementById('wsZoomLabel');
+  if (lbl) lbl.textContent = '100%';
+  renderWorkstationCanvas();
+}
+
+function renderEloquentUI(atlas) {
+  const resEl = document.getElementById('wsResectability');
+  const tractEl = document.getElementById('wsNearestTract');
+  const hudEl = document.getElementById('threeEloquentSummary');
+  const bioList = document.getElementById('biopsyEloquentList');
+
+  if (!atlas) return;
+  const idx = atlas.resectability_index ?? atlas.resectabilityIndex ?? 85.0;
+  const safeMax = atlas.safe_max_eor_pct ?? atlas.safeMaxEor ?? 92;
+  const dominant = atlas.dominant_tract_at_risk || (atlas.nearestTract ? `${atlas.nearestTract} (${atlas.clearanceMm} mm)` : 'Safe Corridor');
+
+  wsSimState.safeMaxEor = safeMax;
+  wsSimState.clearanceMm = atlas.hubs?.[0]?.clearance_mm ?? atlas.clearanceMm ?? 9.4;
+  wsSimState.nearestTract = atlas.hubs?.[0]?.name || atlas.nearestTract || 'Cortical Tract';
+
+  if (resEl) {
+    resEl.textContent = `${Number(idx).toFixed(1)} / 100`;
+    resEl.style.color = idx >= 85 ? 'var(--pol-deep-green)' : idx >= 70 ? '#d97706' : 'var(--pol-coral)';
+  }
+  if (tractEl) {
+    tractEl.textContent = dominant;
+    tractEl.style.color = wsSimState.clearanceMm <= 5 ? 'var(--pol-coral)' : wsSimState.clearanceMm <= 15 ? '#d97706' : 'var(--pol-deep-green)';
+  }
+  if (hudEl) {
+    const clrColor = wsSimState.clearanceMm <= 5 ? '#ef4444' : wsSimState.clearanceMm <= 15 ? '#fbbf24' : '#34d399';
+    hudEl.innerHTML = `Nearest Tract: <strong>${wsSimState.nearestTract}</strong><br/>Margin: <span class="mono" style="color: ${clrColor};">${Number(wsSimState.clearanceMm).toFixed(1)} mm</span> · Max Safe EOR: <strong>${safeMax}%</strong>`;
+  }
+  if (bioList) {
+    if (atlas.hubs && atlas.hubs.length > 0) {
+      bioList.innerHTML = atlas.hubs.slice(0, 3).map(h => {
+        const cls = h.risk_level === 'INFILTRATING' ? 'is-high' : h.risk_level === 'CLOSE_PROXIMITY' ? 'is-mod' : 'is-safe';
+        return `<span class="eloquent-pill ${cls}"><i class="fa-solid fa-route"></i> ${h.name}: ${h.clearance_mm.toFixed(1)} mm</span>`;
+      }).join('') + `<span class="eloquent-pill is-safe"><i class="fa-solid fa-brain"></i> Resectability: ${Number(idx).toFixed(1)}/100</span>`;
+    } else {
+      const cls = wsSimState.clearanceMm <= 5 ? 'is-high' : wsSimState.clearanceMm <= 15 ? 'is-mod' : 'is-safe';
+      bioList.innerHTML = `<span class="eloquent-pill ${cls}"><i class="fa-solid fa-route"></i> ${wsSimState.nearestTract}: ${wsSimState.clearanceMm.toFixed(1)} mm</span><span class="eloquent-pill is-safe"><i class="fa-solid fa-brain"></i> Resectability: ${Number(idx).toFixed(1)}/100</span>`;
+    }
+  }
+}
 
 function loadWorkstationScan(key) {
   if (!COHORTS[key]) return;
   workstationCohort = key;
   customMaskImg = null;
+  customCamImg = null;
   activeCustomFile = null;
   customRano = null;
   const c = COHORTS[key];
+  activeEloquentAtlas = c.eloquent || null;
 
   document.getElementById('wsClass').textContent = c.primaryClass;
   document.getElementById('wsClass').className = 'telemetry-class ' + (c.colorClass || 'glioma');
@@ -657,18 +814,29 @@ function loadWorkstationScan(key) {
   document.getElementById('wsIdh').textContent = c.idh;
   document.getElementById('wsCodeletion').textContent = c.codeletion;
 
+  const confEl = document.getElementById('wsConformal');
+  const triEl = document.getElementById('wsTriageBadge');
+  if (confEl) confEl.textContent = c.conformal;
+  if (triEl) {
+    triEl.textContent = 'AUTOMATED SIGN-OFF';
+    triEl.style.color = 'var(--pol-deep-green)';
+  }
+
   // Sync Workstation Counterfactual Simulator State with selected scan
   const parsedVol = parseFloat(c.volume) || 30.0;
   wsSimState.initialVol = parsedVol;
   wsSimState.idh = (c.idh && c.idh.includes('Mutant')) ? 'MUT' : 'WT';
   const initVolEl = document.getElementById('wsSimInitialVol');
   if (initVolEl) initVolEl.textContent = `${parsedVol.toFixed(2)} cm³`;
-  
+
   const biopsyIdh = document.getElementById('biopsyIdh');
   const biopsyCodel = document.getElementById('biopsyCodel');
+  const biopsyWho = document.getElementById('biopsyWhoSubtype');
   if (biopsyIdh) biopsyIdh.textContent = c.idh;
   if (biopsyCodel) biopsyCodel.textContent = c.codeletion;
+  if (biopsyWho) biopsyWho.textContent = c.caseId;
 
+  renderEloquentUI(activeEloquentAtlas);
   updateWorkstationSimulator();
 
   const img = new Image();
@@ -698,89 +866,148 @@ function renderWorkstationCanvas() {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, w, h);
 
-  // Preserve 1:1 scan aspect ratio without stretching
+  // Preserve 1:1 scan aspect ratio scaled by user zoom
   const imgW = workstationImg.naturalWidth || workstationImg.width || 512;
   const imgH = workstationImg.naturalHeight || workstationImg.height || 512;
-  const ratio = Math.min(w / imgW, h / imgH);
+  const ratio = Math.min(w / imgW, h / imgH) * (wsPacsState.zoom || 1.0);
   const drawW = imgW * ratio;
   const drawH = imgH * ratio;
   const dx = (w - drawW) / 2;
   const dy = (h - drawH) / 2;
 
-  // Render MRI Base Layer
-  ctx.drawImage(workstationImg, dx, dy, drawW, drawH);
+  const alphaInput = document.getElementById('wsOverlayAlpha');
+  const alpha = alphaInput ? (parseFloat(alphaInput.value) / 100.0) : 0.45;
 
-  // If custom segmentation mask is loaded from neural inference
-  if (customMaskImg) {
+  // Apply Window/Level contrast presets
+  ctx.save();
+  if (wsPacsState.windowPreset === 'subdural') {
+    ctx.filter = 'contrast(1.35) brightness(1.08)';
+  } else if (wsPacsState.windowPreset === 'contrast') {
+    ctx.filter = 'contrast(1.75) brightness(0.95)';
+  } else {
+    ctx.filter = 'none';
+  }
+  ctx.drawImage(workstationImg, dx, dy, drawW, drawH);
+  ctx.restore();
+
+  // Render Active AI Layer (Mask or Grad-CAM)
+  if (wsPacsState.layer === 'cam') {
+    if (customCamImg) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(customCamImg, dx, dy, drawW, drawH);
+      ctx.restore();
+    } else if (COHORTS[workstationCohort]) {
+      const c = COHORTS[workstationCohort];
+      const cx = dx + c.cx * drawW;
+      const cy = dy + c.cy * drawH;
+      const rad = Math.max(c.rx * drawW, c.ry * drawH) * 1.65;
+      const grad = ctx.createRadialGradient(cx, cy, rad * 0.1, cx, cy, rad);
+      grad.addColorStop(0.0, `rgba(255, 30, 0, ${(alpha * 1.1).toFixed(2)})`);
+      grad.addColorStop(0.45, `rgba(255, 210, 0, ${(alpha * 0.85).toFixed(2)})`);
+      grad.addColorStop(0.75, `rgba(0, 220, 255, ${(alpha * 0.45).toFixed(2)})`);
+      grad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(dx, dy, drawW, drawH);
+    }
+  } else if (wsPacsState.layer === 'seg') {
+    if (customMaskImg) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(customMaskImg, dx, dy, drawW, drawH);
+      ctx.restore();
+    } else if (COHORTS[workstationCohort]) {
+      const c = COHORTS[workstationCohort];
+      const cx = dx + c.cx * drawW;
+      const cy = dy + c.cy * drawH;
+      const rx = c.rx * drawW;
+      const ry = c.ry * drawH;
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, c.angle || 0, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(22, 171, 169, ${(alpha * 0.8).toFixed(2)})`;
+      ctx.fill();
+      ctx.strokeStyle = '#16aba9';
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = '#16aba9';
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Draw RANO Bidirectional Orthogonal Callipers
+  if (wsPacsState.showRano) {
     ctx.save();
-    ctx.globalAlpha = 0.42;
-    ctx.drawImage(customMaskImg, dx, dy, drawW, drawH);
+    if (activeCustomFile && customRano) {
+      if (customRano.majorLine && customRano.majorLine.length === 2 && customRano.minorLine && customRano.minorLine.length === 2) {
+        const sx = drawW / 128.0;
+        const sy = drawH / 128.0;
+        const p1x = dx + customRano.majorLine[0][0] * sx;
+        const p1y = dy + customRano.majorLine[0][1] * sy;
+        const p2x = dx + customRano.majorLine[1][0] * sx;
+        const p2y = dy + customRano.majorLine[1][1] * sy;
+        const q1x = dx + customRano.minorLine[0][0] * sx;
+        const q1y = dy + customRano.minorLine[0][1] * sy;
+        const q2x = dx + customRano.minorLine[1][0] * sx;
+        const q2y = dy + customRano.minorLine[1][1] * sy;
+
+        ctx.strokeStyle = '#06b6d4';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(p2x, p2y); ctx.stroke();
+
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(q1x, q1y); ctx.lineTo(q2x, q2y); ctx.stroke();
+
+        const mx = (p1x + p2x) / 2;
+        const my = Math.min(p1y, p2y, q1y, q2y) - 18;
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(0, 84, 83, 0.9)';
+        ctx.fillRect(mx - 62, my - 12, 124, 22);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px JetBrains Mono';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${customRano.major.toFixed(1)} × ${customRano.minor.toFixed(1)} mm`, mx, my + 3);
+      } else {
+        const cx = dx + drawW * 0.5;
+        const cy = dy + drawH * 0.48;
+        const majorPx = Math.max(18, (customRano.major / 50.0) * (drawW * 0.22));
+        const minorPx = Math.max(14, (customRano.minor / 50.0) * (drawH * 0.18));
+        ctx.strokeStyle = '#06b6d4';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx - majorPx, cy); ctx.lineTo(cx + majorPx, cy);
+        ctx.moveTo(cx, cy - minorPx); ctx.lineTo(cx, cy + minorPx);
+        ctx.stroke();
+      }
+    } else if (COHORTS[workstationCohort]) {
+      const c = COHORTS[workstationCohort];
+      const cx = dx + c.cx * drawW;
+      const cy = dy + c.cy * drawH;
+      const rx = c.rx * drawW;
+      const ry = c.ry * drawH;
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cx - rx, cy); ctx.lineTo(cx + rx, cy);
+      ctx.moveTo(cx, cy - ry); ctx.lineTo(cx, cy + ry);
+      ctx.stroke();
+
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#005453';
+      ctx.fillRect(cx - 52, cy - ry - 26, 104, 21);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px JetBrains Mono';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${c.major} × ${c.minor}`, cx, cy - ry - 11);
+    }
     ctx.restore();
   }
-
-  // Draw Contours and RANO Callipers
-  ctx.save();
-  if (activeCustomFile && customRano) {
-    const cx = dx + drawW * 0.5;
-    const cy = dy + drawH * 0.45;
-    const majorPx = (customRano.major / 50.0) * (drawW * 0.25);
-    const minorPx = (customRano.minor / 50.0) * (drawH * 0.2);
-
-    ctx.strokeStyle = '#16aba9';
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(cx - majorPx, cy - minorPx, majorPx * 2, minorPx * 2);
-
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(cx - majorPx, cy); ctx.lineTo(cx + majorPx, cy);
-    ctx.moveTo(cx, cy - minorPx); ctx.lineTo(cx, cy + minorPx);
-    ctx.stroke();
-
-    ctx.fillStyle = '#005453';
-    ctx.fillRect(cx - 50, cy - minorPx - 26, 100, 22);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 11px JetBrains Mono';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${customRano.major.toFixed(1)} × ${customRano.minor.toFixed(1)} mm`, cx, cy - minorPx - 10);
-  } else if (COHORTS[workstationCohort]) {
-    const c = COHORTS[workstationCohort];
-    const cx = dx + c.cx * drawW;
-    const cy = dy + c.cy * drawH;
-    const rx = c.rx * drawW;
-    const ry = c.ry * drawH;
-
-    // Neural Contour
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rx, ry, c.angle || 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(22, 171, 169, 0.35)';
-    ctx.fill();
-    ctx.strokeStyle = '#16aba9';
-    ctx.lineWidth = 3;
-    ctx.shadowColor = '#16aba9';
-    ctx.shadowBlur = 12;
-    ctx.stroke();
-
-    // 2D RANO Orthogonal Diameters
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(cx - rx, cy); ctx.lineTo(cx + rx, cy);
-    ctx.moveTo(cx, cy - ry); ctx.lineTo(cx, cy + ry);
-    ctx.stroke();
-
-    // Calliper Dimension Badge
-    ctx.fillStyle = '#005453';
-    ctx.fillRect(cx - 48, cy - ry - 24, 96, 20);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 11px JetBrains Mono';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${c.major} × ${c.minor}`, cx, cy - ry - 10);
-  }
-  ctx.restore();
 }
 
 // --------------------------------------------------------------------------
@@ -938,33 +1165,101 @@ function initThreeDViewer() {
   window.addEventListener('resize', onThreeResize);
 }
 
+let eloquentHubsGroup = null;
+let eloquentTetherLine = null;
+
 function update3DTumor(cohortKey, customVol, customSubtype) {
   if (!threeScene || !brainGroup) return;
 
-  // Remove existing tumor
+  // Remove existing tumor & eloquent meshes
   if (tumorMesh) brainGroup.remove(tumorMesh);
   if (tumorGlowMesh) brainGroup.remove(tumorGlowMesh);
   if (calliperLines3D) brainGroup.remove(calliperLines3D);
+  if (eloquentHubsGroup) brainGroup.remove(eloquentHubsGroup);
+  if (eloquentTetherLine) brainGroup.remove(eloquentTetherLine);
 
   let color = 0xef4444; // Glioblastoma red
   let emissive = 0xff4d4f;
-  let pos = new THREE.Vector3(1.1, 0.4, 0.2);
+  let pos = new THREE.Vector3(0.85, 0.35, 0.30);
   let baseRadius = 0.82;
 
   if (cohortKey === 'meningioma' || (customSubtype && customSubtype.includes('Menin'))) {
     color = 0x10b981;
     emissive = 0x34d399;
-    pos = new THREE.Vector3(1.6, 1.1, -0.4);
+    pos = new THREE.Vector3(1.35, 0.90, 0.70);
     baseRadius = 0.65;
   } else if (cohortKey === 'pituitary' || (customSubtype && customSubtype.includes('Pitui'))) {
     color = 0xf59e0b;
     emissive = 0xfbbf24;
-    pos = new THREE.Vector3(0.0, -1.1, 0.7);
+    pos = new THREE.Vector3(0.0, -0.85, 0.35);
     baseRadius = 0.52;
   }
 
+  // Override with true segmented stereotactic centroid if present
+  if (activeEloquentAtlas && Array.isArray(activeEloquentAtlas.coords_3d) && activeEloquentAtlas.coords_3d.length === 3) {
+    pos = new THREE.Vector3(
+      activeEloquentAtlas.coords_3d[0],
+      activeEloquentAtlas.coords_3d[1],
+      activeEloquentAtlas.coords_3d[2]
+    );
+  } else if (activeEloquentAtlas && Array.isArray(activeEloquentAtlas.coords3d)) {
+    pos = new THREE.Vector3(
+      activeEloquentAtlas.coords3d[0],
+      activeEloquentAtlas.coords3d[1],
+      activeEloquentAtlas.coords3d[2]
+    );
+  }
+
   if (customVol) {
-    baseRadius = Math.max(0.4, Math.min(1.2, Math.cbrt(customVol / 34.0) * 0.8));
+    baseRadius = Math.max(0.35, Math.min(1.2, Math.cbrt(customVol / 34.0) * 0.8));
+  }
+
+  // Render Eloquent Functional Cortical Atlas Nodes
+  eloquentHubsGroup = new THREE.Group();
+  const atlasNodes = (activeEloquentAtlas && activeEloquentAtlas.hubs && activeEloquentAtlas.hubs.length > 0)
+    ? activeEloquentAtlas.hubs
+    : [
+        { name: 'Primary Motor Cortex (Left)', coords_3d: [0.95, 1.05, 0.25], risk_level: 'CLOSE_PROXIMITY', clearance_mm: 9.4 },
+        { name: 'Primary Motor Cortex (Right)', coords_3d: [-0.95, 1.05, 0.25], risk_level: 'SAFE_MARGIN', clearance_mm: 36.0 },
+        { name: 'Broca Speech (IFG)', coords_3d: [1.45, 0.15, 1.15], risk_level: 'SAFE_MARGIN', clearance_mm: 18.2 },
+        { name: 'Wernicke Language (STG)', coords_3d: [1.55, 0.20, -0.55], risk_level: 'SAFE_MARGIN', clearance_mm: 24.5 },
+        { name: 'Optic Radiations', coords_3d: [0.0, -0.25, -1.65], risk_level: 'SAFE_MARGIN', clearance_mm: 28.0 },
+        { name: 'Thalamus / Brainstem', coords_3d: [0.0, -0.45, -0.10], risk_level: 'SAFE_MARGIN', clearance_mm: 19.0 }
+      ];
+
+  let nearestNodeVec = null;
+  atlasNodes.forEach((node, idx) => {
+    const isDanger = node.risk_level === 'INFILTRATING';
+    const isWarn = node.risk_level === 'CLOSE_PROXIMITY';
+    const nodeColor = isDanger ? 0xf43f5e : isWarn ? 0xf59e0b : 0x38bdf8;
+    const nodeGeo = new THREE.SphereGeometry(idx === 0 ? 0.22 : 0.17, 16, 16);
+    const nodeMat = new THREE.MeshBasicMaterial({
+      color: nodeColor,
+      transparent: true,
+      opacity: isDanger || isWarn ? 0.85 : 0.45,
+      wireframe: !(isDanger || isWarn)
+    });
+    const nodeMesh = new THREE.Mesh(nodeGeo, nodeMat);
+    const c3 = node.coords_3d || [0, 0, 0];
+    nodeMesh.position.set(c3[0], c3[1], c3[2]);
+    eloquentHubsGroup.add(nodeMesh);
+    if (idx === 0) {
+      nearestNodeVec = new THREE.Vector3(c3[0], c3[1], c3[2]);
+    }
+  });
+  brainGroup.add(eloquentHubsGroup);
+
+  // Proximity Tether Vector from Tumor Centroid to Nearest Critical Tract
+  if (nearestNodeVec) {
+    const tetherGeo = new THREE.BufferGeometry().setFromPoints([pos, nearestNodeVec]);
+    const tetherMat = new THREE.LineDashedMaterial({
+      color: 0xfbbf24,
+      dashSize: 0.12,
+      gapSize: 0.08
+    });
+    eloquentTetherLine = new THREE.LineSegments(tetherGeo, tetherMat);
+    eloquentTetherLine.computeLineDistances();
+    brainGroup.add(eloquentTetherLine);
   }
 
   const tumorGeo = new THREE.DodecahedronGeometry(baseRadius, 3);
@@ -1154,11 +1449,38 @@ function renderStackSlice(sliceIdx) {
   ctx.restore();
 }
 
+function renderShapWaterfall(attributions) {
+  const container = document.getElementById('biopsyShapList');
+  if (!container || !Array.isArray(attributions) || attributions.length === 0) return;
+  const maxAbs = Math.max(...attributions.map(a => Math.abs(a.shap_value || 0.1)), 0.05);
+  container.innerHTML = attributions.slice(0, 6).map(a => {
+    const val = Number(a.shap_value || 0);
+    const pct = Math.min(100, Math.max(8, (Math.abs(val) / maxAbs) * 100));
+    const isRisk = (a.effect === 'risk_increasing') || val > 0;
+    const color = isRisk ? '#ef4444' : '#10b981';
+    const sign = val >= 0 ? '+' : '';
+    return `
+      <div class="shap-bar-row">
+        <span class="mono" style="color: var(--pol-charcoal); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${a.feature_name}">${a.feature_name}</span>
+        <div class="shap-track"><div class="shap-fill" style="width: ${pct.toFixed(0)}%; background: ${color};"></div></div>
+        <span class="mono" style="color: ${color}; text-align: right;">${sign}${val.toFixed(3)}</span>
+      </div>
+    `;
+  }).join('');
+}
+
 async function handleWorkstationUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
 
   activeCustomFile = file;
+
+  // Read calibration & clinical covariates
+  const ageVal = parseFloat(document.getElementById('wsPatientAge')?.value || '54');
+  const sexVal = document.getElementById('wsPatientSex')?.value || 'MALE';
+  const thickVal = parseFloat(document.getElementById('wsSliceThickness')?.value || '3.0');
+  const spaceVal = parseFloat(document.getElementById('wsPixelSpacing')?.value || '0.8');
+  const ptIdInput = (document.getElementById('wsPatientIdInput')?.value || '').trim();
 
   // Immediate preview in canvas
   const reader = new FileReader();
@@ -1167,6 +1489,7 @@ async function handleWorkstationUpload(e) {
     tempImg.onload = () => {
       workstationImg = tempImg;
       customMaskImg = null;
+      customCamImg = null;
       renderWorkstationCanvas();
     };
     tempImg.src = loadEvt.target.result;
@@ -1184,7 +1507,7 @@ async function handleWorkstationUpload(e) {
     const steps = [
       { text: "Decompressing DICOM header & normalizing 512×512 tensor...", pct: 28 },
       { text: "Executing DenseNet-121 dual-head neural forward pass...", pct: 58 },
-      { text: "Extracting 48 IBSI compliant radiomic texture features...", pct: 82 },
+      { text: "Computing Eloquent Cortex clearance & 48 IBSI radiomics...", pct: 82 },
       { text: "Generating WHO CNS5 Bayesian posteriors & RANO axes...", pct: 98 }
     ];
     let stepIdx = 0;
@@ -1205,14 +1528,19 @@ async function handleWorkstationUpload(e) {
   if (confEl) confEl.textContent = 'Computing Tensors...';
   if (barEl) barEl.style.width = '60%';
 
-  const formData = new FormData();
-  formData.append('file', file);
+  const diagForm = new FormData();
+  diagForm.append('file', file);
+  const diagQuery = new URLSearchParams({
+    slice_thickness_mm: String(thickVal),
+    pixel_spacing_mm: String(spaceVal)
+  });
+  if (ptIdInput) diagQuery.set('patient_id', ptIdInput);
 
   try {
     // 1. Trigger Full Clinical Deep Diagnostic Pipeline
-    const diagRes = await fetch('/api/v1/diagnose', {
+    const diagRes = await fetch(`/api/v1/diagnose?${diagQuery.toString()}`, {
       method: 'POST',
-      body: formData
+      body: diagForm
     });
 
     if (diagRes.ok) {
@@ -1220,7 +1548,6 @@ async function handleWorkstationUpload(e) {
       const sub = diagData.diagnostic?.predicted_tumor_type || 'Inferred Subtype';
       const conf = (diagData.diagnostic?.confidence || 0.95) * 100;
 
-      // Dismiss HUD Scanner Overlay
       if (tickerTimer) clearInterval(tickerTimer);
       if (hud) hud.classList.remove('is-scanning');
 
@@ -1231,18 +1558,48 @@ async function handleWorkstationUpload(e) {
       animateNumberCounter('wsConfidence', 0, conf, 600);
       if (barEl) barEl.style.width = `${conf.toFixed(1)}%`;
 
-      const q = diagData.quantification;
-      const maj = q?.major_axis_length_mm || q?.major_diameter_mm || 38.5;
-      const min = q?.minor_axis_length_mm || q?.minor_diameter_mm || 26.2;
-      const vol = q?.estimated_volume_cm3 || q?.volume_cm3 || 28.4;
+      // Bind Conformal Prediction Set & Selective Triage Gate
+      const cSet = diagData.diagnostic?.conformal_prediction_set || [sub];
+      const confSetEl = document.getElementById('wsConformal');
+      if (confSetEl) confSetEl.textContent = `{${cSet.join(', ')}} (${cSet.length === 1 ? 'Singleton' : 'Set'})`;
+      const triEl = document.getElementById('wsTriageBadge');
+      if (triEl && diagData.selective_triage) {
+        const isAuto = diagData.selective_triage.is_selective_approved;
+        triEl.textContent = isAuto ? 'AUTOMATED SIGN-OFF' : (diagData.selective_triage.triage_priority || 'NEUROPATHOLOGIST TRIAGE');
+        triEl.style.color = isAuto ? 'var(--pol-deep-green)' : 'var(--pol-coral)';
+      }
 
-      customRano = { major: maj, minor: min, volume: vol };
+      // Bind Exact Backend RANO Callipers & Eloquent Atlas
+      const q = diagData.quantification || {};
+      const rc = q.rano_callipers || {};
+      const maj = Number(rc.major_axis_mm || 0);
+      const min = Number(rc.minor_axis_mm || 0);
+      const vol = Number(q.estimated_volume_cm3 || 0);
 
-      // Update Workstation Counterfactual Resection Simulator for uploaded scan
+      customRano = {
+        major: maj,
+        minor: min,
+        volume: vol,
+        majorLine: rc.major_line || [],
+        minorLine: rc.minor_line || []
+      };
+
+      activeEloquentAtlas = q.eloquent_atlas || null;
+      if (activeEloquentAtlas) {
+        renderEloquentUI(activeEloquentAtlas);
+      }
+
+      // Sync Workstation Counterfactual Resection Simulator for uploaded scan
       wsSimState.initialVol = vol;
       const initVolEl = document.getElementById('wsSimInitialVol');
       if (initVolEl) initVolEl.textContent = `${vol.toFixed(2)} cm³`;
       updateWorkstationSimulator();
+
+      // Update Follow-up inputs in RANO Serial Comparator automatically
+      const rFollowMaj = document.getElementById('ranoFollowMaj');
+      const rFollowMin = document.getElementById('ranoFollowMin');
+      if (rFollowMaj && maj > 0) rFollowMaj.value = maj.toFixed(1);
+      if (rFollowMin && min > 0) rFollowMin.value = min.toFixed(1);
 
       if (currentViewportMode === '3d') {
         update3DTumor('custom', vol, sub);
@@ -1257,7 +1614,7 @@ async function handleWorkstationUpload(e) {
       if (minEl) minEl.textContent = `${min.toFixed(1)} mm`;
       if (volEl) volEl.textContent = `${vol.toFixed(2)} cm³`;
 
-      // Load neural segmentation mask overlay if returned
+      // Load both neural segmentation mask and Grad-CAM attention overlay
       if (diagData.mask_base64) {
         const maskImg = new Image();
         maskImg.onload = () => {
@@ -1266,21 +1623,29 @@ async function handleWorkstationUpload(e) {
         };
         maskImg.src = 'data:image/jpeg;base64,' + diagData.mask_base64;
       }
+      if (diagData.gradcam_base64) {
+        const camImg = new Image();
+        camImg.onload = () => {
+          customCamImg = camImg;
+          renderWorkstationCanvas();
+        };
+        camImg.src = 'data:image/jpeg;base64,' + diagData.gradcam_base64;
+      }
 
-      // Add record to Clinical Registry table with luxury styling
+      // Append immediate record row into Registry view
       const tbody = document.getElementById('registryTableBody');
       if (tbody) {
         const newRow = document.createElement('tr');
         newRow.style.borderBottom = '1px solid var(--pol-border-subtle)';
         newRow.style.background = 'rgba(22, 171, 169, 0.08)';
-        const pId = `PT-${Math.floor(10000 + Math.random() * 90000)}`;
+        const pId = ptIdInput || diagData.dicom_metadata?.patient_id || `PT-${Math.floor(10000 + Math.random() * 90000)}`;
         newRow.innerHTML = `
           <td style="padding: 14px 20px;" class="mono">${pId}</td>
           <td style="padding: 14px 20px;">${file.name}</td>
           <td style="padding: 14px 20px; font-weight: 700; color: var(--pol-deep-green);">${sub}</td>
           <td style="padding: 14px 20px;" class="mono">${conf.toFixed(1)}%</td>
           <td style="padding: 14px 20px;" class="mono">${maj.toFixed(1)} × ${min.toFixed(1)} mm</td>
-          <td style="padding: 14px 20px;"><span class="brand-badge"><span class="pulse-dot"></span> LIVE INFERRED</span></td>
+          <td style="padding: 14px 20px;"><span class="brand-badge"><span class="pulse-dot"></span> LIVE DYNAMODB</span></td>
           <td style="padding: 14px 20px; text-align: right;">
             <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem;" onclick="switchWorkstationTab('viewport')">
               <i class="fa-solid fa-eye"></i> View
@@ -1289,41 +1654,50 @@ async function handleWorkstationUpload(e) {
         `;
         tbody.insertBefore(newRow, tbody.firstChild);
       }
-    }
 
-    // 2. Trigger WHO CNS5 Radiogenomic Profiler
-    const radRes = await fetch('/api/v1/radiogenomics', {
-      method: 'POST',
-      body: formData
-    });
+      // 2. Trigger WHO CNS5 Radiogenomic Profiler using calibrated covariates
+      const radForm = new FormData();
+      radForm.append('file', file);
+      const radQuery = new URLSearchParams({
+        patient_age: String(ageVal),
+        patient_sex: sexVal,
+        is_gbm: String(sub.toLowerCase().includes('glio'))
+      });
+      const radRes = await fetch(`/api/v1/radiogenomics?${radQuery.toString()}`, {
+        method: 'POST',
+        body: radForm
+      });
 
-    if (radRes.ok) {
-      const radData = await radRes.json();
-      const idh = radData.molecular_subtyping?.idh1_status;
-      const cod = radData.molecular_subtyping?.codeletion_1p19q_status;
+      if (radRes.ok) {
+        const radData = await radRes.json();
+        const idhStr = `${radData.idh_status} (${((radData.idh_mutation_probability || 0) * 100).toFixed(1)}%)`;
+        const codStr = `${radData.codeletion_1p19q_status} (${((radData.codeletion_1p19q_probability || 0) * 100).toFixed(1)}%)`;
 
-      const idhEl = document.getElementById('wsIdh');
-      const codEl = document.getElementById('wsCodeletion');
-      if (idhEl && idh) {
-        idhEl.textContent = `${idh.prediction} (${((idh.probability || 0.9) * 100).toFixed(1)}%)`;
-        wsSimState.idh = idh.prediction.includes('Mut') ? 'MUT' : 'WT';
+        const idhEl = document.getElementById('wsIdh');
+        const codEl = document.getElementById('wsCodeletion');
         const bIdh = document.getElementById('biopsyIdh');
-        if (bIdh) bIdh.textContent = `${idh.prediction} (${((idh.probability || 0.9) * 100).toFixed(1)}%)`;
-      }
-      if (codEl && cod) {
-        codEl.textContent = `${cod.prediction} (${((cod.probability || 0.95) * 100).toFixed(1)}%)`;
         const bCodel = document.getElementById('biopsyCodel');
-        if (bCodel) bCodel.textContent = `${cod.prediction} (${((cod.probability || 0.95) * 100).toFixed(1)}%)`;
+        const bWho = document.getElementById('biopsyWhoSubtype');
+        const bRisk = document.getElementById('biopsyRiskTier');
+        const bBaseOs = document.getElementById('biopsyBaseOs');
+
+        if (idhEl) idhEl.textContent = idhStr;
+        if (codEl) codEl.textContent = codStr;
+        if (bIdh) bIdh.textContent = idhStr;
+        if (bCodel) bCodel.textContent = codStr;
+        if (bWho && radData.who_2021_subtype) bWho.textContent = radData.who_2021_subtype;
+        if (bRisk && radData.risk_tier) bRisk.textContent = `${radData.risk_tier} (g=${Number(radData.deepsurv_hazard_score || 0).toFixed(2)})`;
+        if (bBaseOs && radData.median_overall_survival_months) bBaseOs.textContent = `${Number(radData.median_overall_survival_months).toFixed(1)} Months`;
+
+        wsSimState.idh = (radData.idh_status || '').includes('Mut') ? 'MUT' : 'WT';
+        renderShapWaterfall(radData.shap_attributions);
+        updateWorkstationSimulator();
       }
-      updateWorkstationSimulator();
     }
   } catch (err) {
     if (tickerTimer) clearInterval(tickerTimer);
     if (hud) hud.classList.remove('is-scanning');
-    console.warn('Live API inference fallback:', err);
-    if (classEl) classEl.textContent = 'Glioblastoma';
-    if (confEl) confEl.textContent = '94.8%';
-    if (barEl) barEl.style.width = '94.8%';
+    console.warn('Live API inference error:', err);
   }
 }
 
@@ -1384,6 +1758,157 @@ function filterRegistryCohort(type) {
   });
 }
 
+async function fetchLiveRegistry() {
+  const statusEl = document.getElementById('registrySyncStatus');
+  if (statusEl) statusEl.innerHTML = '<span class="pulse-dot"></span> Syncing DynamoDB...';
+  try {
+    const res = await fetch('/api/v1/registry?limit=25');
+    if (!res.ok) return;
+    const data = await res.json();
+    const tbody = document.getElementById('registryTableBody');
+    if (tbody && Array.isArray(data.records) && data.records.length > 0) {
+      const baselineIds = new Set(['PT-8812', 'PT-4109', 'PT-2291']);
+      // Remove previously injected dynamic rows before re-populating
+      tbody.querySelectorAll('tr[data-dynamo="true"]').forEach(el => el.remove());
+
+      data.records.slice().reverse().forEach(rec => {
+        if (baselineIds.has(rec.patient_id)) return;
+        const sub = rec.predicted_tumor_type || 'Unknown';
+        const conf = rec.confidence ? `${(Number(rec.confidence) * 100).toFixed(1)}%` : '—';
+        const rc = rec.rano_callipers || {};
+        const ranoStr = (rc.major_axis_mm && rc.minor_axis_mm) ? `${Number(rc.major_axis_mm).toFixed(1)} × ${Number(rc.minor_axis_mm).toFixed(1)} mm` : '—';
+        const tr = document.createElement('tr');
+        tr.setAttribute('data-dynamo', 'true');
+        tr.style.borderBottom = '1px solid var(--pol-border-subtle)';
+        tr.innerHTML = `
+          <td style="padding: 14px 20px;" class="mono">${rec.patient_id || 'PT-DYNAMO'}</td>
+          <td style="padding: 14px 20px;">${rec.filename || 'mri_scan.dcm'}</td>
+          <td style="padding: 14px 20px; font-weight: 700; color: var(--pol-deep-green);">${sub}</td>
+          <td style="padding: 14px 20px;" class="mono">${conf}</td>
+          <td style="padding: 14px 20px;" class="mono">${ranoStr}</td>
+          <td style="padding: 14px 20px;"><span class="brand-badge"><span class="pulse-dot"></span> DYNAMODB SYNCED</span></td>
+          <td style="padding: 14px 20px; text-align: right;">
+            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem;" onclick="switchWorkstationTab('viewport')">
+              <i class="fa-solid fa-eye"></i> View
+            </button>
+          </td>
+        `;
+        tbody.insertBefore(tr, tbody.firstChild);
+      });
+    }
+    if (statusEl) statusEl.innerHTML = `<span class="pulse-dot"></span> Synchronized (${data.total_records || 0} Cloud Records)`;
+  } catch (err) {
+    if (statusEl) statusEl.innerHTML = '<span class="pulse-dot"></span> Local Benchmark Cache';
+  }
+}
+
+async function fetchLiveAuditEvents() {
+  const tbody = document.getElementById('auditEventsBody');
+  if (!tbody) return;
+  try {
+    const res = await fetch('/api/v1/audit-events?limit=20');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!Array.isArray(data.events) || data.events.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" style="padding: 14px; color: var(--pol-ink-muted); text-align: center;">No new DynamoDB audit events logged yet. Upload an MRI or export a dossier PDF to create verifiable audit events.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.events.map(ev => {
+      const ts = (ev.timestamp || '').replace('T', ' ').slice(0, 19);
+      const det = ev.details ? JSON.stringify(ev.details) : '—';
+      return `
+        <tr style="border-bottom: 1px solid var(--pol-border-subtle);">
+          <td style="padding: 10px 14px;" class="mono">${ts}</td>
+          <td style="padding: 10px 14px; font-weight: 700; color: var(--pol-deep-green);">${ev.event_type || 'AUDIT'}</td>
+          <td style="padding: 10px 14px;" class="mono">${ev.actor_id || 'attending_physician'}</td>
+          <td style="padding: 10px 14px; font-size: 0.78rem; color: var(--pol-ink-body);" class="mono">${det}</td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    tbody.innerHTML = '<tr><td colspan="4" style="padding: 14px; color: var(--pol-ink-muted); text-align: center;">Audit feed standby (offline fallback).</td></tr>';
+  }
+}
+
+async function evaluateRanoSerial() {
+  const baseMaj = parseFloat(document.getElementById('ranoBaseMaj')?.value || '32.0');
+  const baseMin = parseFloat(document.getElementById('ranoBaseMin')?.value || '22.0');
+  const folMaj = parseFloat(document.getElementById('ranoFollowMaj')?.value || '38.5');
+  const folMin = parseFloat(document.getElementById('ranoFollowMin')?.value || '26.0');
+  const weeks = parseFloat(document.getElementById('ranoWeeks')?.value || '10');
+  const postRt = Boolean(document.getElementById('ranoPostRt')?.checked);
+
+  const payload = {
+    baseline_major_mm: baseMaj,
+    baseline_minor_mm: baseMin,
+    baseline_volume_cm3: +((baseMaj * baseMin * 0.45) / 100.0).toFixed(2),
+    followup_major_mm: folMaj,
+    followup_minor_mm: folMin,
+    followup_volume_cm3: +((folMaj * folMin * 0.48) / 100.0).toFixed(2),
+    interval_weeks: weeks,
+    post_radiation: postRt,
+    idh_mutant: wsSimState.idh === 'MUT'
+  };
+
+  try {
+    const res = await fetch('/api/v1/rano-serial', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) return;
+    const d = await res.json();
+    const badge = document.getElementById('ranoStatusBadge');
+    const rat = document.getElementById('ranoRationaleText');
+    const del = document.getElementById('ranoDeltaMetric');
+    const vel = document.getElementById('ranoVelocityMetric');
+
+    if (badge) {
+      badge.className = 'eloquent-pill ' + (d.pseudoprogression_watch ? 'is-mod' : d.rano_status === 'PD' ? 'is-high' : 'is-safe');
+      badge.textContent = d.pseudoprogression_watch ? `${d.rano_status} + PSEUDOPROGRESSION WATCH` : `${d.rano_status} · ${d.rano_label.toUpperCase()}`;
+    }
+    if (rat) rat.textContent = d.clinical_rationale;
+    if (del) del.textContent = `${d.product_delta_pct >= 0 ? '+' : ''}${d.product_delta_pct.toFixed(1)}% Product`;
+    if (vel) vel.textContent = `${d.volume_velocity_cm3_per_month >= 0 ? '+' : ''}${d.volume_velocity_cm3_per_month.toFixed(2)} cm³/mo`;
+  } catch (err) {
+    console.warn('RANO serial check failed:', err);
+  }
+}
+
+// Command Palette (⌘K / Ctrl+K)
+function openCommandPalette() {
+  const bd = document.getElementById('cmdkBackdrop');
+  if (!bd) return;
+  bd.classList.add('is-open');
+  const inp = document.getElementById('cmdkInput');
+  if (inp) {
+    inp.value = '';
+    filterCommandPalette();
+    setTimeout(() => inp.focus(), 40);
+  }
+}
+
+function closeCommandPalette() {
+  const bd = document.getElementById('cmdkBackdrop');
+  if (bd) bd.classList.remove('is-open');
+}
+
+function closeCommandPaletteOnBackdrop(e) {
+  if (e.target.id === 'cmdkBackdrop') closeCommandPalette();
+}
+
+function filterCommandPalette() {
+  const q = (document.getElementById('cmdkInput')?.value || '').toLowerCase().trim();
+  document.querySelectorAll('#cmdkList .cmdk-item').forEach(btn => {
+    btn.style.display = btn.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
+  });
+}
+
+function execCmd(fn) {
+  closeCommandPalette();
+  if (typeof fn === 'function') fn();
+}
+
 async function downloadTumorBoardDossier() {
   const btn = event?.currentTarget || document.querySelector('button[onclick*="downloadTumorBoardDossier"]');
   const origText = btn ? btn.innerHTML : '';
@@ -1399,7 +1924,22 @@ async function downloadTumorBoardDossier() {
       formData.append('file', sampleBlob, 'glioma_sample.png');
     }
 
-    const pdfRes = await fetch('/api/v1/export-report', {
+    const adjList = [];
+    if (wsSimState.stupp) adjList.push('Stupp (RT+TMZ)');
+    if (wsSimState.ttfields) adjList.push('TTFields');
+    if (wsSimState.lomustine) adjList.push('Lomustine');
+    const adjStr = adjList.length > 0 ? adjList.join(' + ') : 'Observation / Salvage';
+
+    const params = new URLSearchParams({
+      patient_age: String(document.getElementById('wsPatientAge')?.value || '54'),
+      patient_sex: document.getElementById('wsPatientSex')?.value || 'MALE',
+      slice_thickness_mm: String(document.getElementById('wsSliceThickness')?.value || '3.0'),
+      pixel_spacing_mm: String(document.getElementById('wsPixelSpacing')?.value || '0.8'),
+      target_eor_pct: String(wsSimState.eor || 98),
+      adjuvant_regimen: adjStr
+    });
+
+    const pdfRes = await fetch(`/api/v1/export-report?${params.toString()}`, {
       method: 'POST',
       body: formData
     });
@@ -1415,11 +1955,11 @@ async function downloadTumorBoardDossier() {
       a.remove();
       window.URL.revokeObjectURL(url);
     } else {
-      alert('Report generated with local clinical fallback.');
+      alert('Report generation failed on backend.');
     }
   } catch (err) {
     console.error('PDF export error:', err);
-    alert('Report generation completed.');
+    alert('Report export encountered an error.');
   } finally {
     if (btn) btn.innerHTML = origText;
   }
@@ -1495,6 +2035,19 @@ window.addEventListener('DOMContentLoaded', () => {
         }
       }
     });
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openCommandPalette();
+    } else if (e.key === 'Escape') {
+      closeCommandPalette();
+    } else if (e.key.toLowerCase() === 'z' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+      if (document.getElementById('stage-workstation')?.classList.contains('is-active')) {
+        resetWsZoom();
+      }
+    }
   });
 
   window.addEventListener('resize', () => {
