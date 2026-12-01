@@ -16,9 +16,11 @@
 
   <!-- Cinematic Authentication Transition Curtain -->
   <div id="authTransitionCurtain" class="auth-transition-curtain">
-    <img src="assets/polpharma_bottle.png" alt="Morphing Biologics Bottle" class="auth-bottle-morph" />
+    <div class="neural-core-ring" style="width: 96px; height: 96px; border-color: rgba(255,255,255,0.45); color: #ffffff; font-size: 2.2rem;">
+      <i class="fa-solid fa-brain"></i>
+    </div>
     <div class="auth-transition-title">Authenticating Clinical Attending...</div>
-    <div class="auth-transition-sub">Decrypting DICOM telemetry &amp; loading neural weights</div>
+    <div class="auth-transition-sub">Loading PACS telemetry &amp; radiogenomic weights</div>
   </div>
 
   <!-- ======================================================================
@@ -80,9 +82,21 @@
           </div>
         </div>
 
-        <!-- Hero 3D Bottle Stage -->
+        <!-- Hero Precision Neuro-MRI Specimen Stage -->
         <div class="hero-bottle-stage">
-          <img src="assets/polpharma_bottle.png" alt="Biologics 3D Specimen" class="hero-bottle-render" id="heroBottle" />
+          <div class="hero-specimen-frame" id="heroSpecimenFrame">
+            <img src="samples/glioma_sample.png" alt="Axial T1-CE Glioblastoma Neural Specimen" class="hero-specimen-img" />
+            <div class="hero-specimen-ring"></div>
+            <div class="hero-specimen-beam"></div>
+            <div class="hero-float-chip" style="top: 16px; left: 16px;">
+              <span style="color: #22d3ee; font-weight: 700;" class="mono">T1-CE AXIAL · PT-8812</span><br/>
+              <span style="opacity: 0.85;">RANO: 41.2 × 28.6 mm</span>
+            </div>
+            <div class="hero-float-chip" style="bottom: 16px; right: 16px; text-align: right;">
+              <span style="color: #34d399; font-weight: 700;" class="mono">IDH1: Wild-Type (91.8%)</span><br/>
+              <span style="opacity: 0.85;">Resectability: 74.2 / 100</span>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -264,13 +278,6 @@
             </div>
           </div>
         </div>
-
-        <!-- Polpharma Signature Fanned-Out Bottle Trio Showcase -->
-        <div class="feature-shape_bottles">
-          <img src="assets/polpharma_bottle.png" alt="Polpharma Biologics Specimen Left" class="feature-bottle-item bottle-1" />
-          <img src="assets/polpharma_bottle_alt.png" alt="Polpharma Biologics Specimen Center" class="feature-bottle-item bottle-2" />
-          <img src="assets/polpharma_bottle.png" alt="Polpharma Biologics Specimen Right" class="feature-bottle-item bottle-3" />
-        </div>
       </section>
 
       <!-- ACT 3: VIRTUAL BIOPSY & SURVIVAL SIMULATOR -->
@@ -448,11 +455,11 @@
       </section>
     </main>
 
-    <!-- Polpharma Signature Bottle Reveal Section -->
+    <!-- Closing Clinical CTA Section -->
     <section class="footer-bottle-reveal reveal-up">
       <div class="container" style="text-align: center;">
-        <div class="section-eyebrow" style="margin: 0 auto 16px;"><i class="fa-solid fa-atom"></i> From Molecule to Clinical Cure</div>
-        <img src="assets/polpharma_bottle.png" alt="Sulcus Precision Specimen" class="reveal-bottle-center" id="footerRevealBottle" />
+        <div class="neural-core-ring"><i class="fa-solid fa-brain"></i></div>
+        <div class="section-eyebrow" style="margin: 0 auto 14px;"><i class="fa-solid fa-atom"></i> From Pixel to Surgical Margin</div>
         <h2 class="section-title" style="margin-bottom: 16px;">Precision Neuro-Oncology. Engineered for the OR.</h2>
         <p class="section-subhead" style="margin: 0 auto 32px; max-width: 680px;">
           Empowering neurosurgeons and neuro-oncologists with non-invasive virtual biopsy, eloquent tract mapping, and longitudinal response intelligence.
@@ -523,11 +530,6 @@
        STAGE 3: THE TABBED CLINICAL WORKSTATION (SCREEN 3)
        ====================================================================== -->
   <div id="stage-workstation">
-    <!-- Ambient Watermark Bottle in Dashboard Background -->
-    <div class="workstation-ambient-bottle">
-      <img src="assets/polpharma_bottle.png" alt="Dashboard Watermark Bottle" />
-    </div>
-
     <!-- Top Cockpit Navigation -->
     <header class="cockpit-top-bar cascade-in">
       <div style="display: flex; align-items: center; gap: 20px;">
@@ -645,17 +647,26 @@
           </div>
         </div>
 
-        <div style="margin-top: auto; padding: 12px; background: var(--pol-bg-mint); border-radius: var(--radius-sm); border: 1px dashed var(--pol-border-medium); text-align: center;">
+        <div id="workstationDropzone" style="margin-top: auto; padding: 12px; background: var(--pol-bg-mint); border-radius: var(--radius-sm); border: 1px dashed var(--pol-border-medium); text-align: center; display: flex; flex-direction: column; gap: 7px;">
           <input type="file" id="workstationFileInput" style="display: none;" onchange="handleWorkstationUpload(event)" />
-          <button class="btn btn-primary" style="width: 100%; font-size: 0.78rem; padding: 10px 10px; white-space: nowrap;" onclick="document.getElementById('workstationFileInput').click()">
+          <button class="btn btn-primary" style="width: 100%; font-size: 0.78rem; padding: 9px 10px; white-space: nowrap;" onclick="document.getElementById('workstationFileInput').click()">
             <i class="fa-solid fa-upload"></i> Upload MRI / DICOM
           </button>
-          <div style="font-size: 0.72rem; color: var(--pol-ink-muted); margin-top: 6px;">Supports .png, .dcm, .mat</div>
+          <button class="btn btn-secondary" style="width: 100%; font-size: 0.74rem; padding: 7px 10px; white-space: nowrap;" onclick="runLiveSampleInference()">
+            <i class="fa-solid fa-bolt" style="color: var(--pol-teal-vibrant);"></i> Run Live AI Demo
+          </button>
+          <div style="font-size: 0.7rem; color: var(--pol-ink-muted);">Drag &amp; drop .png, .dcm, .mat</div>
         </div>
       </aside>
 
       <!-- Center: 4K Multi-Modal Canvas Viewport -->
       <section class="cockpit-center-viewport cascade-in delay-2" id="workstationCenter">
+        <!-- Drag-and-Drop Overlay -->
+        <div class="dropzone-overlay" id="wsDropOverlay">
+          <i class="fa-solid fa-cloud-arrow-up" style="font-size: 2.4rem; color: #22d3ee; margin-bottom: 10px;"></i>
+          <div style="font-weight: 700; font-size: 1rem;">Drop MRI / DICOM Scan Here</div>
+          <div style="font-size: 0.8rem; opacity: 0.75;">Runs segmentation, RANO metrology &amp; molecular biopsy</div>
+        </div>
         <!-- Floating Viewport Mode Switcher Pill -->
         <div class="viewport-mode-bar">
           <button class="viewport-mode-pill is-active" id="btnMode2D" onclick="setViewportMode('2d')">
@@ -666,6 +677,9 @@
           </button>
           <button class="viewport-mode-pill" id="btnModeStack" onclick="setViewportMode('stack')">
             <i class="fa-solid fa-film"></i> Multi-Slice Stack
+          </button>
+          <button class="viewport-mode-pill" id="btnWsFullscreen" onclick="toggleWsFullscreen()" title="Fullscreen Viewport (F)" style="padding: 6px 10px;">
+            <i class="fa-solid fa-expand"></i>
           </button>
         </div>
 
@@ -782,6 +796,14 @@
         <div class="telemetry-data-row"><span>Nearest Critical Tract</span><span class="mono" id="wsNearestTract" style="font-size: 0.78rem; color: var(--pol-coral);">Left M1/CST (9.4mm)</span></div>
         <div class="telemetry-data-row"><span>IDH1 Mutation</span><span class="mono" id="wsIdh">Wild-type (8.2%)</span></div>
         <div class="telemetry-data-row"><span>1p/19q Codeletion</span><span class="mono" id="wsCodeletion">Intact (1.1%)</span></div>
+
+        <div style="margin-top: 4px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <label style="font-size: 0.72rem; font-weight: 700; color: var(--pol-deep-green); text-transform: uppercase;">Attending Impressions</label>
+            <span id="wsNotesStatus" style="font-size: 0.68rem; color: var(--pol-ink-muted);">Auto-saved</span>
+          </div>
+          <textarea id="wsCaseNotesInput" class="case-notes-input" placeholder="Record pre-op surgical impressions or margin notes..." oninput="saveActiveCaseNotes()"></textarea>
+        </div>
 
         <button class="btn btn-primary" style="margin-top: auto;" onclick="downloadTumorBoardDossier()">
           <i class="fa-solid fa-file-pdf"></i> Export Tumor Board PDF
@@ -1268,6 +1290,9 @@
       </div>
     </div>
   </div>
+
+  <!-- NON-BLOCKING TOAST NOTIFICATION STACK -->
+  <div id="toastStack" class="toast-stack"></div>
 
   <script src="js/app.js"></script>
 </body>

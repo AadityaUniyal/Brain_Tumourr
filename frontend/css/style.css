@@ -940,7 +940,7 @@ body {
   border: 1px solid var(--pol-border-subtle);
   border-radius: var(--radius-lg);
   padding: 36px;
-  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
@@ -948,10 +948,24 @@ body {
   overflow: hidden;
 }
 
+.bento-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(22, 171, 169, 0.09), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.bento-card:hover::before {
+  opacity: 1;
+}
+
 .bento-card:hover {
   border-color: var(--pol-border-medium);
   box-shadow: var(--shadow-hover);
-  transform: translateY(-5px);
+  transform: translateY(-4px);
 }
 
 .col-8 { grid-column: span 8; }
@@ -2131,6 +2145,199 @@ body.reduced-motion .reveal-up {
 
 body {
   transition: background-color 0.35s ease, color 0.25s ease;
+}
+
+/* ==========================================================================
+   APPLE-GRADE HERO NEURO-SPECIMEN, TOASTS, DROPZONE & FULLSCREEN PACS
+   ========================================================================== */
+.hero-specimen-frame {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  aspect-ratio: 1 / 1;
+  border-radius: 28px;
+  background: linear-gradient(145deg, #061414 0%, #020808 100%);
+  border: 1px solid rgba(22, 171, 169, 0.35);
+  box-shadow: 0 28px 70px rgba(0, 40, 40, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-style: preserve-3d;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+}
+
+.hero-specimen-img {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+  border-radius: 16px;
+  filter: contrast(1.12);
+}
+
+.hero-specimen-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #22d3ee, #ffffff, #22d3ee, transparent);
+  box-shadow: 0 0 14px #22d3ee, 0 0 28px rgba(34, 211, 238, 0.5);
+  animation: heroScanBeam 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes heroScanBeam {
+  0% { top: 10%; opacity: 0.2; }
+  50% { top: 88%; opacity: 0.95; }
+  100% { top: 10%; opacity: 0.2; }
+}
+
+.hero-specimen-ring {
+  position: absolute;
+  width: 112px;
+  height: 92px;
+  top: 34%;
+  left: 46%;
+  border-radius: 50%;
+  border: 2px solid #22d3ee;
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.45), inset 0 0 16px rgba(22, 171, 169, 0.25);
+  animation: pulseRing 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes pulseRing {
+  0%, 100% { transform: scale(1); opacity: 0.75; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+.hero-float-chip {
+  position: absolute;
+  background: rgba(8, 22, 22, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f0f9f9;
+  border-radius: 14px;
+  padding: 8px 12px;
+  font-size: 0.74rem;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.neural-core-ring {
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(22, 171, 169, 0.18) 0%, transparent 70%);
+  border: 1px solid rgba(22, 171, 169, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--pol-deep-green);
+  font-size: 1.8rem;
+  box-shadow: 0 12px 32px rgba(22, 171, 169, 0.15);
+}
+
+/* Non-Blocking Toast Notification Stack */
+.toast-stack {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 360px;
+  pointer-events: none;
+}
+
+.toast-item {
+  pointer-events: auto;
+  background: var(--pol-bg-card);
+  border: 1px solid var(--pol-border-medium);
+  border-left: 4px solid var(--pol-teal-vibrant);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  box-shadow: var(--shadow-modal);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  animation: toastSlideIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  font-size: 0.84rem;
+  color: var(--pol-charcoal);
+}
+
+.toast-item.is-error { border-left-color: #ef4444; }
+.toast-item.is-success { border-left-color: #10b981; }
+.toast-item.is-warning { border-left-color: #f59e0b; }
+
+@keyframes toastSlideIn {
+  0% { opacity: 0; transform: translateX(24px) scale(0.96); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+/* Drag & Drop Viewport Overlay */
+.dropzone-overlay {
+  position: absolute;
+  inset: 12px;
+  border: 2px dashed #22d3ee;
+  border-radius: var(--radius-md);
+  background: rgba(4, 18, 18, 0.85);
+  backdrop-filter: blur(8px);
+  z-index: 40;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  pointer-events: none;
+}
+
+.dropzone-overlay.is-dragging {
+  display: flex;
+}
+
+/* Fullscreen PACS Viewport Focus Mode */
+.cockpit-workspace-grid.is-fullscreen {
+  grid-template-columns: 1fr !important;
+}
+.cockpit-workspace-grid.is-fullscreen .cockpit-sidebar-panel {
+  display: none !important;
+}
+
+/* Skeleton Shimmer Loader */
+.skeleton-line {
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--pol-bg-mint) 25%, rgba(22, 171, 169, 0.14) 50%, var(--pol-bg-mint) 75%);
+  background-size: 200% 100%;
+  animation: shimmerLoad 1.4s infinite linear;
+}
+
+@keyframes shimmerLoad {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Attending Case Notes Box */
+.case-notes-input {
+  width: 100%;
+  min-height: 62px;
+  resize: vertical;
+  border: 1px solid var(--pol-border-subtle);
+  border-radius: var(--radius-xs);
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  color: var(--pol-charcoal);
+  background: var(--pol-bg-base);
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.case-notes-input:focus {
+  border-color: var(--pol-teal-vibrant);
 }
 
 /* ==========================================================================

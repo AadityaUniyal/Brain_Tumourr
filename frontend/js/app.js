@@ -645,17 +645,43 @@ function syncClinicianProfile(isGuest) {
   if (nb) nb.textContent = `${currentClinicianProfile.npi} · ${currentClinicianProfile.role}`;
 }
 
+function showToast(title, message = '', type = 'info') {
+  const stack = document.getElementById('toastStack');
+  if (!stack) return;
+  const iconMap = {
+    success: 'fa-circle-check',
+    error: 'fa-circle-exclamation',
+    warning: 'fa-triangle-exclamation',
+    info: 'fa-circle-info'
+  };
+  const toast = document.createElement('div');
+  toast.className = `toast-item is-${type}`;
+  toast.innerHTML = `
+    <i class="fa-solid ${iconMap[type] || iconMap.info}" style="margin-top: 2px;"></i>
+    <div style="flex: 1;">
+      <div style="font-weight: 700;">${title}</div>
+      ${message ? `<div style="font-size: 0.78rem; opacity: 0.8; margin-top: 2px;">${message}</div>` : ''}
+    </div>
+    <button onclick="this.parentElement.remove()" style="background: none; border: none; color: inherit; cursor: pointer; opacity: 0.6;"><i class="fa-solid fa-xmark"></i></button>
+  `;
+  stack.appendChild(toast);
+  setTimeout(() => {
+    if (toast.parentElement) toast.remove();
+  }, 4200);
+}
+
 function enterWorkstation(isGuest = false) {
   syncClinicianProfile(Boolean(isGuest));
+  sessionStorage.setItem('sulcus_clinician', JSON.stringify(currentClinicianProfile));
   closeAuthModal();
 
-  // 1. Trigger the cinematic bottle transition curtain
+  // 1. Trigger the neural authentication transition curtain
   const curtain = document.getElementById('authTransitionCurtain');
   if (curtain && !document.body.classList.contains('reduced-motion')) {
     curtain.classList.add('is-active');
   }
 
-  const delay = document.body.classList.contains('reduced-motion') ? 50 : 950;
+  const delay = document.body.classList.contains('reduced-motion') ? 50 : 850;
   setTimeout(() => {
     const landing = document.getElementById('stage-landing');
     const workstation = document.getElementById('stage-workstation');
@@ -672,12 +698,13 @@ function enterWorkstation(isGuest = false) {
     }
 
     if (curtain) curtain.classList.remove('is-active');
+    window.location.hash = '#/workstation/viewport';
     window.scrollTo({ top: 0, behavior: 'instant' });
     loadWorkstationScan('glioma');
   }, delay);
 }
 
-function enterWorkstationImmediate() {
+function enterWorkstationImmediate(targetTab = 'viewport') {
   closeAuthModal();
   const landing = document.getElementById('stage-landing');
   const workstation = document.getElementById('stage-workstation');
@@ -686,18 +713,17 @@ function enterWorkstationImmediate() {
     workstation.classList.add('is-active');
     loadWorkstationScan(workstationCohort || 'glioma');
   }
+  switchWorkstationTab(targetTab);
 }
 
 function exitWorkstation() {
   const landing = document.getElementById('stage-landing');
   const workstation = document.getElementById('stage-workstation');
-  const ambientBottle = document.getElementById('ambientBottleContainer');
 
   if (workstation) workstation.classList.remove('is-active');
   if (landing) landing.style.display = 'block';
-  if (ambientBottle) {
-    ambientBottle.style.opacity = '1';
-    ambientBottle.style.pointerEvents = 'none';
+  if (window.location.hash.startsWith('#/workstation')) {
+    history.replaceState(null, '', '#/');
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -707,6 +733,10 @@ function exitWorkstation() {
 // --------------------------------------------------------------------------
 function switchWorkstationTab(tabName) {
   const tabs = ['viewport', 'biopsy', 'registry', 'audit'];
+  if (!tabs.includes(tabName)) tabName = 'viewport';
+  if (document.getElementById('stage-workstation')?.classList.contains('is-active')) {
+    window.location.hash = `#/workstation/${tabName}`;
+  }
   tabs.forEach(t => {
     const btn = document.getElementById(`tabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
     const content = document.getElementById(`tabContent-${t}`);
@@ -1500,6 +1530,32 @@ function renderShapWaterfall(attributions) {
 async function handleWorkstationUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
+  await processUploadedScanFile(file);
+}
+
+async function runLiveSampleInference() {
+  try {
+    showToast('Loading Sample MRI', 'Executing live neural & radiogenomic pipeline...', 'info');
+    const res = await fetch('/samples/glioma_sample.png');
+    if (!res.ok) throw new Error('Sample scan unavailable');
+    const blob = await res.blob();
+    const sampleFile = new File([blob], 'glioma_sample_live.png', { type: 'image/png' });
+    await processUploadedScanFile(sampleFile);
+  } catch (err) {
+    showToast('Live Demo Error', err.message || 'Unable to run sample inference', 'error');
+  }
+}
+
+async function processUploadedScanFile(file) {
+  if (!file) return;
+  if (file.size === 0) {
+    showToast('Invalid Scan File', 'Selected file is 0 bytes. Please choose a valid MRI or DICOM.', 'error');
+    return;
+  }
+  if (file.size > 35 * 1024 * 1024) {
+    showToast('File Too Large', 'Maximum scan size is 35 MB.', 'error');
+    return;
+  }
 
   activeCustomFile = file;
 
@@ -1661,21 +1717,34 @@ async function handleWorkstationUpload(e) {
       }
 
       // Append immediate record row into Registry view
+      const pId = ptIdInput || diagData.dicom_metadata?.patient_id || `PT-${Math.floor(10000 + Math.random() * 90000)}`;
+      registryRecordsMap[pId] = {
+        patient_id: pId,
+        filename: file.name,
+        predicted_tumor_type: sub,
+        confidence: diagData.diagnostic?.confidence || 0.95,
+        estimated_volume_cm3: vol,
+        rano_callipers: rc,
+        resectability_index: activeEloquentAtlas?.resectability_index,
+        dominant_tract_at_risk: activeEloquentAtlas?.dominant_tract_at_risk
+      };
+      loadActiveCaseNotes(pId);
+      showToast('Inference Complete', `${sub} (${conf.toFixed(1)}%) · Volume ${vol.toFixed(2)} cm³`, 'success');
+
       const tbody = document.getElementById('registryTableBody');
       if (tbody) {
         const newRow = document.createElement('tr');
         newRow.style.borderBottom = '1px solid var(--pol-border-subtle)';
         newRow.style.background = 'rgba(22, 171, 169, 0.08)';
-        const pId = ptIdInput || diagData.dicom_metadata?.patient_id || `PT-${Math.floor(10000 + Math.random() * 90000)}`;
         newRow.innerHTML = `
-          <td style="padding: 14px 20px;" class="mono">${pId}</td>
-          <td style="padding: 14px 20px;">${file.name}</td>
-          <td style="padding: 14px 20px; font-weight: 700; color: var(--pol-deep-green);">${sub}</td>
-          <td style="padding: 14px 20px;" class="mono">${conf.toFixed(1)}%</td>
+          <td style="padding: 12px 14px;" class="mono">${pId}</td>
+          <td style="padding: 12px 14px;">${file.name}</td>
+          <td style="padding: 12px 14px; font-weight: 700; color: var(--pol-deep-green);">${sub}</td>
+          <td style="padding: 12px 14px;" class="mono">${conf.toFixed(1)}%</td>
           <td style="padding: 12px 14px;" class="mono">${maj.toFixed(1)} × ${min.toFixed(1)} mm</td>
           <td style="padding: 12px 14px;"><span class="brand-badge"><span class="pulse-dot"></span> Verified</span></td>
           <td style="padding: 12px 14px; text-align: right;">
-            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem;" onclick="switchWorkstationTab('viewport')">
+            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem;" onclick="loadRegistryCase('${pId}')">
               <i class="fa-solid fa-eye"></i> View
             </button>
           </td>
@@ -1758,15 +1827,110 @@ function copyModelHash(btn) {
   }
 }
 
+let registryRecordsMap = {};
+
+function toggleWsFullscreen() {
+  const grid = document.getElementById('tabContent-viewport');
+  const btn = document.getElementById('btnWsFullscreen');
+  if (!grid) return;
+  const isFull = grid.classList.toggle('is-fullscreen');
+  if (btn) btn.innerHTML = isFull ? '<i class="fa-solid fa-compress"></i>' : '<i class="fa-solid fa-expand"></i>';
+  setTimeout(() => {
+    if (currentViewportMode === '2d') renderWorkstationCanvas();
+    else if (currentViewportMode === '3d') onThreeResize();
+    else if (currentViewportMode === 'stack') renderStackSlice(currentStackSlice);
+  }, 60);
+}
+
+function getActiveCaseId() {
+  if (activeCustomFile) return activeCustomFile.name;
+  return COHORTS[workstationCohort]?.caseId?.split(' ')[0] || 'PT-8812';
+}
+
+function saveActiveCaseNotes() {
+  const inp = document.getElementById('wsCaseNotesInput');
+  const status = document.getElementById('wsNotesStatus');
+  if (!inp) return;
+  try {
+    const notes = JSON.parse(localStorage.getItem('sulcus_case_notes') || '{}');
+    notes[getActiveCaseId()] = inp.value;
+    localStorage.setItem('sulcus_case_notes', JSON.stringify(notes));
+    if (status) status.textContent = 'Saved';
+  } catch (_) {}
+}
+
+function loadActiveCaseNotes(caseKey) {
+  const inp = document.getElementById('wsCaseNotesInput');
+  if (!inp) return;
+  try {
+    const notes = JSON.parse(localStorage.getItem('sulcus_case_notes') || '{}');
+    inp.value = notes[caseKey] || '';
+  } catch (_) {}
+}
+
+function loadRegistryCase(patientId) {
+  const rec = registryRecordsMap[patientId];
+  if (!rec) {
+    switchWorkstationTab('viewport');
+    return;
+  }
+  const sub = rec.predicted_tumor_type || 'Glioma';
+  const baseKey = sub.toLowerCase().includes('menin') ? 'meningioma' : sub.toLowerCase().includes('pitui') ? 'pituitary' : 'glioma';
+  loadWorkstationScan(baseKey);
+
+  // Override with actual stored DynamoDB telemetry for that patient
+  const conf = rec.confidence ? (Number(rec.confidence) * 100) : 94.2;
+  const rc = rec.rano_callipers || {};
+  const maj = Number(rc.major_axis_mm || 36.0);
+  const min = Number(rc.minor_axis_mm || 24.0);
+  const vol = Number(rec.estimated_volume_cm3 || 24.0);
+
+  document.getElementById('wsClass').textContent = sub;
+  document.getElementById('wsConfidence').textContent = `${conf.toFixed(1)}%`;
+  document.getElementById('wsBar').style.width = `${conf.toFixed(1)}%`;
+  document.getElementById('wsMajor').textContent = `${maj.toFixed(1)} mm`;
+  document.getElementById('wsMinor').textContent = `${min.toFixed(1)} mm`;
+  document.getElementById('wsVolume').textContent = `${vol.toFixed(2)} cm³`;
+  if (rec.resectability_index !== undefined && rec.resectability_index !== null) {
+    document.getElementById('wsResectability').textContent = `${Number(rec.resectability_index).toFixed(1)} / 100`;
+  }
+  if (rec.dominant_tract_at_risk) {
+    document.getElementById('wsNearestTract').textContent = rec.dominant_tract_at_risk;
+  }
+  wsSimState.initialVol = vol;
+  const initVolEl = document.getElementById('wsSimInitialVol');
+  if (initVolEl) initVolEl.textContent = `${vol.toFixed(2)} cm³`;
+  updateWorkstationSimulator();
+  loadActiveCaseNotes(patientId);
+
+  switchWorkstationTab('viewport');
+  showToast(`Loaded Case ${patientId}`, `${sub} (${conf.toFixed(1)}% confidence · ${vol.toFixed(1)} cm³)`, 'success');
+}
+
+function updateRegistryEmptyState() {
+  const tbody = document.getElementById('registryTableBody');
+  if (!tbody) return;
+  const existingEmpty = document.getElementById('registryEmptyRow');
+  if (existingEmpty) existingEmpty.remove();
+  const visible = Array.from(tbody.querySelectorAll('tr')).filter(r => r.style.display !== 'none');
+  if (visible.length === 0) {
+    const tr = document.createElement('tr');
+    tr.id = 'registryEmptyRow';
+    tr.innerHTML = `<td colspan="7" style="padding: 28px; text-align: center; color: var(--pol-ink-muted);">No matching patient studies found. <button class="btn-copy-hash" onclick="document.getElementById('pacsSearchInput').value=''; filterRegistryCohort('all');">Clear Filters</button></td>`;
+    tbody.appendChild(tr);
+  }
+}
+
 function filterRegistryTable() {
   const input = document.getElementById('pacsSearchInput');
   if (!input) return;
   const query = input.value.toLowerCase().trim();
-  const rows = document.querySelectorAll('#registryTableBody tr');
+  const rows = document.querySelectorAll('#registryTableBody tr:not(#registryEmptyRow)');
   rows.forEach(row => {
     const text = row.textContent.toLowerCase();
     row.style.display = text.includes(query) ? '' : 'none';
   });
+  updateRegistryEmptyState();
 }
 
 function filterRegistryCohort(type) {
@@ -1775,7 +1939,7 @@ function filterRegistryCohort(type) {
     const chipEl = document.getElementById('filter' + (c === 'all' ? 'All' : c));
     if (chipEl) chipEl.classList.toggle('is-active', (type === 'all' && c === 'all') || (type === c));
   });
-  const rows = document.querySelectorAll('#registryTableBody tr');
+  const rows = document.querySelectorAll('#registryTableBody tr:not(#registryEmptyRow)');
   rows.forEach(row => {
     if (type === 'all') {
       row.style.display = '';
@@ -1784,23 +1948,24 @@ function filterRegistryCohort(type) {
       row.style.display = text.includes(type) ? '' : 'none';
     }
   });
+  updateRegistryEmptyState();
 }
 
 async function fetchLiveRegistry() {
   const statusEl = document.getElementById('registrySyncStatus');
+  const tbody = document.getElementById('registryTableBody');
   if (statusEl) statusEl.innerHTML = '<span class="pulse-dot"></span> Syncing Archive...';
   try {
     const res = await fetch('/api/v1/registry?limit=25');
     if (!res.ok) return;
     const data = await res.json();
-    const tbody = document.getElementById('registryTableBody');
     if (tbody && Array.isArray(data.records) && data.records.length > 0) {
       const baselineIds = new Set(['PT-8812', 'PT-4109', 'PT-2291']);
-      // Remove previously injected dynamic rows before re-populating
       tbody.querySelectorAll('tr[data-dynamo="true"]').forEach(el => el.remove());
 
       data.records.slice().reverse().forEach(rec => {
-        if (baselineIds.has(rec.patient_id)) return;
+        if (!rec.patient_id || baselineIds.has(rec.patient_id)) return;
+        registryRecordsMap[rec.patient_id] = rec;
         const sub = rec.predicted_tumor_type || 'Unknown';
         const conf = rec.confidence ? `${(Number(rec.confidence) * 100).toFixed(1)}%` : '—';
         const rc = rec.rano_callipers || {};
@@ -1809,14 +1974,14 @@ async function fetchLiveRegistry() {
         tr.setAttribute('data-dynamo', 'true');
         tr.style.borderBottom = '1px solid var(--pol-border-subtle)';
         tr.innerHTML = `
-          <td style="padding: 12px 14px;" class="mono">${rec.patient_id || 'PT-ARCHIVE'}</td>
+          <td style="padding: 12px 14px;" class="mono">${rec.patient_id}</td>
           <td style="padding: 12px 14px;">${rec.filename || 'mri_scan.dcm'}</td>
           <td style="padding: 12px 14px; font-weight: 700; color: var(--pol-deep-green);">${sub}</td>
           <td style="padding: 12px 14px;" class="mono">${conf}</td>
           <td style="padding: 12px 14px;" class="mono">${ranoStr}</td>
           <td style="padding: 12px 14px;"><span class="brand-badge"><span class="pulse-dot"></span> Synced</span></td>
           <td style="padding: 12px 14px; text-align: right;">
-            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem;" onclick="switchWorkstationTab('viewport')">
+            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem;" onclick="loadRegistryCase('${rec.patient_id}')">
               <i class="fa-solid fa-eye"></i> View
             </button>
           </td>
@@ -2009,12 +2174,13 @@ async function downloadTumorBoardDossier() {
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
+      showToast('Dossier Exported', 'Signed Multidisciplinary Tumor Board PDF downloaded.', 'success');
     } else {
-      alert('Report generation failed on backend.');
+      showToast('Export Failed', 'Unable to generate Tumor Board PDF on server.', 'error');
     }
   } catch (err) {
     console.error('PDF export error:', err);
-    alert('Report export encountered an error.');
+    showToast('Export Error', 'Network interruption while exporting Tumor Board PDF.', 'error');
   } finally {
     if (btn) btn.innerHTML = origText;
   }
@@ -2169,15 +2335,88 @@ function initScrollReveal() {
   });
 }
 
+function initDragAndDropUpload() {
+  const targets = [document.getElementById('workstationDropzone'), document.getElementById('workstationCenter')];
+  const overlay = document.getElementById('wsDropOverlay');
+  targets.forEach(el => {
+    if (!el) return;
+    el.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (overlay) overlay.classList.add('is-dragging');
+    });
+    el.addEventListener('dragleave', (e) => {
+      if (e.relatedTarget && el.contains(e.relatedTarget)) return;
+      if (overlay) overlay.classList.remove('is-dragging');
+    });
+    el.addEventListener('drop', (e) => {
+      e.preventDefault();
+      if (overlay) overlay.classList.remove('is-dragging');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) processUploadedScanFile(file);
+    });
+  });
+}
+
+function initAppleMotion() {
+  if (document.body.classList.contains('reduced-motion')) return;
+  document.querySelectorAll('.bento-card').forEach(card => {
+    card.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+      card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    });
+  });
+
+  const specimen = document.getElementById('heroSpecimenFrame');
+  if (specimen) {
+    specimen.addEventListener('mousemove', (e) => {
+      const r = specimen.getBoundingClientRect();
+      const rx = ((e.clientY - r.top) / r.height - 0.5) * -8;
+      const ry = ((e.clientX - r.left) / r.width - 0.5) * 8;
+      specimen.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    });
+    specimen.addEventListener('mouseleave', () => {
+      specimen.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)';
+    });
+  }
+}
+
+function handleHashNavigation() {
+  const hash = window.location.hash || '';
+  if (hash.startsWith('#/workstation')) {
+    const savedSession = sessionStorage.getItem('sulcus_clinician');
+    if (savedSession) {
+      try {
+        currentClinicianProfile = JSON.parse(savedSession);
+        const av = document.getElementById('profileAvatarInitials');
+        const sn = document.getElementById('profileShortName');
+        const fn = document.getElementById('profileFullName');
+        const nb = document.getElementById('profileNpiBadge');
+        if (av) av.textContent = currentClinicianProfile.initials;
+        if (sn) sn.textContent = currentClinicianProfile.shortName;
+        if (fn) fn.textContent = currentClinicianProfile.name;
+        if (nb) nb.textContent = `${currentClinicianProfile.npi} · ${currentClinicianProfile.role}`;
+      } catch (_) {}
+    }
+    const tab = hash.split('/')[2] || 'viewport';
+    enterWorkstationImmediate(tab);
+  }
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   loadClinicalSettings();
   initLenis();
   initBottleParallax();
   initScrollReveal();
+  initAppleMotion();
+  initDragAndDropUpload();
   loadLensCohort('glioma');
   initWipeSlider();
   updateSurvivalSimulator();
   updateWorkstationSimulator();
+  handleHashNavigation();
+
+  window.addEventListener('hashchange', handleHashNavigation);
 
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.profile-menu-wrap')) {
@@ -2212,6 +2451,10 @@ window.addEventListener('DOMContentLoaded', () => {
     } else if (e.key.toLowerCase() === 'z' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
       if (document.getElementById('stage-workstation')?.classList.contains('is-active')) {
         resetWsZoom();
+      }
+    } else if (e.key.toLowerCase() === 'f' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+      if (document.getElementById('stage-workstation')?.classList.contains('is-active')) {
+        toggleWsFullscreen();
       }
     }
   });
