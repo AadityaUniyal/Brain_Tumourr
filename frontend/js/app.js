@@ -1788,7 +1788,7 @@ function filterRegistryCohort(type) {
 
 async function fetchLiveRegistry() {
   const statusEl = document.getElementById('registrySyncStatus');
-  if (statusEl) statusEl.innerHTML = '<span class="pulse-dot"></span> Syncing DynamoDB...';
+  if (statusEl) statusEl.innerHTML = '<span class="pulse-dot"></span> Syncing Archive...';
   try {
     const res = await fetch('/api/v1/registry?limit=25');
     if (!res.ok) return;
