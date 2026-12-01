@@ -1,0 +1,83 @@
+"""
+Verification tests for backend fixes:
+1. Multi-page DynamoDB _scan_sorted_recent pagination
+2. Signed clinical session issuance (/api/v1/auth/session)
+3. Attending case notes persistence (/api/v1/patient-notes) & PDF stamping
+4. Registry delete (/api/v1/registry/{patient_id}) & S3 scan proxy 404 handling
+"""
+import io
+from PIL import Image
+from fastapi.testclient import TestClient
+
+from api.app import app
+from src.services.aws_service import aws_service
+
+client = TestClient(app)
+
+
+def test_dynamo_paginated_scan_returns_newest():
+    class FakeTable:
+        def __init__(self):
+            self.calls = 0
+
+        def scan(self, **kwargs):
+            self.calls += 1
+            if self.calls == 1:
+                return {
+                    "Items": [
+                        {"patient_id": "PT-OLD", "timestamp": "2025-01-01T00:00:00Z"},
+                    ],
+                    "LastEvaluatedKey": {"patient_id": "PT-OLD"},
+                }
+            return {
+                "Items": [
+                    {"patient_id": "PT-NEWEST", "timestamp": "2026-12-01T20:00:00Z"},
+                ]
+            }
+
+    res = aws_service._scan_sorted_recent(FakeTable(), limit=1, max_pages=5)
+    assert len(res) == 1
+    assert res[0]["patient_id"] == "PT-NEWEST"
+
+
+def test_auth_session_endpoint():
+    res = client.post(
+        "/api/v1/auth/session",
+        json={"name": "Dr. Sarah Chen, MD", "npi": "NPI-1492048201", "is_guest": False},
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["status"] == "authenticated"
+    assert data["session_token"].startswith("slc_")
+
+
+def test_patient_notes_validation_and_save():
+    bad = client.post("/api/v1/patient-notes", json={"patient_id": "", "note": "test"})
+    assert bad.status_code == 400
+
+    ok = client.post(
+        "/api/v1/patient-notes",
+        json={"patient_id": "PT-TEST-NOTE", "note": "Keep 5mm margin from CST", "actor_id": "NPI-123"},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["patient_id"] == "PT-TEST-NOTE"
+
+
+def test_patient_scan_proxy_404():
+    res = client.get("/api/v1/patient-scan/PT-DOES-NOT-EXIST-999999")
+    assert res.status_code == 404
+
+
+def test_export_report_with_attending_notes():
+    img = Image.new("L", (128, 128), color=135)
+    buff = io.BytesIO()
+    img.save(buff, format="PNG")
+    buff.seek(0)
+
+    res = client.post(
+        "/api/v1/export-report?attending_notes=Awake+craniotomy+with+5-ALA+recommended",
+        files={"file": ("notes_test.png", buff, "image/png")},
+    )
+    assert res.status_code == 200
+    assert res.headers["content-type"] == "application/pdf"
+    assert res.content.startswith(b"%PDF-")

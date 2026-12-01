@@ -326,7 +326,25 @@ class TumorBoardReportGenerator:
             ('RIGHTPADDING', (0,0), (-1,-1), 0),
         ]))
         elements.append(split_table)
-        elements.append(Spacer(1, 10))
+        elements.append(Spacer(1, 8))
+
+        # Attending Physician Impressions (if provided)
+        notes = (case_data.get("attending_notes") or "").strip()
+        if notes:
+            notes_table = Table(
+                [[Paragraph(f"<b>Attending Neurosurgeon / Neuroradiologist Impression:</b> {notes}", self.body_style)]],
+                colWidths=[540],
+            )
+            notes_table.setStyle(TableStyle([
+                ('BACKGROUND', (0,0), (-1,-1), colors.HexColor("#f0fdfa")),
+                ('BOX', (0,0), (-1,-1), 1, colors.HexColor("#14b8a6")),
+                ('TOPPADDING', (0,0), (-1,-1), 6),
+                ('BOTTOMPADDING', (0,0), (-1,-1), 6),
+                ('LEFTPADDING', (0,0), (-1,-1), 8),
+                ('RIGHTPADDING', (0,0), (-1,-1), 8),
+            ]))
+            elements.append(notes_table)
+            elements.append(Spacer(1, 8))
 
         # 6. Governance & Cryptographic Provenance Footer
         sha_hash = "728e97161aabc3b49d9a571d85cf5b47e17a157557e25b67f5a0ad40b29e94bd"

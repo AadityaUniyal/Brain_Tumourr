@@ -4,11 +4,15 @@ Clinical Diagnostic and Radiogenomics Endpoints:
 2. /radiogenomics: WHO 2021 Virtual Molecular Biopsy (IDH, 1p/19q) & DeepSurv Dynamic Survival Prognosis.
 """
 import base64
+import hashlib
+import hmac
 import io
+import os
+import time
 import cv2
 import numpy as np
 from PIL import Image
-from fastapi import APIRouter, UploadFile, File, Query, HTTPException
+from fastapi import APIRouter, UploadFile, File, Query, HTTPException, Body
 from fastapi.responses import Response
 
 from api.schemas.models import (
@@ -220,6 +224,7 @@ async def export_tumor_board_report(
     pixel_spacing_mm: float = Query(0.8, description="Pixel spacing in mm"),
     target_eor_pct: float = Query(98.0, description="Simulated Extent of Resection (%) from RESECT-SIM"),
     adjuvant_regimen: str = Query("Stupp Protocol (RT + TMZ)", description="Selected Adjuvant Regimen"),
+    attending_notes: str = Query("", description="Attending clinician pre-op impressions"),
 ):
     """
     Generates a publication-grade Multidisciplinary Neuro-Oncology Tumor Board Consultation PDF.
@@ -295,6 +300,7 @@ async def export_tumor_board_report(
             "dominant_tract_at_risk": diag_res["quantification"].get("eloquent_atlas", {}).get("dominant_tract_at_risk", "Safe Corridor"),
             "target_eor_pct": target_eor_pct,
             "adjuvant_regimen": adjuvant_regimen,
+            "attending_notes": attending_notes,
         }
 
         # Visual plates
@@ -344,9 +350,85 @@ async def get_patient_history(patient_id: str):
 
 @router.get("/registry")
 async def list_cohort_registry(limit: int = Query(25, ge=1, le=100)):
-    """Retrieves synchronized cohort diagnostic records from Amazon DynamoDB."""
+    """Retrieves synchronized cohort diagnostic records ordered by most recent timestamp."""
     records = aws_service.list_recent_patient_records(limit=limit)
+    for rec in records:
+        if rec.get("s3_scan_uri") and rec.get("patient_id"):
+            rec["scan_image_url"] = f"/api/v1/patient-scan/{rec['patient_id']}"
     return {"total_records": len(records), "records": records, "aws_enabled": aws_service.enabled}
+
+
+@router.get("/patient-scan/{patient_id}")
+async def get_patient_scan_image(patient_id: str):
+    """Streams the patient's archived MRI scan as a browser-renderable PNG image."""
+    records = aws_service.get_recent_patient_records(patient_id=patient_id, limit=1)
+    if not records or not records[0].get("s3_scan_uri"):
+        raise HTTPException(status_code=404, detail=f"No archived imaging artifact found for {patient_id}")
+    fetched = aws_service.get_imaging_artifact_bytes(records[0]["s3_scan_uri"])
+    if not fetched:
+        raise HTTPException(status_code=404, detail="Unable to retrieve scan bytes from encrypted vault")
+    raw_bytes, content_type = fetched
+    if content_type in ("image/png", "image/jpeg"):
+        return Response(content=raw_bytes, media_type=content_type)
+    # Normalize DICOM / MAT / NIfTI into PNG slice for safe browser canvas rendering
+    try:
+        predictor = get_predictor()
+        arr = predictor.preprocessor.preprocess(raw_bytes, filename=records[0].get("filename", "scan.dcm"))
+        u8 = (arr * 255).astype(np.uint8) if arr.max() <= 1.0 else arr.astype(np.uint8)
+        buf = io.BytesIO()
+        Image.fromarray(u8).save(buf, format="PNG")
+        return Response(content=buf.getvalue(), media_type="image/png")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Scan transcoding failed: {str(e)}")
+
+
+@router.post("/patient-notes")
+async def save_patient_case_notes(payload: dict = Body(...)):
+    """Persists attending clinical impressions for a patient record."""
+    patient_id = str(payload.get("patient_id", "")).strip()
+    note = str(payload.get("note", "")).strip()
+    actor_id = str(payload.get("actor_id", "attending_physician")).strip()
+    if not patient_id:
+        raise HTTPException(status_code=400, detail="patient_id is required")
+    saved = aws_service.save_case_note(patient_id=patient_id, note=note, actor_id=actor_id)
+    if saved:
+        aws_service.log_audit_event(
+            event_type="CLINICAL_NOTE_SAVED",
+            actor_id=actor_id,
+            details={"patient_id": patient_id, "note_length": len(note)},
+        )
+    return {"status": "saved" if saved else "local_only", "patient_id": patient_id}
+
+
+@router.delete("/registry/{patient_id}")
+async def delete_registry_case(patient_id: str, actor_id: str = Query("attending_physician")):
+    """Removes a test or archived case record from the longitudinal registry."""
+    deleted = aws_service.delete_patient_record(patient_id=patient_id)
+    aws_service.log_audit_event(
+        event_type="CASE_ARCHIVED_OR_DELETED",
+        actor_id=actor_id,
+        details={"patient_id": patient_id, "deleted_count": deleted},
+    )
+    return {"status": "deleted", "patient_id": patient_id, "deleted_count": deleted}
+
+
+@router.post("/auth/session")
+async def create_clinical_session(payload: dict = Body(...)):
+    """Issues a signed HMAC clinical session token for attending attribution."""
+    name = str(payload.get("name", "Guest Attending")).strip()
+    npi = str(payload.get("npi", "GUEST-EVAL")).strip()
+    is_guest = bool(payload.get("is_guest", False))
+    secret = os.environ.get("SULCUS_SESSION_SECRET", "sulcus-clinical-dev-secret").encode("utf-8")
+    issued_at = int(time.time())
+    msg = f"{npi}|{issued_at}".encode("utf-8")
+    sig = hmac.new(secret, msg, hashlib.sha256).hexdigest()[:24]
+    token = f"slc_{issued_at}_{sig}"
+    aws_service.log_audit_event(
+        event_type="CLINICAL_SESSION_STARTED",
+        actor_id=npi,
+        details={"clinician": name, "mode": "guest" if is_guest else "authenticated"},
+    )
+    return {"status": "authenticated", "session_token": token, "clinician": name, "npi": npi}
 
 
 @router.get("/audit-events")

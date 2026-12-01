@@ -8,7 +8,7 @@ import json
 import logging
 import datetime
 from decimal import Decimal
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, Tuple
 
 import boto3
 from botocore.exceptions import ClientError, NoCredentialsError
@@ -161,16 +161,27 @@ class AWSService:
             logger.error("Failed to query patient records: %s", str(e))
             return []
 
+    def _scan_sorted_recent(self, table, limit: int = 25, max_pages: int = 6) -> list:
+        """Paginates a bounded scan across DynamoDB and sorts all scanned items by timestamp descending."""
+        bounded_limit = max(1, min(int(limit), 100))
+        items = []
+        scan_kwargs = {"Limit": 100}
+        for _ in range(max_pages):
+            response = table.scan(**scan_kwargs)
+            items.extend(_clean_dynamo_value(item) for item in response.get("Items", []))
+            last_key = response.get("LastEvaluatedKey")
+            if not last_key:
+                break
+            scan_kwargs["ExclusiveStartKey"] = last_key
+        items.sort(key=lambda x: str(x.get("timestamp", "")), reverse=True)
+        return items[:bounded_limit]
+
     def list_recent_patient_records(self, limit: int = 25) -> list:
         """Lists recent cohort diagnostic records across DynamoDB ordered by timestamp descending."""
         if not self.enabled:
             return []
         try:
-            bounded_limit = max(1, min(int(limit), 100))
-            response = self.patient_table.scan(Limit=bounded_limit)
-            items = [_clean_dynamo_value(item) for item in response.get("Items", [])]
-            items.sort(key=lambda x: str(x.get("timestamp", "")), reverse=True)
-            return items[:bounded_limit]
+            return self._scan_sorted_recent(self.patient_table, limit=limit)
         except Exception as e:
             logger.error("Failed to scan recent patient records: %s", str(e))
             return []
@@ -180,14 +191,65 @@ class AWSService:
         if not self.enabled:
             return []
         try:
-            bounded_limit = max(1, min(int(limit), 100))
-            response = self.audit_table.scan(Limit=bounded_limit)
-            items = [_clean_dynamo_value(item) for item in response.get("Items", [])]
-            items.sort(key=lambda x: str(x.get("timestamp", "")), reverse=True)
-            return items[:bounded_limit]
+            return self._scan_sorted_recent(self.audit_table, limit=limit)
         except Exception as e:
             logger.error("Failed to scan audit events: %s", str(e))
             return []
+
+    def get_imaging_artifact_bytes(self, s3_uri: str) -> Optional[Tuple[bytes, str]]:
+        """Safely retrieves archived scan bytes and content-type from S3 vault."""
+        if not self.enabled or not s3_uri:
+            return None
+        expected_prefix = f"s3://{S3_IMAGING_VAULT}/vault/"
+        if not str(s3_uri).startswith(expected_prefix):
+            return None
+        try:
+            key = str(s3_uri).replace(f"s3://{S3_IMAGING_VAULT}/", "", 1)
+            obj = self.s3_client.get_object(Bucket=S3_IMAGING_VAULT, Key=key)
+            return obj["Body"].read(), obj.get("ContentType", "application/octet-stream")
+        except Exception as e:
+            logger.error("Failed to fetch artifact from S3 (%s): %s", s3_uri, str(e))
+            return None
+
+    def save_case_note(self, patient_id: str, note: str, actor_id: str = "attending_physician") -> bool:
+        """Updates the latest patient record with attending clinical impressions."""
+        if not self.enabled:
+            return False
+        try:
+            records = self.get_recent_patient_records(patient_id=patient_id, limit=1)
+            if records and "timestamp" in records[0]:
+                self.patient_table.update_item(
+                    Key={"patient_id": str(patient_id), "timestamp": records[0]["timestamp"]},
+                    UpdateExpression="SET attending_notes = :n, notes_updated_by = :a",
+                    ExpressionAttributeValues={":n": str(note)[:2000], ":a": str(actor_id)},
+                )
+            else:
+                self.save_patient_record(
+                    patient_id=patient_id,
+                    record_data={"attending_notes": str(note)[:2000], "notes_updated_by": str(actor_id)},
+                )
+            return True
+        except Exception as e:
+            logger.error("Failed to save case note for %s: %s", patient_id, str(e))
+            return False
+
+    def delete_patient_record(self, patient_id: str) -> int:
+        """Deletes all diagnostic records for a patient_id from DynamoDB (for test/case cleanup)."""
+        if not self.enabled:
+            return 0
+        try:
+            records = self.get_recent_patient_records(patient_id=patient_id, limit=50)
+            deleted = 0
+            for rec in records:
+                if "timestamp" in rec:
+                    self.patient_table.delete_item(
+                        Key={"patient_id": str(patient_id), "timestamp": rec["timestamp"]}
+                    )
+                    deleted += 1
+            return deleted
+        except Exception as e:
+            logger.error("Failed to delete patient records for %s: %s", patient_id, str(e))
+            return 0
 
 
 # Module singleton instance

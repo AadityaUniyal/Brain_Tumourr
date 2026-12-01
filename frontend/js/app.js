@@ -675,13 +675,21 @@ function enterWorkstation(isGuest = false) {
   sessionStorage.setItem('sulcus_clinician', JSON.stringify(currentClinicianProfile));
   closeAuthModal();
 
-  // 1. Trigger the neural authentication transition curtain
-  const curtain = document.getElementById('authTransitionCurtain');
-  if (curtain && !document.body.classList.contains('reduced-motion')) {
-    curtain.classList.add('is-active');
-  }
+  // Issue HMAC clinical session token asynchronously without blocking UI entry
+  fetch('/api/v1/auth/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: currentClinicianProfile?.fullName || 'Guest Attending',
+      npi: currentClinicianProfile?.npi || 'NPI-GUEST',
+      is_guest: Boolean(isGuest)
+    })
+  }).then(r => r.ok ? r.json() : null).then(d => {
+    if (d && d.session_token) {
+      sessionStorage.setItem('sulcus_session_token', d.session_token);
+    }
+  }).catch(() => {});
 
-  const delay = document.body.classList.contains('reduced-motion') ? 50 : 850;
   setTimeout(() => {
     const landing = document.getElementById('stage-landing');
     const workstation = document.getElementById('stage-workstation');
@@ -697,11 +705,11 @@ function enterWorkstation(isGuest = false) {
       });
     }
 
-    if (curtain) curtain.classList.remove('is-active');
     window.location.hash = '#/workstation/viewport';
     window.scrollTo({ top: 0, behavior: 'instant' });
     loadWorkstationScan('glioma');
-  }, delay);
+    requestAnimationFrame(() => updateTabSlider('viewport'));
+  }, 20);
 }
 
 function enterWorkstationImmediate(targetTab = 'viewport') {
@@ -731,6 +739,22 @@ function exitWorkstation() {
 // --------------------------------------------------------------------------
 // 5. The Tabbed Clinical Workstation (Screen 3)
 // --------------------------------------------------------------------------
+function updateTabSlider(tabName) {
+  const pill = document.getElementById('cockpitTabSlider');
+  const activeBtn = document.getElementById(`tabBtn${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`);
+  if (!pill || !activeBtn) return;
+  pill.style.width = `${activeBtn.offsetWidth}px`;
+  pill.style.transform = `translateX(${activeBtn.offsetLeft - 4}px)`;
+}
+
+window.addEventListener('resize', () => {
+  const activeBtn = document.querySelector('.cockpit-tab-btn.is-active');
+  if (activeBtn && activeBtn.id) {
+    const t = activeBtn.id.replace('tabBtn', '').toLowerCase();
+    updateTabSlider(t);
+  }
+});
+
 function switchWorkstationTab(tabName) {
   const tabs = ['viewport', 'biopsy', 'registry', 'audit'];
   if (!tabs.includes(tabName)) tabName = 'viewport';
@@ -751,6 +775,7 @@ function switchWorkstationTab(tabName) {
       }
     }
   });
+  requestAnimationFrame(() => updateTabSlider(tabName));
 
   if (tabName === 'viewport') {
     setTimeout(renderWorkstationCanvas, 50);
@@ -1673,6 +1698,23 @@ async function processUploadedScanFile(file) {
         renderEloquentUI(activeEloquentAtlas);
       }
 
+      // Display DICOM acquisition metadata strip when available
+      const metaBar = document.getElementById('wsDicomMetaBar');
+      if (metaBar) {
+        const dm = diagData.dicom_metadata || {};
+        const parts = [];
+        if (dm.modality) parts.push(`MOD: ${dm.modality}`);
+        if (dm.manufacturer) parts.push(dm.manufacturer);
+        if (dm.magnetic_field_strength) parts.push(`${dm.magnetic_field_strength}T`);
+        if (dm.slice_thickness_mm) parts.push(`${Number(dm.slice_thickness_mm).toFixed(1)}mm`);
+        if (parts.length > 0) {
+          metaBar.textContent = `DICOM · ${parts.join(' · ')}`;
+          metaBar.style.display = 'block';
+        } else {
+          metaBar.style.display = 'none';
+        }
+      }
+
       // Sync Workstation Counterfactual Resection Simulator for uploaded scan
       wsSimState.initialVol = vol;
       const initVolEl = document.getElementById('wsSimInitialVol');
@@ -1847,24 +1889,54 @@ function getActiveCaseId() {
   return COHORTS[workstationCohort]?.caseId?.split(' ')[0] || 'PT-8812';
 }
 
+let _notesSaveTimer = null;
+
 function saveActiveCaseNotes() {
+  const inp = document.getElementById('wsCaseNotesInput');
+  const status = document.getElementById('wsNotesStatus');
+  if (!inp) return;
+  const caseId = getActiveCaseId();
+  try {
+    const notes = JSON.parse(localStorage.getItem('sulcus_case_notes') || '{}');
+    notes[caseId] = inp.value;
+    localStorage.setItem('sulcus_case_notes', JSON.stringify(notes));
+    if (status) status.textContent = 'Saving...';
+  } catch (_) {}
+
+  if (_notesSaveTimer) clearTimeout(_notesSaveTimer);
+  _notesSaveTimer = setTimeout(async () => {
+    try {
+      const res = await fetch('/api/v1/patient-notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          patient_id: caseId,
+          note: inp.value,
+          actor_id: currentClinicianProfile?.shortName || 'attending_physician'
+        })
+      });
+      if (status) status.textContent = res.ok ? 'Synced' : 'Saved locally';
+    } catch (_) {
+      if (status) status.textContent = 'Saved locally';
+    }
+  }, 550);
+}
+
+function loadActiveCaseNotes(caseKey, serverNote = null) {
   const inp = document.getElementById('wsCaseNotesInput');
   const status = document.getElementById('wsNotesStatus');
   if (!inp) return;
   try {
     const notes = JSON.parse(localStorage.getItem('sulcus_case_notes') || '{}');
-    notes[getActiveCaseId()] = inp.value;
-    localStorage.setItem('sulcus_case_notes', JSON.stringify(notes));
-    if (status) status.textContent = 'Saved';
-  } catch (_) {}
-}
-
-function loadActiveCaseNotes(caseKey) {
-  const inp = document.getElementById('wsCaseNotesInput');
-  if (!inp) return;
-  try {
-    const notes = JSON.parse(localStorage.getItem('sulcus_case_notes') || '{}');
-    inp.value = notes[caseKey] || '';
+    if (typeof serverNote === 'string' && serverNote.trim().length > 0) {
+      inp.value = serverNote;
+      notes[caseKey] = serverNote;
+      localStorage.setItem('sulcus_case_notes', JSON.stringify(notes));
+      if (status) status.textContent = 'Synced';
+    } else {
+      inp.value = notes[caseKey] || '';
+      if (status) status.textContent = inp.value ? 'Saved' : 'Auto-saved';
+    }
   } catch (_) {}
 }
 
@@ -1878,7 +1950,20 @@ function loadRegistryCase(patientId) {
   const baseKey = sub.toLowerCase().includes('menin') ? 'meningioma' : sub.toLowerCase().includes('pitui') ? 'pituitary' : 'glioma';
   loadWorkstationScan(baseKey);
 
-  // Override with actual stored DynamoDB telemetry for that patient
+  // Fetch the patient's actual stored imaging artifact if archived
+  if (rec.scan_image_url) {
+    const patientImg = new Image();
+    patientImg.crossOrigin = 'anonymous';
+    patientImg.onload = () => {
+      workstationImg = patientImg;
+      customMaskImg = null;
+      customCamImg = null;
+      renderWorkstationCanvas();
+    };
+    patientImg.src = rec.scan_image_url;
+  }
+
+  // Override with actual stored telemetry for that patient
   const conf = rec.confidence ? (Number(rec.confidence) * 100) : 94.2;
   const rc = rec.rano_callipers || {};
   const maj = Number(rc.major_axis_mm || 36.0);
@@ -1901,7 +1986,7 @@ function loadRegistryCase(patientId) {
   const initVolEl = document.getElementById('wsSimInitialVol');
   if (initVolEl) initVolEl.textContent = `${vol.toFixed(2)} cm³`;
   updateWorkstationSimulator();
-  loadActiveCaseNotes(patientId);
+  loadActiveCaseNotes(patientId, rec.attending_notes);
 
   switchWorkstationTab('viewport');
   showToast(`Loaded Case ${patientId}`, `${sub} (${conf.toFixed(1)}% confidence · ${vol.toFixed(1)} cm³)`, 'success');
@@ -1980,9 +2065,12 @@ async function fetchLiveRegistry() {
           <td style="padding: 12px 14px;" class="mono">${conf}</td>
           <td style="padding: 12px 14px;" class="mono">${ranoStr}</td>
           <td style="padding: 12px 14px;"><span class="brand-badge"><span class="pulse-dot"></span> Synced</span></td>
-          <td style="padding: 12px 14px; text-align: right;">
-            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem;" onclick="loadRegistryCase('${rec.patient_id}')">
+          <td style="padding: 12px 14px; text-align: right; white-space: nowrap;">
+            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.76rem; margin-right: 4px;" onclick="loadRegistryCase('${rec.patient_id}')">
               <i class="fa-solid fa-eye"></i> View
+            </button>
+            <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.76rem; color: var(--pol-coral);" title="Remove case" onclick="deleteRegistryCase('${rec.patient_id}')">
+              <i class="fa-solid fa-trash-can"></i>
             </button>
           </td>
         `;
@@ -1995,6 +2083,27 @@ async function fetchLiveRegistry() {
   }
 }
 
+async function deleteRegistryCase(patientId) {
+  if (!patientId) return;
+  try {
+    const actor = encodeURIComponent(currentClinicianProfile?.shortName || 'attending_physician');
+    const res = await fetch(`/api/v1/registry/${encodeURIComponent(patientId)}?actor_id=${actor}`, {
+      method: 'DELETE'
+    });
+    if (res.ok) {
+      delete registryRecordsMap[patientId];
+      showToast('Case Removed', `${patientId} removed from active registry.`, 'success');
+      fetchLiveRegistry();
+    } else {
+      showToast('Delete Failed', `Could not remove ${patientId}.`, 'error');
+    }
+  } catch (err) {
+    showToast('Network Error', 'Unable to contact clinical registry.', 'error');
+  }
+}
+
+let cachedAuditEvents = [];
+
 function formatAuditDetails(ev) {
   const d = ev.details || {};
   const parts = [];
@@ -2003,6 +2112,7 @@ function formatAuditDetails(ev) {
   if (d.resectability_index !== undefined && d.resectability_index !== null) {
     parts.push(`Resectability: ${Number(d.resectability_index).toFixed(1)}/100`);
   }
+  if (d.note_length !== undefined) parts.push(`Impressions updated (${d.note_length} chars)`);
   if (d.size_bytes) parts.push(`Dossier PDF (${(Number(d.size_bytes) / 1024).toFixed(0)} KB)`);
   return parts.length > 0 ? parts.join(' · ') : 'Clinical session verified';
 }
@@ -2015,39 +2125,115 @@ function formatAuditActor(actorId) {
 function formatAuditEventLabel(eventType) {
   const map = {
     DIAGNOSTIC_INFERENCE: 'Diagnostic Inference',
-    PDF_DOSSIER_GENERATED: 'Tumor Board PDF Export'
+    PDF_DOSSIER_GENERATED: 'Tumor Board PDF Export',
+    CASE_NOTE_SAVED: 'Attending Note Saved',
+    REGISTRY_CASE_DELETED: 'Registry Case Removed'
   };
   return map[eventType] || eventType || 'Clinical Event';
+}
+
+function filterAuditEvents() {
+  const tbody = document.getElementById('auditEventsBody');
+  if (!tbody) return;
+  const typeFilter = (document.getElementById('auditFilterSelect')?.value || 'all').toUpperCase();
+  const query = (document.getElementById('auditSearchInput')?.value || '').toLowerCase().trim();
+
+  const filtered = cachedAuditEvents.filter(ev => {
+    const et = (ev.event_type || '').toUpperCase();
+    if (typeFilter !== 'ALL' && !et.includes(typeFilter)) return false;
+    if (query) {
+      const hay = `${ev.timestamp || ''} ${formatAuditEventLabel(ev.event_type)} ${formatAuditActor(ev.actor_id)} ${formatAuditDetails(ev)}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="padding: 14px; color: var(--pol-ink-muted); text-align: center;">No matching compliance events found.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(ev => {
+    const ts = (ev.timestamp || '').replace('T', ' ').slice(0, 19);
+    const summary = formatAuditDetails(ev);
+    const actor = formatAuditActor(ev.actor_id);
+    const label = formatAuditEventLabel(ev.event_type);
+    return `
+      <tr style="border-bottom: 1px solid var(--pol-border-subtle);">
+        <td style="padding: 10px 14px; white-space: nowrap;" class="mono">${ts}</td>
+        <td style="padding: 10px 14px; font-weight: 700; color: var(--pol-deep-green); white-space: nowrap;">${label}</td>
+        <td style="padding: 10px 14px; white-space: nowrap;">${actor}</td>
+        <td style="padding: 10px 14px; font-size: 0.82rem; color: var(--pol-ink-body);">${summary}</td>
+      </tr>
+    `;
+  }).join('');
 }
 
 async function fetchLiveAuditEvents() {
   const tbody = document.getElementById('auditEventsBody');
   if (!tbody) return;
   try {
-    const res = await fetch('/api/v1/audit-events?limit=20');
+    const res = await fetch('/api/v1/audit-events?limit=30');
     if (!res.ok) return;
     const data = await res.json();
-    if (!Array.isArray(data.events) || data.events.length === 0) {
+    cachedAuditEvents = Array.isArray(data.events) ? data.events : [];
+    if (cachedAuditEvents.length === 0) {
       tbody.innerHTML = '<tr><td colspan="4" style="padding: 14px; color: var(--pol-ink-muted); text-align: center;">No compliance events logged yet. Upload an MRI or export a dossier PDF to record an event.</td></tr>';
       return;
     }
-    tbody.innerHTML = data.events.map(ev => {
-      const ts = (ev.timestamp || '').replace('T', ' ').slice(0, 19);
-      const summary = formatAuditDetails(ev);
-      const actor = formatAuditActor(ev.actor_id);
-      const label = formatAuditEventLabel(ev.event_type);
-      return `
-        <tr style="border-bottom: 1px solid var(--pol-border-subtle);">
-          <td style="padding: 10px 14px; white-space: nowrap;" class="mono">${ts}</td>
-          <td style="padding: 10px 14px; font-weight: 700; color: var(--pol-deep-green); white-space: nowrap;">${label}</td>
-          <td style="padding: 10px 14px; white-space: nowrap;">${actor}</td>
-          <td style="padding: 10px 14px; font-size: 0.82rem; color: var(--pol-ink-body);">${summary}</td>
-        </tr>
-      `;
-    }).join('');
+    filterAuditEvents();
   } catch (err) {
     tbody.innerHTML = '<tr><td colspan="4" style="padding: 14px; color: var(--pol-ink-muted); text-align: center;">Compliance log ready.</td></tr>';
   }
+}
+
+function drawRanoCompareCanvas(canvasId, majMm, minMm, accentColor, label) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Dark MRI background + subtle axial cranial contour
+  ctx.fillStyle = '#09110e';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(138, 214, 181, 0.16)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(w / 2, h / 2, w * 0.34, h * 0.42, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Scale lesion relative to 65mm max viewport reference
+  const rx = Math.max(8, Math.min(w * 0.28, (majMm / 65) * (w * 0.28)));
+  const ry = Math.max(6, Math.min(h * 0.30, (minMm / 65) * (h * 0.30)));
+  const cx = w * 0.56;
+  const cy = h * 0.46;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-0.22);
+  ctx.fillStyle = accentColor === '#8ad6b5' ? 'rgba(138, 214, 181, 0.22)' : 'rgba(246, 185, 120, 0.24)';
+  ctx.strokeStyle = accentColor;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Orthogonal RANO axes
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(-rx, 0);
+  ctx.lineTo(rx, 0);
+  ctx.moveTo(0, -ry);
+  ctx.lineTo(0, ry);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = '#cde6da';
+  ctx.font = '11px "JetBrains Mono", monospace';
+  ctx.fillText(`${label}: ${majMm.toFixed(1)}×${minMm.toFixed(1)} mm`, 10, h - 10);
 }
 
 async function evaluateRanoSerial() {
@@ -2057,6 +2243,9 @@ async function evaluateRanoSerial() {
   const folMin = parseFloat(document.getElementById('ranoFollowMin')?.value || '26.0');
   const weeks = parseFloat(document.getElementById('ranoWeeks')?.value || '10');
   const postRt = Boolean(document.getElementById('ranoPostRt')?.checked);
+
+  drawRanoCompareCanvas('ranoBaseCanvas', baseMaj, baseMin, '#8ad6b5', 'T₀');
+  drawRanoCompareCanvas('ranoFollowCanvas', folMaj, folMin, '#f6b978', 'T₁');
 
   const payload = {
     baseline_major_mm: baseMaj,
@@ -2129,55 +2318,91 @@ function execCmd(fn) {
   if (typeof fn === 'function') fn();
 }
 
+let _lastPdfBlobUrl = null;
+
+async function fetchTumorBoardDossierBlob() {
+  const formData = new FormData();
+  if (activeCustomFile) {
+    formData.append('file', activeCustomFile, activeCustomFile.name);
+  } else {
+    const sampleRes = await fetch('/samples/glioma_sample.png');
+    const sampleBlob = await sampleRes.blob();
+    formData.append('file', sampleBlob, 'glioma_sample.png');
+  }
+
+  const adjList = [];
+  if (wsSimState.stupp) adjList.push('Stupp (RT+TMZ)');
+  if (wsSimState.ttfields) adjList.push('TTFields');
+  if (wsSimState.lomustine) adjList.push('Lomustine');
+  const adjStr = adjList.length > 0 ? adjList.join(' + ') : 'Observation / Salvage';
+  const attendingNotes = (document.getElementById('wsCaseNotesInput')?.value || '').trim();
+
+  const params = new URLSearchParams({
+    patient_age: String(document.getElementById('wsPatientAge')?.value || '54'),
+    patient_sex: document.getElementById('wsPatientSex')?.value || 'MALE',
+    slice_thickness_mm: String(document.getElementById('wsSliceThickness')?.value || '3.0'),
+    pixel_spacing_mm: String(document.getElementById('wsPixelSpacing')?.value || '0.8'),
+    target_eor_pct: String(wsSimState.eor || 98),
+    adjuvant_regimen: adjStr
+  });
+  if (attendingNotes) params.set('attending_notes', attendingNotes);
+
+  const pdfRes = await fetch(`/api/v1/export-report?${params.toString()}`, {
+    method: 'POST',
+    body: formData
+  });
+  if (!pdfRes.ok) throw new Error('Unable to generate Tumor Board PDF');
+  return await pdfRes.blob();
+}
+
+function closePdfPreviewModal() {
+  const bd = document.getElementById('pdfPreviewModalBackdrop');
+  const frame = document.getElementById('pdfPreviewFrame');
+  if (frame) {
+    frame.src = 'about:blank';
+    frame.style.display = 'none';
+  }
+  if (bd) bd.classList.remove('is-open');
+}
+
+async function previewTumorBoardDossier() {
+  const btn = event?.currentTarget;
+  const origText = btn ? btn.innerHTML : '';
+  if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Rendering...';
+  try {
+    const pdfBlob = await fetchTumorBoardDossierBlob();
+    if (_lastPdfBlobUrl) window.URL.revokeObjectURL(_lastPdfBlobUrl);
+    _lastPdfBlobUrl = window.URL.createObjectURL(pdfBlob);
+    const frame = document.getElementById('pdfPreviewFrame');
+    const bd = document.getElementById('pdfPreviewModalBackdrop');
+    if (frame) {
+      frame.style.display = 'block';
+      frame.src = _lastPdfBlobUrl;
+    }
+    if (bd) bd.classList.add('is-open');
+  } catch (err) {
+    showToast('Preview Failed', 'Unable to render Tumor Board PDF preview.', 'error');
+  } finally {
+    if (btn) btn.innerHTML = origText;
+  }
+}
+
 async function downloadTumorBoardDossier() {
   const btn = event?.currentTarget || document.querySelector('button[onclick*="downloadTumorBoardDossier"]');
   const origText = btn ? btn.innerHTML : '';
   if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating Dossier...';
 
   try {
-    const formData = new FormData();
-    if (activeCustomFile) {
-      formData.append('file', activeCustomFile, activeCustomFile.name);
-    } else {
-      const sampleRes = await fetch('/samples/glioma_sample.png');
-      const sampleBlob = await sampleRes.blob();
-      formData.append('file', sampleBlob, 'glioma_sample.png');
-    }
-
-    const adjList = [];
-    if (wsSimState.stupp) adjList.push('Stupp (RT+TMZ)');
-    if (wsSimState.ttfields) adjList.push('TTFields');
-    if (wsSimState.lomustine) adjList.push('Lomustine');
-    const adjStr = adjList.length > 0 ? adjList.join(' + ') : 'Observation / Salvage';
-
-    const params = new URLSearchParams({
-      patient_age: String(document.getElementById('wsPatientAge')?.value || '54'),
-      patient_sex: document.getElementById('wsPatientSex')?.value || 'MALE',
-      slice_thickness_mm: String(document.getElementById('wsSliceThickness')?.value || '3.0'),
-      pixel_spacing_mm: String(document.getElementById('wsPixelSpacing')?.value || '0.8'),
-      target_eor_pct: String(wsSimState.eor || 98),
-      adjuvant_regimen: adjStr
-    });
-
-    const pdfRes = await fetch(`/api/v1/export-report?${params.toString()}`, {
-      method: 'POST',
-      body: formData
-    });
-
-    if (pdfRes.ok) {
-      const pdfBlob = await pdfRes.blob();
-      const url = window.URL.createObjectURL(pdfBlob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Tumor_Board_Dossier_${Date.now()}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-      showToast('Dossier Exported', 'Signed Multidisciplinary Tumor Board PDF downloaded.', 'success');
-    } else {
-      showToast('Export Failed', 'Unable to generate Tumor Board PDF on server.', 'error');
-    }
+    const pdfBlob = await fetchTumorBoardDossierBlob();
+    const url = window.URL.createObjectURL(pdfBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Tumor_Board_Dossier_${Date.now()}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+    showToast('Dossier Exported', 'Signed Multidisciplinary Tumor Board PDF downloaded.', 'success');
   } catch (err) {
     console.error('PDF export error:', err);
     showToast('Export Error', 'Network interruption while exporting Tumor Board PDF.', 'error');
