@@ -103,3 +103,43 @@ def test_extract_slice_strip_3d_nifti(tmp_path, monkeypatch):
     assert len(slices) == 12
     assert slices[0].shape == (192, 192)
     assert slices[0].dtype == np.uint8
+
+
+def test_aws_service_gsi1_query_and_fallback():
+    """Verify GSI1 O(limit) query fast path and automatic fallback to bounded scan."""
+    from unittest.mock import MagicMock
+    from src.services.aws_service import AWSService
+
+    svc = AWSService.__new__(AWSService)
+    svc.enabled = True
+    svc.patient_table = MagicMock()
+    svc.audit_table = MagicMock()
+
+    svc.patient_table.query.return_value = {
+        "Items": [{"patient_id": "PT-GSI1", "timestamp": "2026-12-02T00:00:00+00:00"}]
+    }
+    res = svc.list_recent_patient_records(limit=10)
+    assert len(res) == 1
+    assert res[0]["patient_id"] == "PT-GSI1"
+    assert svc.patient_table.query.call_args.kwargs["IndexName"] == "GSI1"
+    assert svc.patient_table.query.call_args.kwargs["ScanIndexForward"] is False
+
+    # Fallback when GSI1 raises
+    svc.audit_table.query.side_effect = RuntimeError("Index backfilling")
+    svc.audit_table.scan.return_value = {
+        "Items": [{"event_id": "EVT-1", "timestamp": "2026-12-02T00:00:00+00:00"}]
+    }
+    aud = svc.list_recent_audit_events(limit=5)
+    assert len(aud) == 1
+    assert aud[0]["event_id"] == "EVT-1"
+
+
+def test_onnx_benchmark_report_present():
+    """Verify ONNX FP32/INT8 benchmark report was generated with valid parity."""
+    import json
+    from pathlib import Path
+
+    rpt = json.loads(Path("benchmarks/onnx_benchmark.json").read_text())
+    assert rpt["onnx_fp32"]["p50_ms"] > 0
+    assert rpt["onnx_int8"]["size_reduction_pct"] > 50.0
+    assert rpt["onnx_int8"]["top1_agreement"] is True

@@ -44,6 +44,16 @@ class ClinicalPredictor:
             self.model = model
 
         self.model.to(self.device).eval()
+        self.ort_session = None
+        onnx_path = os.environ.get("SULCUS_ONNX_PATH", "models/onnx/sulcus_dualhead_fp32.onnx")
+        if os.environ.get("USE_ONNX_RUNTIME", "0") == "1" and os.path.exists(onnx_path):
+            try:
+                import onnxruntime as ort
+                opts = ort.SessionOptions()
+                opts.intra_op_num_threads = max(1, min(4, os.cpu_count() or 2))
+                self.ort_session = ort.InferenceSession(onnx_path, sess_options=opts, providers=["CPUExecutionProvider"])
+            except Exception:
+                self.ort_session = None
         self.grad_cam = GradCAM(self.model)
         self.ood_detector = EnergyOODDetector(energy_threshold=ood_threshold)
         self.conformal = ConformalPredictor(alpha=conformal_alpha, class_names=CLASS_NAMES)
@@ -67,11 +77,16 @@ class ClinicalPredictor:
         img_3c = np.repeat(np.expand_dims(preprocessed_2d, axis=0), 3, axis=0)
         tensor = torch.tensor(img_3c, dtype=torch.float32).unsqueeze(0).to(self.device)
 
-        # Forward pass (eval mode with zero gradient memory retention)
-        with torch.no_grad():
-            outputs = self.model(tensor)
-            logits = outputs["logits"]
-            seg_logits = outputs["seg_mask"]
+        # Forward pass (ONNX Runtime FP32 fast path when enabled, else PyTorch eval)
+        if self.ort_session is not None:
+            ort_logits, ort_seg = self.ort_session.run(None, {"mri_tensor": tensor.cpu().numpy()})
+            logits = torch.from_numpy(ort_logits)
+            seg_logits = torch.from_numpy(ort_seg)
+        else:
+            with torch.no_grad():
+                outputs = self.model(tensor)
+                logits = outputs["logits"]
+                seg_logits = outputs["seg_mask"]
 
         # OOD Safety Check
         is_ood, energy_score, ood_msg = self.ood_detector.check(logits)

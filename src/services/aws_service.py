@@ -76,6 +76,8 @@ class AWSService:
                 "patient_id": str(patient_id),
                 "timestamp": now_iso,
                 "recorded_at": now_iso,
+                "gsi1_pk": "CASE",
+                "gsi1_sk": now_iso,
                 **_convert_floats_to_decimals(record_data),
             }
             self.patient_table.put_item(Item=item)
@@ -134,6 +136,8 @@ class AWSService:
             item = {
                 "event_id": event_id,
                 "timestamp": now_iso,
+                "gsi1_pk": "AUDIT",
+                "gsi1_sk": now_iso,
                 "event_type": event_type,
                 "actor_id": actor_id,
                 "details": _convert_floats_to_decimals(details),
@@ -176,24 +180,47 @@ class AWSService:
         items.sort(key=lambda x: str(x.get("timestamp", "")), reverse=True)
         return items[:bounded_limit]
 
+    def _query_gsi_recent(self, table, pk_value: str, limit: int = 25) -> Optional[list]:
+        """O(limit) constant-time recent query using Global Secondary Index GSI1."""
+        bounded_limit = max(1, min(int(limit), 100))
+        try:
+            from boto3.dynamodb.conditions import Key
+            response = table.query(
+                IndexName="GSI1",
+                KeyConditionExpression=Key("gsi1_pk").eq(pk_value),
+                ScanIndexForward=False,
+                Limit=bounded_limit,
+            )
+            items = [_clean_dynamo_value(item) for item in response.get("Items", [])]
+            return items if items else None
+        except Exception as e:
+            logger.debug("GSI1 query unavailable for %s (%s), falling back to scan", pk_value, str(e))
+            return None
+
     def list_recent_patient_records(self, limit: int = 25) -> list:
-        """Lists recent cohort diagnostic records across DynamoDB ordered by timestamp descending."""
+        """Lists recent cohort diagnostic records ordered by timestamp descending (GSI1 O(limit) fast path)."""
         if not self.enabled:
             return []
         try:
+            gsi_items = self._query_gsi_recent(self.patient_table, "CASE", limit=limit)
+            if gsi_items is not None:
+                return gsi_items
             return self._scan_sorted_recent(self.patient_table, limit=limit)
         except Exception as e:
-            logger.error("Failed to scan recent patient records: %s", str(e))
+            logger.error("Failed to list recent patient records: %s", str(e))
             return []
 
     def list_recent_audit_events(self, limit: int = 25) -> list:
-        """Lists recent HIPAA/FDA audit events from DynamoDB ordered by timestamp descending."""
+        """Lists recent HIPAA/FDA audit events ordered by timestamp descending (GSI1 O(limit) fast path)."""
         if not self.enabled:
             return []
         try:
+            gsi_items = self._query_gsi_recent(self.audit_table, "AUDIT", limit=limit)
+            if gsi_items is not None:
+                return gsi_items
             return self._scan_sorted_recent(self.audit_table, limit=limit)
         except Exception as e:
-            logger.error("Failed to scan audit events: %s", str(e))
+            logger.error("Failed to list audit events: %s", str(e))
             return []
 
     def get_imaging_artifact_bytes(self, s3_uri: str) -> Optional[Tuple[bytes, str]]:
