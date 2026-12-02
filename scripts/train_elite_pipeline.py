@@ -124,6 +124,8 @@ def _evaluate_loader(model, loader, device):
 
 def run_pipeline(args):
     device = "cuda" if torch.cuda.is_available() else "cpu"
+    gpu_name = torch.cuda.get_device_name(0) if device == "cuda" else "CPU-only (switch Colab Runtime to T4 GPU for 30x speedup)"
+    print(f"=== Sulcus Elite Training Pipeline | Device: {device.upper()} ({gpu_name}) ===", flush=True)
     splits_path = ROOT / args.splits_csv
     df = pd.read_csv(splits_path)
     prep = MedicalImagePreprocessor(target_size=(128, 128))
@@ -140,14 +142,16 @@ def run_pipeline(args):
     val_items = _load_split_items(val_df, prep, max_items=max_items)
     test_items = _load_split_items(test_df, prep, max_items=max_items)
 
+    dl_kwargs = {"num_workers": 2, "pin_memory": True} if device == "cuda" else {}
     train_loader = DataLoader(
         PhysicsAugmentedDataset(train_items, transforms=get_medical_transforms(True), physics_aug=True),
         batch_size=batch_size,
         shuffle=True,
         drop_last=len(train_items) >= batch_size,
+        **dl_kwargs,
     )
-    val_loader = DataLoader(BrainTumorDataset(val_items, transforms=get_medical_transforms(False)), batch_size=batch_size)
-    test_loader = DataLoader(BrainTumorDataset(test_items, transforms=get_medical_transforms(False)), batch_size=batch_size)
+    val_loader = DataLoader(BrainTumorDataset(val_items, transforms=get_medical_transforms(False)), batch_size=batch_size, **dl_kwargs)
+    test_loader = DataLoader(BrainTumorDataset(test_items, transforms=get_medical_transforms(False)), batch_size=batch_size, **dl_kwargs)
 
     model = DualHeadBrainTumorNet(num_classes=3, pretrained=True).to(device)
     base_ckpt = ROOT / args.init_checkpoint
