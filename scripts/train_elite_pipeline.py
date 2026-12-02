@@ -88,7 +88,7 @@ def _load_split_items(df_subset: pd.DataFrame, prep: MedicalImagePreprocessor, t
     items = []
     rows = df_subset.iloc[:max_items] if max_items else df_subset
     for _, row in rows.iterrows():
-        fpath = row["file_path"]
+        fpath = str(row["file_path"]).replace("\\", "/")
         if not os.path.exists(fpath):
             continue
         raw_img, raw_mask, raw_label, pid = prep.load_mat(fpath)
