@@ -8,6 +8,7 @@ import numpy as np
 import cv2
 
 from src.data.preprocessor import MedicalImagePreprocessor
+from src.data.dataset import get_medical_transforms
 from src.models.dual_head_net import DualHeadBrainTumorNet
 from src.inference.explainability import GradCAM
 from src.inference.ood_detector import EnergyOODDetector
@@ -27,12 +28,13 @@ class ClinicalPredictor:
         model=None,
         checkpoint_path=DEFAULT_CHECKPOINT,
         device=None,
-        ood_threshold=-6.5,
+        ood_threshold=-1.60,
         conformal_alpha=0.05,
     ):
         import os
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.preprocessor = MedicalImagePreprocessor(target_size=(128, 128))
+        self.eval_transforms = get_medical_transforms(is_train=False)
 
         if model is None:
             self.model = DualHeadBrainTumorNet(num_classes=len(CLASS_NAMES), pretrained=True)
@@ -70,12 +72,16 @@ class ClinicalPredictor:
         6. Tumor area & volume estimation
         7. Grad-CAM saliency extraction
         """
-        # Preprocess
+        # Preprocess & apply exact training/validation normalization transform
         preprocessed_2d = self.preprocessor.preprocess(file_source, filename=filename)
-
-        # Tensor conversion [1, 3, 256, 256]
-        img_3c = np.repeat(np.expand_dims(preprocessed_2d, axis=0), 3, axis=0)
-        tensor = torch.tensor(img_3c, dtype=torch.float32).unsqueeze(0).to(self.device)
+        img_hwc = np.stack([preprocessed_2d, preprocessed_2d, preprocessed_2d], axis=-1).astype(np.float32)
+        if self.eval_transforms is not None:
+            tensor = self.eval_transforms(image=img_hwc)["image"].unsqueeze(0).to(self.device)
+        else:
+            mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+            std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+            norm = ((img_hwc / 255.0) - mean) / std
+            tensor = torch.from_numpy(norm).permute(2, 0, 1).unsqueeze(0).to(self.device)
 
         # Forward pass (ONNX Runtime FP32 fast path when enabled, else PyTorch eval)
         if self.ort_session is not None:

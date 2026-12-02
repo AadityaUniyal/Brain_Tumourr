@@ -157,3 +157,21 @@ def test_physics_augmentation_bounds():
     assert aug.dtype == np.float32
     assert float(aug.min()) >= 0.0
     assert float(aug.max()) <= 1.0
+
+
+def test_train_serve_parity_on_reference_samples():
+    """Verify ClinicalPredictor classifies all 3 reference cohorts accurately with is_ood=False."""
+    from pathlib import Path
+    from src.inference.predictor import ClinicalPredictor
+
+    predictor = ClinicalPredictor()
+    expected = {
+        "frontend/samples/glioma_sample.png": "Glioma",
+        "frontend/samples/meningioma_sample.png": "Meningioma",
+        "frontend/samples/pituitary_sample.png": "Pituitary",
+    }
+    for rel_path, expected_label in expected.items():
+        res = predictor.predict(Path(rel_path).read_bytes(), filename=rel_path)
+        assert res["diagnostic"]["predicted_tumor_type"] == expected_label
+        assert res["diagnostic"]["confidence"] >= 0.90
+        assert res["is_ood"] is False
