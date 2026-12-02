@@ -38,6 +38,8 @@ ENV/
 *.tflite
 # Allow small trained production weights
 !models/multimodal_radiogenomics_net.pt
+# Production classifier (registered in models/model_registry.json, sha256-checked at image build)
+!models/checkpoints/neurovision_dualhead_best.pt
 !models/checkpoints/.gitkeep
 
 # Large Datasets & Raw Storage

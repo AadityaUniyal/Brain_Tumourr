@@ -36,6 +36,10 @@ COPY configs/ ./configs/
 COPY models/ ./models/
 COPY frontend/ ./frontend/
 
+# Refuse to build an image that would serve an untrained or unregistered model: the checkpoint must
+# exist and match the sha256 recorded in models/model_registry.json.
+RUN python -c "import hashlib, json; reg = json.load(open('models/model_registry.json'))['active_production_models'][0]; p = reg['checkpoint_relpath']; h = hashlib.sha256(open(p, 'rb').read()).hexdigest(); assert h == reg['sha256'], (p, h, reg['sha256']); print('checkpoint verified', p, h[:12])"
+
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

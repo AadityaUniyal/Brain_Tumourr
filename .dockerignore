@@ -10,6 +10,7 @@ docs/
 infra/
 tests/
 Machine-Learning-Projects/
-# Large trained weights are not in git; keep local builds identical to Render builds.
-models/checkpoints/
+# Only the registered production checkpoint ships; keep local builds identical to Render builds.
+models/checkpoints/*
+!models/checkpoints/neurovision_dualhead_best.pt
 models/onnx/
