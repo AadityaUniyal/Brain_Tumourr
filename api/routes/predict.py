@@ -21,11 +21,37 @@ from api.schemas.models import (
     RanoSerialRequest,
     RanoSerialResponse,
 )
-from src.inference.predictor import ClinicalPredictor
-from src.inference.radiogenomics_predictor import RadiogenomicsPredictor
-from src.data.dicom_parser import DICOMParser
-from src.reporting.tumor_board_report import TumorBoardReportGenerator
-from src.services.aws_service import aws_service
+import importlib
+
+
+class _Lazy:
+    """Imports `module.attr` on first use.
+
+    torch, lifelines, sklearn, matplotlib, reportlab and boto3 together cost ~500 MB of RSS at import time.
+    Deferring them lets the server bind its port and answer /health well under a 512 MB container limit;
+    the cost is paid once, on the first request that needs the dependency.
+    """
+
+    def __init__(self, module: str, attr: str):
+        self._module, self._attr, self._obj = module, attr, None
+
+    def _load(self):
+        if self._obj is None:
+            self._obj = getattr(importlib.import_module(self._module), self._attr)
+        return self._obj
+
+    def __getattr__(self, name):
+        return getattr(self._load(), name)
+
+    def __call__(self, *args, **kwargs):
+        return self._load()(*args, **kwargs)
+
+
+get_shared_predictor = _Lazy("src.inference.predictor", "get_shared_predictor")
+RadiogenomicsPredictor = _Lazy("src.inference.radiogenomics_predictor", "RadiogenomicsPredictor")
+DICOMParser = _Lazy("src.data.dicom_parser", "DICOMParser")
+TumorBoardReportGenerator = _Lazy("src.reporting.tumor_board_report", "TumorBoardReportGenerator")
+aws_service = _Lazy("src.services.aws_service", "aws_service")
 
 router = APIRouter(prefix="/api/v1", tags=["Diagnostic & Radiogenomics Inference"])
 
@@ -39,7 +65,7 @@ _radiogenomics_predictor = None
 def get_predictor():
     global _predictor
     if _predictor is None:
-        _predictor = ClinicalPredictor()
+        _predictor = get_shared_predictor()
     return _predictor
 
 

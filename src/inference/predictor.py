@@ -36,16 +36,41 @@ class ClinicalPredictor:
         self.preprocessor = MedicalImagePreprocessor(target_size=(128, 128))
         self.eval_transforms = get_medical_transforms(is_train=False)
 
+        checkpoint_path = os.environ.get("SULCUS_CHECKPOINT", checkpoint_path)
+        self.weights_loaded = False
         if model is None:
-            self.model = DualHeadBrainTumorNet(num_classes=len(CLASS_NAMES), pretrained=True)
-            if checkpoint_path is not None and os.path.exists(checkpoint_path):
-                ckpt = torch.load(checkpoint_path, map_location=self.device)
+            has_ckpt = checkpoint_path is not None and os.path.exists(checkpoint_path)
+            # ImageNet weights only seed training; a trained checkpoint overwrites them anyway, so skip the
+            # 83 MB download (and its memory spike) whenever one is present.
+            self.model = DualHeadBrainTumorNet(num_classes=len(CLASS_NAMES), pretrained=not has_ckpt)
+            if not has_ckpt:
+                import logging
+                logging.getLogger("sulcus.predictor").warning(
+                    "No trained checkpoint at %s: classification/segmentation heads are untrained.", checkpoint_path)
+            else:
+                # mmap + assign: tensors are mapped from the file and adopted by the model instead of being
+                # read into a second in-memory copy, which halves peak RSS while loading (~85 MB saved).
+                try:
+                    ckpt = torch.load(checkpoint_path, map_location=self.device, mmap=True, weights_only=False)
+                    assign = True
+                except (TypeError, RuntimeError):  # older torch or a legacy (non-zip) checkpoint
+                    ckpt = torch.load(checkpoint_path, map_location=self.device)
+                    assign = False
                 state_dict = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
-                self.model.load_state_dict(state_dict)
+                if assign:
+                    self.model.load_state_dict(state_dict, assign=True)
+                else:
+                    self.model.load_state_dict(state_dict)
+                del ckpt, state_dict
+                self.weights_loaded = True
         else:
             self.model = model
 
         self.model.to(self.device).eval()
+        # Inference only: frozen parameters mean Grad-CAM's backward pass computes gradients for the
+        # target activations (the input requires grad) without allocating ~85 MB of parameter .grad buffers.
+        for param in self.model.parameters():
+            param.requires_grad_(False)
         self.ort_session = None
         onnx_path = os.environ.get("SULCUS_ONNX_PATH", "models/onnx/sulcus_dualhead_fp32.onnx")
         if os.environ.get("USE_ONNX_RUNTIME", "0") == "1" and os.path.exists(onnx_path):
@@ -167,3 +192,15 @@ class ClinicalPredictor:
                 "gradcam_overlay": cam_overlay,
             },
         }
+
+
+_shared_predictor = None
+
+
+def get_shared_predictor() -> "ClinicalPredictor":
+    """Process-wide ClinicalPredictor. The model is ~85 MB of weights; building one per request (or one per
+    endpoint) multiplies memory and latency, so the API and the radiogenomics path share this instance."""
+    global _shared_predictor
+    if _shared_predictor is None:
+        _shared_predictor = ClinicalPredictor()
+    return _shared_predictor

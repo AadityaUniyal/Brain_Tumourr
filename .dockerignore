@@ -1,0 +1,15 @@
+# Keep the build context to what the runtime image needs.
+.git
+**/__pycache__
+*.tar.gz
+data/
+notebooks/
+reports/
+benchmarks/
+docs/
+infra/
+tests/
+Machine-Learning-Projects/
+# Large trained weights are not in git; keep local builds identical to Render builds.
+models/checkpoints/
+models/onnx/

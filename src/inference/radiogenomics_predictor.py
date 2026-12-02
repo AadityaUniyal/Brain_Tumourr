@@ -66,8 +66,8 @@ class RadiogenomicsPredictor:
             else:
                 # Use neural segmentation from ClinicalPredictor to extract lesion contours
                 try:
-                    from src.inference.predictor import ClinicalPredictor
-                    cli_pred = ClinicalPredictor()
+                    from src.inference.predictor import get_shared_predictor
+                    cli_pred = get_shared_predictor()
                     diag = cli_pred.predict(file_source, filename)
                     p_mask = diag.get("visualizations", {}).get("seg_mask")
                     if p_mask is not None and p_mask.max() > 0:

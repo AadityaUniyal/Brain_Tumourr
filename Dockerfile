@@ -1,9 +1,16 @@
-# Multi-stage production container for NeuroVision Elite
+# Production container for NeuroVision Elite (sized for a 512 MB instance)
 FROM python:3.11-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    DEBIAN_FRONTEND=noninteractive
+    DEBIAN_FRONTEND=noninteractive \
+    # One small CPU instance: limit BLAS/OpenMP thread pools (each pool reserves memory per thread)
+    OMP_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1 \
+    MALLOC_ARENA_MAX=2 \
+    MPLBACKEND=Agg \
+    PORT=8000
 
 # Install system dependencies for OpenCV and medical imaging
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -14,19 +21,26 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-# Install dependencies
+# CPU-only torch first: the default PyPI wheel on Linux bundles CUDA (several GB on disk, more RSS),
+# which a CPU-only host can never use. requirements.txt then sees torch/torchvision already satisfied.
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch torchvision
+
 COPY requirements.txt setup.py ./
 RUN pip install --no-cache-dir -r requirements.txt && pip install --no-cache-dir -e .
 
-# Copy source code and frontend
+# Copy source code, runtime model artefacts (git-tracked ones only on Render) and frontend
 COPY src/ ./src/
 COPY api/ ./api/
+COPY scripts/ ./scripts/
 COPY configs/ ./configs/
+COPY models/ ./models/
 COPY frontend/ ./frontend/
 
 EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD curl -f http://localhost:8000/health || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD curl -f http://localhost:${PORT}/health || exit 1
 
-CMD ["uvicorn", "api.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+# A single worker: every worker holds its own copy of torch and the model, and two of them
+# do not fit in 512 MB. Scale with instances, not workers, on small plans.
+CMD ["sh", "-c", "exec uvicorn api.app:app --host 0.0.0.0 --port ${PORT} --workers ${WEB_CONCURRENCY:-1}"]

@@ -9,7 +9,6 @@ Features extracted per tumor mask:
 import os
 import h5py
 import numpy as np
-import pandas as pd
 from pathlib import Path
 from scipy import stats
 from skimage.measure import regionprops
@@ -97,6 +96,8 @@ def extract_slice_radiomics(image: np.ndarray, mask: np.ndarray) -> dict:
     return feats
 
 def main():
+    # Training/analysis-only dependencies: imported here so the inference API can import this module cheaply.
+    import pandas as pd
     print("=== Extracting Radiomics across All 3,064 Scans ===")
     mat_files = sorted(list(MAT_DIR.glob("*.mat")), key=lambda p: int(p.stem))
     print(f"Discovered {len(mat_files)} scan files.")

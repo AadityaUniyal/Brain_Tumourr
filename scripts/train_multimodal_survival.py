@@ -11,15 +11,7 @@ import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import Dataset, DataLoader
 import numpy as np
-import pandas as pd
 from pathlib import Path
-from sklearn.model_selection import StratifiedKFold
-from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import roc_auc_score, f1_score, accuracy_score
-import matplotlib.pyplot as plt
-from lifelines import KaplanMeierFitter
-from lifelines.statistics import logrank_test
-from lifelines.utils import concordance_index
 
 FIG_DIR = Path("reports/figures/radiogenomics")
 FIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -149,6 +141,15 @@ class MultimodalDataset(Dataset):
         )
 
 def main():
+    # Training/analysis-only dependencies: imported here so the inference API can import this module cheaply.
+    import pandas as pd
+    from sklearn.model_selection import StratifiedKFold
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.metrics import roc_auc_score, f1_score, accuracy_score
+    import matplotlib.pyplot as plt
+    from lifelines import KaplanMeierFitter
+    from lifelines.statistics import logrank_test
+    from lifelines.utils import concordance_index
     print("=== Step 6 & 7: Training Deep Multimodal Radiogenomics & Survival Engine ===")
     
     # 1. Load Data
