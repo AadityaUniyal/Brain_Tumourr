@@ -81,6 +81,50 @@ class MedicalImagePreprocessor:
         slice_idx = max(0, min(slice_idx, data.shape[2] - 1))
         return data[:, :, slice_idx]
 
+    def extract_slice_strip(self, file_source, filename=None, max_slices=24):
+        """Extracts evenly spaced axial uint8 slices from 3D NIfTI or multi-frame DICOM."""
+        ext = filename.lower().split(".")[-1] if filename else ""
+        volume = None
+        axial_last = True
+
+        if ext in ("nii", "gz") and nib is not None:
+            if isinstance(file_source, bytes):
+                with tempfile.NamedTemporaryFile(suffix=".nii.gz", delete=False) as tmp:
+                    tmp.write(file_source)
+                    tmp_path = tmp.name
+                try:
+                    data = nib.load(tmp_path).get_fdata().astype(np.float32)
+                finally:
+                    if os.path.exists(tmp_path):
+                        os.remove(tmp_path)
+            else:
+                data = nib.load(file_source).get_fdata().astype(np.float32)
+            if data.ndim == 4:
+                data = data[:, :, :, 0]
+            if data.ndim == 3 and data.shape[2] > 1:
+                volume = data
+                axial_last = True
+        elif ext == "dcm" and pydicom is not None:
+            ds = pydicom.dcmread(io.BytesIO(file_source) if isinstance(file_source, bytes) else file_source)
+            arr = ds.pixel_array.astype(np.float32)
+            if arr.ndim == 3 and arr.shape[0] > 1:
+                volume = arr
+                axial_last = False
+
+        if volume is None:
+            return []
+
+        total = volume.shape[2] if axial_last else volume.shape[0]
+        indices = np.linspace(0, total - 1, min(max_slices, total), dtype=int)
+        slices = []
+        for idx in indices:
+            sl = volume[:, :, idx] if axial_last else volume[idx, :, :]
+            smin, smax = float(np.min(sl)), float(np.max(sl))
+            norm = ((sl - smin) / (smax - smin) * 255.0) if smax > smin else np.zeros_like(sl)
+            u8 = cv2.resize(norm.astype(np.uint8), (192, 192), interpolation=cv2.INTER_AREA)
+            slices.append(u8)
+        return slices
+
     def load_mat(self, file_source):
         """
         Parses Jun Cheng Figshare .mat format.

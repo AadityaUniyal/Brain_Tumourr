@@ -793,6 +793,7 @@ let workstationCohort = 'glioma';
 let workstationImg = null;
 let customMaskImg = null;
 let customCamImg = null;
+let customStackSlices = [];
 let activeCustomFile = null;
 let customRano = null;
 let activeEloquentAtlas = null;
@@ -1437,10 +1438,11 @@ function onThreeResize() {
 // --------------------------------------------------------------------------
 function onStackSliderChange(val) {
   currentStackSlice = parseInt(val, 10);
+  const totalSlices = customStackSlices.length > 1 ? customStackSlices.length : TOTAL_STACK_SLICES;
   const label = document.getElementById('stackSliceLabel');
   const depth = document.getElementById('stackDepthLabel');
-  if (label) label.textContent = `Slice ${currentStackSlice} / 32`;
-  const zMm = (-24.0 + (currentStackSlice / 32) * 52.0).toFixed(1);
+  if (label) label.textContent = customStackSlices.length > 1 ? `Slice ${currentStackSlice} / ${totalSlices} (3D Vol)` : `Slice ${currentStackSlice} / ${totalSlices}`;
+  const zMm = (-24.0 + (currentStackSlice / totalSlices) * 52.0).toFixed(1);
   if (depth) depth.textContent = `Z: ${zMm >= 0 ? '+' : ''}${zMm} mm`;
   renderStackSlice(currentStackSlice);
 }
@@ -1455,7 +1457,8 @@ function toggleStackCine() {
 
   if (stackCinePlaying) {
     stackCineTimer = setInterval(() => {
-      currentStackSlice = (currentStackSlice % TOTAL_STACK_SLICES) + 1;
+      const totalSlices = customStackSlices.length > 1 ? customStackSlices.length : TOTAL_STACK_SLICES;
+      currentStackSlice = (currentStackSlice % totalSlices) + 1;
       const slider = document.getElementById('stackSlider');
       if (slider) slider.value = currentStackSlice;
       onStackSliderChange(currentStackSlice);
@@ -1467,7 +1470,10 @@ function toggleStackCine() {
 
 function renderStackSlice(sliceIdx) {
   const canvas = document.getElementById('stackCanvas');
-  if (!canvas || !workstationImg) return;
+  const baseImg = (customStackSlices.length > 1)
+    ? customStackSlices[Math.max(0, Math.min(sliceIdx - 1, customStackSlices.length - 1))]
+    : workstationImg;
+  if (!canvas || !baseImg) return;
 
   const w = canvas.clientWidth || 600;
   const h = canvas.clientHeight || 480;
@@ -1477,16 +1483,16 @@ function renderStackSlice(sliceIdx) {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, w, h);
 
-  const imgW = workstationImg.naturalWidth || 512;
-  const imgH = workstationImg.naturalHeight || 512;
+  const imgW = baseImg.naturalWidth || 512;
+  const imgH = baseImg.naturalHeight || 512;
   const ratio = Math.min(w / imgW, h / imgH);
   const drawW = imgW * ratio;
   const drawH = imgH * ratio;
   const dx = (w - drawW) / 2;
   const dy = (h - drawH) / 2;
 
-  // Render MRI base
-  ctx.drawImage(workstationImg, dx, dy, drawW, drawH);
+  // Render MRI base (genuine 3D volume slice if available, else cohort reference)
+  ctx.drawImage(baseImg, dx, dy, drawW, drawH);
 
   // Depth modulation: calculate slice distance from lesion centroid (assumed slice 16)
   const distFromCenter = Math.abs(sliceIdx - 16);
@@ -1583,6 +1589,7 @@ async function processUploadedScanFile(file) {
   }
 
   activeCustomFile = file;
+  customStackSlices = [];
 
   // Read calibration & clinical covariates
   const ageVal = parseFloat(document.getElementById('wsPatientAge')?.value || '54');
@@ -1712,6 +1719,22 @@ async function processUploadedScanFile(file) {
           metaBar.style.display = 'block';
         } else {
           metaBar.style.display = 'none';
+        }
+      }
+
+      // Bind multi-slice 3D NIfTI/DICOM stack when returned by backend
+      if (Array.isArray(diagData.slice_stack_base64) && diagData.slice_stack_base64.length > 1) {
+        customStackSlices = diagData.slice_stack_base64.map(b64 => {
+          const im = new Image();
+          im.src = `data:image/png;base64,${b64}`;
+          return im;
+        });
+        const stackSlider = document.getElementById('stackSlider');
+        if (stackSlider) {
+          stackSlider.max = String(customStackSlices.length);
+          currentStackSlice = Math.ceil(customStackSlices.length / 2);
+          stackSlider.value = String(currentStackSlice);
+          onStackSliderChange(currentStackSlice);
         }
       }
 
@@ -2126,7 +2149,9 @@ function formatAuditEventLabel(eventType) {
   const map = {
     DIAGNOSTIC_INFERENCE: 'Diagnostic Inference',
     PDF_DOSSIER_GENERATED: 'Tumor Board PDF Export',
+    CLINICAL_NOTE_SAVED: 'Attending Note Saved',
     CASE_NOTE_SAVED: 'Attending Note Saved',
+    CASE_ARCHIVED_OR_DELETED: 'Registry Case Removed',
     REGISTRY_CASE_DELETED: 'Registry Case Removed'
   };
   return map[eventType] || eventType || 'Clinical Event';

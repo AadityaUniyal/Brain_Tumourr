@@ -81,6 +81,7 @@ class DiagnosticResponse(BaseModel):
     dicom_metadata: Optional[Dict[str, Any]] = None
     gradcam_base64: Optional[str] = None
     mask_base64: Optional[str] = None
+    slice_stack_base64: Optional[List[str]] = None
 
 
 class SurvivalCurvePoint(BaseModel):

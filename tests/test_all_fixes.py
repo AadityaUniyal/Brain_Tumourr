@@ -81,3 +81,25 @@ def test_export_report_with_attending_notes():
     assert res.status_code == 200
     assert res.headers["content-type"] == "application/pdf"
     assert res.content.startswith(b"%PDF-")
+
+
+def test_extract_slice_strip_3d_nifti(tmp_path, monkeypatch):
+    """Verify multi-slice axial strip extraction for 3D NIfTI volumes."""
+    import types
+    import numpy as np
+    import src.data.preprocessor as prep_mod
+
+    vol = np.random.rand(64, 64, 18).astype(np.float32) * 255.0
+
+    class FakeNii:
+        def get_fdata(self):
+            return vol
+
+    fake_nib = types.SimpleNamespace(load=lambda path: FakeNii())
+    monkeypatch.setattr(prep_mod, "nib", fake_nib)
+
+    pre = prep_mod.MedicalImagePreprocessor()
+    slices = pre.extract_slice_strip(b"fake-nii-bytes", filename="synthetic_brain.nii.gz", max_slices=12)
+    assert len(slices) == 12
+    assert slices[0].shape == (192, 192)
+    assert slices[0].dtype == np.uint8

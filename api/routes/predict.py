@@ -120,6 +120,8 @@ async def diagnose_scan(
         # Base64 encode visualizations for frontend rendering
         cam_overlay_b64 = encode_image_base64(result["visualizations"]["gradcam_overlay"], is_bgr=True)
         mask_b64 = encode_image_base64((result["visualizations"]["seg_mask"] * 255).astype(np.uint8), is_bgr=False)
+        raw_slices = predictor.preprocessor.extract_slice_strip(content, filename=file.filename, max_slices=24)
+        slice_stack_b64 = [encode_image_base64(sl, is_bgr=False) for sl in raw_slices] if raw_slices else None
 
         # AWS Cloud Integration: S3 Image Archival & DynamoDB Record Logging
         try:
@@ -168,6 +170,7 @@ async def diagnose_scan(
             dicom_metadata=dicom_meta,
             gradcam_base64=cam_overlay_b64,
             mask_base64=mask_b64,
+            slice_stack_base64=slice_stack_b64,
         )
     except HTTPException:
         raise
