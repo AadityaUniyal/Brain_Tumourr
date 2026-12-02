@@ -280,150 +280,37 @@
         </div>
       </section>
 
-      <!-- ACT 3: VIRTUAL BIOPSY & SURVIVAL SIMULATOR -->
+      <!-- ACT 3: VIRTUAL BIOPSY & RESECT-SIM BRIDGE -->
       <section id="biopsy-simulator" class="section-wrapper">
         <div class="section-eyebrow"><i class="fa-solid fa-chart-line"></i> Prognostic Horizon</div>
         <h2 class="section-title">WHO CNS5 Virtual Molecular Biopsy.</h2>
         <p class="section-subhead">
-          Continuous radiogenomic regression of IDH mutation, 1p/19q codeletion, and DeepSurv non-linear survival horizons.
+          Continuous radiogenomic regression of IDH mutation, 1p/19q codeletion, and DeepSurv non-linear survival horizons inside the workstation.
         </p>
 
-        <div class="biopsy-card">
-          <div class="biopsy-grid">
-            <!-- Simulator Controls -->
-            <div class="biopsy-controls-group">
-              <!-- Demographics -->
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-                <div class="control-item">
-                  <label class="control-label">Patient Age: <span id="simAgeLabel" class="mono" style="color: var(--pol-deep-green);">54 yrs</span></label>
-                  <input type="range" id="simAgeRange" min="20" max="85" value="54" style="width: 100%; accent-color: var(--pol-deep-green);" oninput="updateSurvivalSimulator()" />
-                </div>
-                <div class="control-item">
-                  <label class="control-label">Biological Sex</label>
-                  <div class="segmented-toggle">
-                    <button class="segmented-btn is-active" id="btnSexMale" onclick="setSimSex('MALE')">Male</button>
-                    <button class="segmented-btn" id="btnSexFemale" onclick="setSimSex('FEMALE')">Female</button>
-                  </div>
-                </div>
+        <div class="biopsy-card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 24px;">
+          <div style="flex: 1; min-width: 280px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 14px;">
+              <div style="padding: 12px 14px; border-radius: var(--radius-md); background: var(--pol-bg-mint); border: 1px solid var(--pol-border-subtle);">
+                <div style="font-size: 0.72rem; font-weight: 700; color: var(--pol-deep-green); text-transform: uppercase;">Molecular Posterior</div>
+                <div style="font-size: 0.92rem; font-weight: 700; color: var(--pol-ink-heading); margin-top: 4px;">IDH1 · 1p/19q · MGMT</div>
               </div>
-
-              <!-- Continuous Extent of Resection (EOR) Slider -->
-              <div class="control-item">
-                <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                  <label class="control-label">Extent of Resection (EOR)</label>
-                  <span id="simEorLabel" class="mono" style="font-weight: 800; color: var(--pol-deep-green); font-size: 0.95rem;">98% (GTR Benchmark)</span>
-                </div>
-                <div class="sim-slider-container">
-                  <input type="range" id="simEorRange" min="40" max="100" value="98" step="1" style="width: 100%; accent-color: var(--pol-deep-green);" oninput="updateSurvivalSimulator()" />
-                  <div class="sim-ticks">
-                    <span>40% (Biopsy)</span>
-                    <span style="color: var(--pol-deep-green); font-weight: 600;">78% (Lacroix)</span>
-                    <span>90%</span>
-                    <span style="color: var(--pol-deep-green); font-weight: 700;">98% (GTR)</span>
-                    <span>100% (Supratotal)</span>
-                  </div>
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--pol-ink-muted); margin-top: 4px;">
-                  <span>Initial Volume: <strong class="mono" id="simInitVol">34.8 cm³</strong></span>
-                  <span>Residual Margin: <strong class="mono" id="simResidualVol" style="color: var(--pol-coral);">0.70 cm³</strong></span>
-                </div>
+              <div style="padding: 12px 14px; border-radius: var(--radius-md); background: var(--pol-bg-mint); border: 1px solid var(--pol-border-subtle);">
+                <div style="font-size: 0.72rem; font-weight: 700; color: var(--pol-deep-green); text-transform: uppercase;">Onco-Functional Balance</div>
+                <div style="font-size: 0.92rem; font-weight: 700; color: var(--pol-ink-heading); margin-top: 4px;">EOR 40%–100% + Eloquent Risk</div>
               </div>
-
-              <!-- Molecular Biomarkers -->
-              <div class="control-item">
-                <label class="control-label">Inferred Molecular Profile</label>
-                <div class="segmented-toggle">
-                  <button class="segmented-btn is-active" id="btnIdhWT" onclick="setSimIdh('WT')">IDH1 Wild-Type</button>
-                  <button class="segmented-btn" id="btnIdhMUT" onclick="setSimIdh('MUT')">IDH1 Mutant (R132H)</button>
-                </div>
-              </div>
-
-              <!-- Adjuvant Therapy Combinations -->
-              <div class="control-item">
-                <label class="control-label">Adjuvant Oncology Regimen Matrix</label>
-                <div class="sim-adjuvant-group">
-                  <div class="sim-adj-chip is-active" id="chipStupp" onclick="toggleSimAdjuvant('stupp')">
-                    <i class="fa-solid fa-radiation"></i> Stupp Protocol (RT 60Gy + TMZ)
-                  </div>
-                  <div class="sim-adj-chip" id="chipTtfields" onclick="toggleSimAdjuvant('ttfields')">
-                    <i class="fa-solid fa-wave-square"></i> TTFields / Optune (+4.9m)
-                  </div>
-                  <div class="sim-adj-chip" id="chipLomustine" onclick="toggleSimAdjuvant('lomustine')">
-                    <i class="fa-solid fa-capsules"></i> Lomustine / CCNU (+6.5m)
-                  </div>
-                </div>
+              <div style="padding: 12px 14px; border-radius: var(--radius-md); background: var(--pol-bg-mint); border: 1px solid var(--pol-border-subtle);">
+                <div style="font-size: 0.72rem; font-weight: 700; color: var(--pol-deep-green); text-transform: uppercase;">Adjuvant Matrix</div>
+                <div style="font-size: 0.92rem; font-weight: 700; color: var(--pol-ink-heading); margin-top: 4px;">Stupp · TTFields · Lomustine</div>
               </div>
             </div>
-
-            <!-- Survival Plot Box -->
-            <div class="survival-viz-box">
-              <div class="survival-meta-row">
-                <div>
-                  <div class="telemetry-title" style="margin-bottom: 2px;">Simulated Median Survival</div>
-                  <div style="font-size: 0.8rem; color: var(--pol-ink-muted);">Baseline Biopsy: <span id="simBaseSurvival" class="mono">11.2 mo</span></div>
-                </div>
-                <div style="text-align: right;">
-                  <div class="survival-stat-big mono" id="simMedianSurvival">22.4 mo</div>
-                  <span class="sim-gain-badge" id="simGainBadge">
-                    <i class="fa-solid fa-arrow-trend-up"></i> +11.2 mo (+100%)
-                  </span>
-                </div>
-              </div>
-
-              <!-- Dual-Curve SVG Visualization -->
-              <svg id="simSurvivalSvg" viewBox="0 0 400 180" style="width: 100%; height: 180px; overflow: visible;">
-                <defs>
-                  <linearGradient id="gainGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stop-color="#16aba9" stop-opacity="0.32" />
-                    <stop offset="100%" stop-color="#16aba9" stop-opacity="0.04" />
-                  </linearGradient>
-                </defs>
-                <!-- Grid lines -->
-                <line x1="40" y1="20" x2="380" y2="20" stroke="#dbe7e7" />
-                <line x1="40" y1="65" x2="380" y2="65" stroke="#dbe7e7" />
-                <line x1="40" y1="110" x2="380" y2="110" stroke="#dbe7e7" />
-                <line x1="40" y1="155" x2="380" y2="155" stroke="#005453" stroke-width="1.5" />
-                <line x1="40" y1="20" x2="40" y2="155" stroke="#005453" stroke-width="1.5" />
-
-                <text x="35" y="24" fill="#728484" font-size="9" text-anchor="end">1.0</text>
-                <text x="35" y="69" fill="#728484" font-size="9" text-anchor="end">0.7</text>
-                <text x="35" y="114" fill="#728484" font-size="9" text-anchor="end">0.4</text>
-                <text x="35" y="159" fill="#728484" font-size="9" text-anchor="end">0.0</text>
-
-                <text x="40" y="172" fill="#728484" font-size="9">0m</text>
-                <text x="125" y="172" fill="#728484" font-size="9">12m</text>
-                <text x="210" y="172" fill="#728484" font-size="9">24m</text>
-                <text x="295" y="172" fill="#728484" font-size="9">36m</text>
-                <text x="380" y="172" fill="#728484" font-size="9">60m</text>
-
-                <!-- Area Between Curves (Shaded Life Gain) -->
-                <path id="simGainPolygon" d="" fill="url(#gainGradient)" />
-
-                <!-- Baseline Curve (Amber Dashed) -->
-                <path id="simBaseCurvePath" d="" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,4" />
-
-                <!-- Simulated Counterfactual Curve (Deep Green Solid) -->
-                <path id="simSurvivalPath" d="" fill="none" stroke="#005453" stroke-width="3" />
-              </svg>
-
-              <!-- Legend -->
-              <div class="sim-legend-row">
-                <div class="sim-legend-item">
-                  <span class="sim-legend-dot" style="background: #f59e0b;"></span>
-                  <span>Baseline (Biopsy / Subtotal)</span>
-                </div>
-                <div class="sim-legend-item">
-                  <span class="sim-legend-dot" style="background: #005453;"></span>
-                  <span>Counterfactual Resection Strategy</span>
-                </div>
-              </div>
-
-              <!-- Clinical Verdict Callout -->
-              <div class="sim-verdict-card" id="simVerdictText">
-                <strong>Surgical Oncological Evaluation:</strong> 98% GTR achieves the Lacroix & Sanai benchmark. Maximizing resection to this threshold yields significant progression-free and overall survival advantages over subtotal debulking.
-              </div>
-            </div>
+            <p style="margin: 0; font-size: 0.9rem; color: var(--pol-ink-body); line-height: 1.55;">
+              Launch the interactive <strong>RESECT-SIM™</strong> suite inside the clinical workstation to model patient-specific counterfactual resection curves, eloquent cortex deficit trade-offs, and SHAP radiomic attributions.
+            </p>
           </div>
+          <button class="btn btn-primary btn-lg" onclick="enterWorkstationImmediate('biopsy')">
+            <i class="fa-solid fa-dna"></i> Open Full RESECT-SIM™
+          </button>
         </div>
       </section>
 
