@@ -143,3 +143,17 @@ def test_onnx_benchmark_report_present():
     assert rpt["onnx_fp32"]["p50_ms"] > 0
     assert rpt["onnx_int8"]["size_reduction_pct"] > 50.0
     assert rpt["onnx_int8"]["top1_agreement"] is True
+
+
+def test_physics_augmentation_bounds():
+    """Verify MRI physics randomization preserves [0, 1] float32 bounds and shape."""
+    import numpy as np
+    from scripts.train_elite_pipeline import apply_mri_physics_augmentation
+
+    rng = np.random.default_rng(123)
+    img = np.random.rand(128, 128).astype(np.float32)
+    aug = apply_mri_physics_augmentation(img, rng)
+    assert aug.shape == (128, 128)
+    assert aug.dtype == np.float32
+    assert float(aug.min()) >= 0.0
+    assert float(aug.max()) <= 1.0
