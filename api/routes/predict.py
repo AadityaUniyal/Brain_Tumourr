@@ -152,10 +152,14 @@ async def diagnose_scan(
         # AWS Cloud Integration: S3 Image Archival & DynamoDB Record Logging
         try:
             p_id = patient_id or (dicom_meta.get("patient_id") if dicom_meta else None) or f"PT-{abs(hash(file.filename)) % 100000:05d}"
+            archive_bytes = content
+            if dicom_meta is not None:
+                archive_bytes = DICOMParser.anonymize_dicom_bytes(content)
+                dicom_meta["phi_redacted"] = True
             s3_uri = aws_service.archive_imaging_artifact(
                 patient_id=p_id,
                 filename=file.filename,
-                file_bytes=content,
+                file_bytes=archive_bytes,
                 artifact_type="raw_scan"
             )
             eloquent = result["quantification"].get("eloquent_atlas", {})

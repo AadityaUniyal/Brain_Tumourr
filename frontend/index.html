@@ -591,6 +591,12 @@
               <input type="range" id="wsOverlayAlpha" min="0" max="100" value="45" style="width: 55px; accent-color: #16aba9;" oninput="renderWorkstationCanvas()" />
             </div>
             <div class="pacs-tool-divider"></div>
+            <button class="three-ctrl-btn" id="btnWsRuler" onclick="toggleWsRuler()" title="Click & drag to measure mm">
+              <i class="fa-solid fa-ruler"></i> Caliper
+            </button>
+            <button class="three-ctrl-btn" id="btnWsClearRulers" onclick="clearWsRulers()" title="Clear manual calipers" style="display: none;">Clear</button>
+            <button class="three-ctrl-btn" id="btnWsWW" onclick="toggleWsWWMode()" title="Drag on scan (or right-drag) to adjust WW/WC">WW/WC</button>
+            <div class="pacs-tool-divider"></div>
             <button class="three-ctrl-btn" onclick="adjustWsZoom(-0.15)" title="Zoom Out">-</button>
             <span class="mono" id="wsZoomLabel" style="font-size: 0.72rem; color: #16aba9; min-width: 36px; text-align: center;">100%</span>
             <button class="three-ctrl-btn" onclick="adjustWsZoom(0.15)" title="Zoom In">+</button>
@@ -695,12 +701,20 @@
           <textarea id="wsCaseNotesInput" class="case-notes-input" placeholder="Record pre-op surgical impressions or margin notes..." oninput="saveActiveCaseNotes()"></textarea>
         </div>
 
-        <div style="margin-top: auto; display: flex; gap: 6px;">
-          <button class="btn btn-secondary" style="flex: 1; padding: 10px 10px; font-size: 0.78rem; justify-content: center;" onclick="previewTumorBoardDossier()">
+        <label style="display: flex; align-items: flex-start; gap: 6px; font-size: 0.7rem; color: var(--pol-ink-muted); cursor: pointer; margin-top: 2px;">
+          <input type="checkbox" id="wsAttendingSignoff" style="margin-top: 2px; accent-color: var(--pol-deep-green);" />
+          <span>Attending Sign-Off · AI decision support only; verify on PACS prior to resection.</span>
+        </label>
+
+        <div style="margin-top: auto; display: flex; gap: 5px;">
+          <button class="btn btn-secondary" style="flex: 0.9; padding: 9px 6px; font-size: 0.74rem; justify-content: center;" onclick="previewTumorBoardDossier()" title="Preview Tumor Board PDF">
             <i class="fa-solid fa-eye"></i> Preview
           </button>
-          <button class="btn btn-primary" style="flex: 1.5; padding: 10px 12px; font-size: 0.78rem; justify-content: center;" onclick="downloadTumorBoardDossier()">
-            <i class="fa-solid fa-file-pdf"></i> Export PDF
+          <button class="btn btn-secondary" style="flex: 0.85; padding: 9px 6px; font-size: 0.74rem; justify-content: center;" onclick="exportFhirReport()" title="Export HL7 FHIR DiagnosticReport JSON">
+            <i class="fa-solid fa-code"></i> FHIR
+          </button>
+          <button class="btn btn-primary" style="flex: 1.25; padding: 9px 8px; font-size: 0.74rem; justify-content: center;" onclick="downloadTumorBoardDossier()">
+            <i class="fa-solid fa-file-pdf"></i> PDF
           </button>
         </div>
       </aside>
@@ -896,6 +910,24 @@
           <button class="btn btn-primary" style="padding: 6px 14px; font-size: 0.8rem;" onclick="evaluateRanoSerial()">
             <i class="fa-solid fa-calculator"></i> Evaluate Serial Delta
           </button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 12px;">
+          <div>
+            <label style="font-size: 0.72rem; color: var(--pol-deep-green); font-weight: 700; display: block;">T₀ Baseline Scan (from Registry)</label>
+            <select id="ranoBaseCaseSelect" onchange="applyRanoCaseSelection('base')" style="width: 100%; padding: 6px 10px; border: 1px solid var(--pol-border-medium); border-radius: 6px; background: var(--pol-surface-card); color: var(--pol-ink-heading); font-size: 0.82rem;">
+              <option value="glioma">PT-8812 · Glioblastoma (38.5 × 26.2 mm)</option>
+              <option value="meningioma">PT-4109 · Meningioma (28.4 × 24.1 mm)</option>
+              <option value="pituitary">PT-2291 · Pituitary (16.2 × 13.8 mm)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 0.72rem; color: var(--pol-coral); font-weight: 700; display: block;">T₁ Follow-Up Scan (from Registry)</label>
+            <select id="ranoFollowCaseSelect" onchange="applyRanoCaseSelection('follow')" style="width: 100%; padding: 6px 10px; border: 1px solid var(--pol-border-medium); border-radius: 6px; background: var(--pol-surface-card); color: var(--pol-ink-heading); font-size: 0.82rem;">
+              <option value="glioma">PT-8812 · Glioblastoma (38.5 × 26.2 mm)</option>
+              <option value="meningioma">PT-4109 · Meningioma (28.4 × 24.1 mm)</option>
+              <option value="pituitary">PT-2291 · Pituitary (16.2 × 13.8 mm)</option>
+            </select>
+          </div>
         </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px;">
           <div>

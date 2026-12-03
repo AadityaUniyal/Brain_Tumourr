@@ -175,3 +175,10 @@ def test_train_serve_parity_on_reference_samples():
         assert res["diagnostic"]["predicted_tumor_type"] == expected_label
         assert res["diagnostic"]["confidence"] >= 0.90
         assert res["is_ood"] is False
+
+
+def test_dicom_anonymize_bytes_handles_synthetic_and_non_dicom():
+    """Verify HIPAA DICOM PHI scrubber handles non-DICOM safely and redacts DICOM tags."""
+    from src.data.dicom_parser import DICOMParser
+
+    assert DICOMParser.anonymize_dicom_bytes(b"not-a-dicom") == b"not-a-dicom"

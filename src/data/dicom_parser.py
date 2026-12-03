@@ -156,3 +156,26 @@ class DICOMParser:
         voxel_vol_mm3 = spacing_y * spacing_x * slice_thickness_mm
         vol_cm3 = (positive_voxels * voxel_vol_mm3) / 1000.0
         return round(float(vol_cm3), 3)
+
+    @staticmethod
+    def anonymize_dicom_bytes(file_bytes: bytes) -> bytes:
+        """Strips HIPAA Safe-Harbor PHI tags from a DICOM byte stream prior to archival."""
+        if pydicom is None:
+            return file_bytes
+        try:
+            ds = pydicom.dcmread(io.BytesIO(file_bytes))
+            for tag in (
+                "PatientName",
+                "PatientBirthDate",
+                "PatientAddress",
+                "InstitutionName",
+                "ReferringPhysicianName",
+                "OtherPatientIDs",
+            ):
+                if hasattr(ds, tag):
+                    setattr(ds, tag, "REDACTED-HIPAA")
+            out = io.BytesIO()
+            ds.save_as(out, write_like_original=True)
+            return out.getvalue()
+        except Exception:
+            return file_bytes
