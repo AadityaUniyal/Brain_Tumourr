@@ -279,5 +279,8 @@ class AWSService:
             return 0
 
 
-# Module singleton instance
-aws_service = AWSService()
+# Module singleton instance (routes to Azure Blob + Table Storage when configured)
+if os.environ.get("AZURE_STORAGE_CONNECTION_STRING") or os.environ.get("CLOUD_PROVIDER", "").lower() == "azure":
+    from src.services.azure_service import azure_service as aws_service
+else:
+    aws_service = AWSService()

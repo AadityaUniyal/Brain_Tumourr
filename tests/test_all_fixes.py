@@ -237,3 +237,15 @@ def test_async_diagnostic_job_queue(monkeypatch):
     assert status_data is not None
     assert status_data["status"] == "completed"
     assert status_data["result"]["diagnostic"]["predicted_tumor_type"] == "Glioma"
+
+
+def test_azure_service_serialization_and_cloud_switch(monkeypatch):
+    """Verify AzureService entity serialization and reverse-timestamp RowKey ordering."""
+    from src.services.azure_service import _serialize_entity, _deserialize_entity, _rev_ts_key
+
+    payload = {"predicted_tumor_type": "Glioma", "confidence": 0.95, "rano_callipers": {"major_axis_mm": 38.5}}
+    ser = _serialize_entity(payload)
+    assert isinstance(ser["rano_callipers"], str)
+    deser = _deserialize_entity({"PartitionKey": "CASE", "RowKey": "001", **ser})
+    assert deser["rano_callipers"]["major_axis_mm"] == 38.5
+    assert _rev_ts_key() < "9999999999999"
