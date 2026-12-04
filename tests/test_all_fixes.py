@@ -48,7 +48,8 @@ def test_auth_session_endpoint():
     assert res.status_code == 200
     data = res.json()
     assert data["status"] == "authenticated"
-    assert data["session_token"].startswith("slc_")
+    assert data["session_token"].startswith("slc|")
+    assert data["role"] == "attending"
 
 
 def test_patient_notes_validation_and_save():
@@ -182,3 +183,57 @@ def test_dicom_anonymize_bytes_handles_synthetic_and_non_dicom():
     from src.data.dicom_parser import DICOMParser
 
     assert DICOMParser.anonymize_dicom_bytes(b"not-a-dicom") == b"not-a-dicom"
+
+
+def test_rbac_viewer_blocked_from_delete_and_notes():
+    """Verify Guest Viewer HMAC token receives 403 on protected write/delete routes."""
+    from fastapi.testclient import TestClient
+    from api.app import app
+
+    client = TestClient(app)
+    sess = client.post("/api/v1/auth/session", json={"name": "Guest", "npi": "GUEST", "is_guest": True})
+    assert sess.status_code == 200
+    tok = sess.json()["session_token"]
+    assert sess.json()["role"] == "viewer"
+
+    del_res = client.delete("/api/v1/registry/PT-TEST", headers={"Authorization": f"Bearer {tok}"})
+    assert del_res.status_code == 403
+
+    note_res = client.post(
+        "/api/v1/patient-notes",
+        json={"patient_id": "PT-TEST", "note": "test"},
+        headers={"Authorization": f"Bearer {tok}"},
+    )
+    assert note_res.status_code == 403
+
+
+def test_async_diagnostic_job_queue(monkeypatch):
+    """Verify POST /api/v1/jobs/diagnose enqueues and completes via GET /api/v1/jobs/{job_id}."""
+    import time
+    from pathlib import Path
+    from fastapi.testclient import TestClient
+    from api.app import app
+    from src.services.aws_service import aws_service
+
+    monkeypatch.setattr(aws_service, "enabled", False)
+    client = TestClient(app)
+    raw = Path("frontend/samples/glioma_sample.png").read_bytes()
+    enq = client.post(
+        "/api/v1/jobs/diagnose",
+        files={"file": ("glioma_sample.png", raw, "image/png")},
+    )
+    assert enq.status_code == 202
+    job_id = enq.json()["job_id"]
+
+    status_data = None
+    for _ in range(80):
+        poll = client.get(f"/api/v1/jobs/{job_id}")
+        assert poll.status_code == 200
+        status_data = poll.json()
+        if status_data["status"] == "completed":
+            break
+        time.sleep(0.25)
+
+    assert status_data is not None
+    assert status_data["status"] == "completed"
+    assert status_data["result"]["diagnostic"]["predicted_tumor_type"] == "Glioma"

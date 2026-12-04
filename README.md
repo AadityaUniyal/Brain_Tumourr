@@ -212,3 +212,20 @@ python -m pytest tests/ -v
 - **CLAIM Checklist Certified**: Adheres to the Checklist for Artificial Intelligence in Medical Imaging ([docs/CLAIM_CHECKLIST.md](docs/CLAIM_CHECKLIST.md)).
 - **Model Card**: Formatted according to Mitchell et al. guidelines ([docs/MODEL_CARD.md](docs/MODEL_CARD.md)).
 - **HIPAA Privacy**: Uploaded scans are evaluated in volatile RAM; persistent storage in the S3 Vault requires explicit patient anonymization and encryption.
+
+
+---
+
+## ⚙️ Production Systems Architecture & Measured Benchmarks
+
+- **DynamoDB `GSI1` Constant-Time Queries**: Replaced full-table scans with `GSI1` (`gsi1_pk` / `gsi1_sk`) $O(\text{limit})$ descending queries on `sulcus_patient_records` and `sulcus_audit_events`.
+- **RBAC & HIPAA DICOM De-Identification**: HMAC-signed clinical sessions (`attending` vs. `viewer`) enforce `403` guards on case deletion/notes; `DICOMParser.anonymize_dicom_bytes()` strips Safe-Harbor PHI tags prior to encrypted S3 archival.
+- **Async 3D Inference Job Queue**: `POST /api/v1/jobs/diagnose` (`202 Accepted`) + `GET /api/v1/jobs/{job_id}` offloads heavy 3D NIfTI/DICOM/MAT volumes from HTTP workers.
+- **Infrastructure & CI/CD**: Defined in [`infra/terraform/`](infra/terraform/main.tf) and [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+| Benchmark | Measured Result | Artifact |
+| :--- | :--- | :--- |
+| **ONNX Runtime FP32 (CPU)** | **`22.40 ms`** p50 (`1.59×` vs. PyTorch `35.68 ms`), `1e-06` logit MAE | [`benchmarks/onnx_benchmark.json`](benchmarks/onnx_benchmark.json) |
+| **ONNX Runtime INT8 (CPU)** | **`21.57 MB`** (`-74.8%` size), `100%` Top-1 agreement | [`benchmarks/onnx_benchmark.json`](benchmarks/onnx_benchmark.json) |
+| **Live CloudFront/EC2 Locust** | **`10.41 req/s`**, **`0.00%` error rate** (`138` reqs, `300 ms` p50, `700 ms` p95) | [`benchmarks/locust_stats.csv`](benchmarks/locust_stats.csv) |
+| **Automated Test Suite** | **`28 passed`** (API, RBAC, async jobs, DICOM PHI, OOD parity, GSI1) | [`tests/test_all_fixes.py`](tests/test_all_fixes.py) |

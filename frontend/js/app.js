@@ -687,6 +687,12 @@ function enterWorkstation(isGuest = false) {
   }).then(r => r.ok ? r.json() : null).then(d => {
     if (d && d.session_token) {
       sessionStorage.setItem('sulcus_session_token', d.session_token);
+      sessionStorage.setItem('sulcus_role', d.role || 'viewer');
+      const signoff = document.getElementById('wsAttendingSignoff');
+      if (signoff) {
+        signoff.disabled = (d.role === 'viewer');
+        if (d.role === 'viewer') signoff.checked = false;
+      }
     }
   }).catch(() => {});
 
@@ -959,6 +965,24 @@ function loadWorkstationScan(key) {
 
   renderEloquentUI(activeEloquentAtlas);
   updateWorkstationSimulator();
+
+  const maskImg = new Image();
+  maskImg.onload = () => {
+    if (workstationCohort === key && !activeCustomFile) {
+      customMaskImg = maskImg;
+      if (currentViewportMode === '2d') renderWorkstationCanvas();
+    }
+  };
+  maskImg.src = `samples/${key}_mask.png`;
+
+  const camImg = new Image();
+  camImg.onload = () => {
+    if (workstationCohort === key && !activeCustomFile) {
+      customCamImg = camImg;
+      if (currentViewportMode === '2d') renderWorkstationCanvas();
+    }
+  };
+  camImg.src = `samples/${key}_cam.png`;
 
   const img = new Image();
   img.src = c.imgSrc;
@@ -1792,14 +1816,45 @@ async function processUploadedScanFile(file) {
   if (ptIdInput) diagQuery.set('patient_id', ptIdInput);
 
   try {
-    // 1. Trigger Full Clinical Deep Diagnostic Pipeline
-    const diagRes = await fetch(`/api/v1/diagnose?${diagQuery.toString()}`, {
-      method: 'POST',
-      body: diagForm
-    });
+    // 1. Trigger Diagnostic Pipeline (async job queue for heavy 3D/DICOM/MAT volumes)
+    const isHeavyVolume = file.size > 512 * 1024 || /\.(nii|gz|dcm|mat)$/i.test(file.name);
+    let diagRes;
+    let diagData = null;
 
-    if (diagRes.ok) {
-      const diagData = await diagRes.json();
+    if (isHeavyVolume) {
+      const jobRes = await fetch(`/api/v1/jobs/diagnose?${diagQuery.toString()}`, {
+        method: 'POST',
+        body: diagForm
+      });
+      if (jobRes.ok) {
+        const jobInfo = await jobRes.json();
+        const jobId = jobInfo.job_id;
+        for (let attempt = 0; attempt < 90; attempt++) {
+          await new Promise(r => setTimeout(r, 350));
+          const poll = await fetch(`/api/v1/jobs/${encodeURIComponent(jobId)}`);
+          if (!poll.ok) break;
+          const st = await poll.json();
+          if (progBar && st.progress) progBar.style.width = `${st.progress}%`;
+          if (ticker && st.status === 'processing') ticker.textContent = `Worker executing 3D inference (${st.progress}%)...`;
+          if (st.status === 'completed' && st.result) {
+            diagRes = { ok: true };
+            diagData = st.result;
+            break;
+          }
+          if (st.status === 'failed') {
+            throw new Error(st.error || 'Background inference failed');
+          }
+        }
+      }
+    } else {
+      diagRes = await fetch(`/api/v1/diagnose?${diagQuery.toString()}`, {
+        method: 'POST',
+        body: diagForm
+      });
+      if (diagRes.ok) diagData = await diagRes.json();
+    }
+
+    if (diagRes && diagRes.ok && diagData) {
       const sub = diagData.diagnostic?.predicted_tumor_type || 'Inferred Subtype';
       const conf = (diagData.diagnostic?.confidence || 0.95) * 100;
 
@@ -2051,6 +2106,11 @@ function getActiveCaseId() {
   return COHORTS[workstationCohort]?.caseId?.split(' ')[0] || 'PT-8812';
 }
 
+function getAuthHeaders() {
+  const tok = sessionStorage.getItem('sulcus_session_token');
+  return tok ? { Authorization: `Bearer ${tok}` } : {};
+}
+
 let _notesSaveTimer = null;
 
 function saveActiveCaseNotes() {
@@ -2070,14 +2130,18 @@ function saveActiveCaseNotes() {
     try {
       const res = await fetch('/api/v1/patient-notes', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({
           patient_id: caseId,
           note: inp.value,
           actor_id: currentClinicianProfile?.shortName || 'attending_physician'
         })
       });
-      if (status) status.textContent = res.ok ? 'Synced' : 'Saved locally';
+      if (res.status === 403) {
+        if (status) status.textContent = 'Local only (Viewer)';
+      } else {
+        if (status) status.textContent = res.ok ? 'Synced' : 'Saved locally';
+      }
     } catch (_) {
       if (status) status.textContent = 'Saved locally';
     }
@@ -2251,8 +2315,13 @@ async function deleteRegistryCase(patientId) {
   try {
     const actor = encodeURIComponent(currentClinicianProfile?.shortName || 'attending_physician');
     const res = await fetch(`/api/v1/registry/${encodeURIComponent(patientId)}?actor_id=${actor}`, {
-      method: 'DELETE'
+      method: 'DELETE',
+      headers: { ...getAuthHeaders() }
     });
+    if (res.status === 403) {
+      showToast('Attending NPI Required', 'Sign in with an Attending NPI (not Guest Viewer) to delete records.', 'error');
+      return;
+    }
     if (res.ok) {
       delete registryRecordsMap[patientId];
       showToast('Case Removed', `${patientId} removed from active registry.`, 'success');

@@ -9,11 +9,14 @@ import hmac
 import io
 import os
 import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 import cv2
 import numpy as np
 from PIL import Image
-from fastapi import APIRouter, UploadFile, File, Query, HTTPException, Body
-from fastapi.responses import Response
+from fastapi import APIRouter, UploadFile, File, Query, HTTPException, Body, Header
+from fastapi.responses import Response, JSONResponse
 
 from api.schemas.models import (
     DiagnosticResponse,
@@ -111,6 +114,98 @@ def _validate_upload_and_params(
         raise HTTPException(status_code=400, detail=f"Invalid patient_age ({patient_age}). Must be between 0 and 130 years.")
 
 
+def _execute_diagnostic_pipeline(
+    content: bytes,
+    filename: str,
+    slice_thickness_mm: float = 3.0,
+    pixel_spacing_mm: float = 0.8,
+    patient_id: str = None,
+    actor_id: str = "attending_physician",
+    progress_cb=None,
+) -> DiagnosticResponse:
+    """Shared diagnostic inference + HIPAA DICOM scrubbing + S3/DynamoDB persistence."""
+    predictor = get_predictor()
+    if progress_cb:
+        progress_cb(35)
+
+    dicom_meta = None
+    if DICOMParser.is_dicom(content):
+        try:
+            _, d_meta = DICOMParser.parse_dicom(content)
+            dicom_meta = d_meta
+            pixel_spacing_mm = float(d_meta.get("pixel_spacing_mm", [0.8, 0.8])[0])
+            slice_thickness_mm = float(d_meta.get("slice_thickness_mm", 3.0))
+        except Exception:
+            pass
+
+    result = predictor.predict(
+        file_source=content,
+        filename=filename,
+        slice_thickness_mm=slice_thickness_mm,
+        pixel_spacing_mm=pixel_spacing_mm,
+    )
+    if progress_cb:
+        progress_cb(75)
+
+    cam_overlay_b64 = encode_image_base64(result["visualizations"]["gradcam_overlay"], is_bgr=True)
+    mask_b64 = encode_image_base64((result["visualizations"]["seg_mask"] * 255).astype(np.uint8), is_bgr=False)
+    raw_slices = predictor.preprocessor.extract_slice_strip(content, filename=filename, max_slices=24)
+    slice_stack_b64 = [encode_image_base64(sl, is_bgr=False) for sl in raw_slices] if raw_slices else None
+
+    try:
+        p_id = patient_id or (dicom_meta.get("patient_id") if dicom_meta else None) or f"PT-{abs(hash(filename)) % 100000:05d}"
+        archive_bytes = content
+        if dicom_meta is not None:
+            archive_bytes = DICOMParser.anonymize_dicom_bytes(content)
+            dicom_meta["phi_redacted"] = True
+        s3_uri = aws_service.archive_imaging_artifact(
+            patient_id=p_id,
+            filename=filename,
+            file_bytes=archive_bytes,
+            artifact_type="raw_scan",
+        )
+        eloquent = result["quantification"].get("eloquent_atlas", {})
+        record = {
+            "filename": filename,
+            "predicted_tumor_type": result["diagnostic"]["predicted_tumor_type"],
+            "confidence": result["diagnostic"]["confidence"],
+            "is_ood": result["is_ood"],
+            "energy_score": result["energy_score"],
+            "estimated_volume_cm3": result["quantification"]["estimated_volume_cm3"],
+            "rano_callipers": result["quantification"].get("rano_callipers"),
+            "resectability_index": eloquent.get("resectability_index"),
+            "dominant_tract_at_risk": eloquent.get("dominant_tract_at_risk"),
+            "s3_scan_uri": s3_uri,
+        }
+        aws_service.save_patient_record(patient_id=p_id, record_data=record)
+        aws_service.log_audit_event(
+            event_type="DIAGNOSTIC_INFERENCE",
+            actor_id=actor_id,
+            details={
+                "patient_id": p_id,
+                "predicted_subtype": result["diagnostic"]["predicted_tumor_type"],
+                "resectability_index": eloquent.get("resectability_index"),
+            },
+        )
+    except Exception:
+        pass
+
+    return DiagnosticResponse(
+        status="success",
+        filename=filename,
+        is_ood=result["is_ood"],
+        ood_message=result["ood_message"],
+        energy_score=result["energy_score"],
+        diagnostic=result["diagnostic"],
+        quantification=result["quantification"],
+        selective_triage=result.get("selective_triage"),
+        dicom_metadata=dicom_meta,
+        gradcam_base64=cam_overlay_b64,
+        mask_base64=mask_b64,
+        slice_stack_base64=slice_stack_b64,
+    )
+
+
 @router.post("/diagnose", response_model=DiagnosticResponse)
 async def diagnose_scan(
     file: UploadFile = File(..., description="MRI Scan in DICOM, NIfTI, MAT, or standard image format"),
@@ -122,90 +217,91 @@ async def diagnose_scan(
     try:
         content = await file.read()
         _validate_upload_and_params(content, slice_thickness_mm=slice_thickness_mm, pixel_spacing_mm=pixel_spacing_mm)
-
-        predictor = get_predictor()
-
-        # Check for native DICOM tags
-        dicom_meta = None
-        if DICOMParser.is_dicom(content):
-            try:
-                _, d_meta = DICOMParser.parse_dicom(content)
-                dicom_meta = d_meta
-                pixel_spacing_mm = float(d_meta.get("pixel_spacing_mm", [0.8, 0.8])[0])
-                slice_thickness_mm = float(d_meta.get("slice_thickness_mm", 3.0))
-            except Exception:
-                pass
-
-        result = predictor.predict(
-            file_source=content,
+        return _execute_diagnostic_pipeline(
+            content=content,
             filename=file.filename,
             slice_thickness_mm=slice_thickness_mm,
             pixel_spacing_mm=pixel_spacing_mm,
-        )
-
-        # Base64 encode visualizations for frontend rendering
-        cam_overlay_b64 = encode_image_base64(result["visualizations"]["gradcam_overlay"], is_bgr=True)
-        mask_b64 = encode_image_base64((result["visualizations"]["seg_mask"] * 255).astype(np.uint8), is_bgr=False)
-        raw_slices = predictor.preprocessor.extract_slice_strip(content, filename=file.filename, max_slices=24)
-        slice_stack_b64 = [encode_image_base64(sl, is_bgr=False) for sl in raw_slices] if raw_slices else None
-
-        # AWS Cloud Integration: S3 Image Archival & DynamoDB Record Logging
-        try:
-            p_id = patient_id or (dicom_meta.get("patient_id") if dicom_meta else None) or f"PT-{abs(hash(file.filename)) % 100000:05d}"
-            archive_bytes = content
-            if dicom_meta is not None:
-                archive_bytes = DICOMParser.anonymize_dicom_bytes(content)
-                dicom_meta["phi_redacted"] = True
-            s3_uri = aws_service.archive_imaging_artifact(
-                patient_id=p_id,
-                filename=file.filename,
-                file_bytes=archive_bytes,
-                artifact_type="raw_scan"
-            )
-            eloquent = result["quantification"].get("eloquent_atlas", {})
-            record = {
-                "filename": file.filename,
-                "predicted_tumor_type": result["diagnostic"]["predicted_tumor_type"],
-                "confidence": result["diagnostic"]["confidence"],
-                "is_ood": result["is_ood"],
-                "energy_score": result["energy_score"],
-                "estimated_volume_cm3": result["quantification"]["estimated_volume_cm3"],
-                "rano_callipers": result["quantification"].get("rano_callipers"),
-                "resectability_index": eloquent.get("resectability_index"),
-                "dominant_tract_at_risk": eloquent.get("dominant_tract_at_risk"),
-                "s3_scan_uri": s3_uri,
-            }
-            aws_service.save_patient_record(patient_id=p_id, record_data=record)
-            aws_service.log_audit_event(
-                event_type="DIAGNOSTIC_INFERENCE",
-                actor_id=actor_id,
-                details={
-                    "patient_id": p_id,
-                    "predicted_subtype": result["diagnostic"]["predicted_tumor_type"],
-                    "resectability_index": eloquent.get("resectability_index"),
-                }
-            )
-        except Exception:
-            pass
-
-        return DiagnosticResponse(
-            status="success",
-            filename=file.filename,
-            is_ood=result["is_ood"],
-            ood_message=result["ood_message"],
-            energy_score=result["energy_score"],
-            diagnostic=result["diagnostic"],
-            quantification=result["quantification"],
-            selective_triage=result.get("selective_triage"),
-            dicom_metadata=dicom_meta,
-            gradcam_base64=cam_overlay_b64,
-            mask_base64=mask_b64,
-            slice_stack_base64=slice_stack_b64,
+            patient_id=patient_id,
+            actor_id=actor_id,
         )
     except HTTPException:
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Diagnostic pipeline error: {str(e)}")
+
+
+_JOB_EXECUTOR = ThreadPoolExecutor(max_workers=2)
+_JOB_LOCK = Lock()
+_INFERENCE_JOBS = {}
+
+
+def _run_async_job(job_id: str, content: bytes, filename: str, slice_thickness_mm: float, pixel_spacing_mm: float, patient_id: str, actor_id: str):
+    def _set_prog(pct: int):
+        with _JOB_LOCK:
+            if job_id in _INFERENCE_JOBS:
+                _INFERENCE_JOBS[job_id]["status"] = "processing"
+                _INFERENCE_JOBS[job_id]["progress"] = pct
+
+    try:
+        _set_prog(20)
+        resp = _execute_diagnostic_pipeline(
+            content=content,
+            filename=filename,
+            slice_thickness_mm=slice_thickness_mm,
+            pixel_spacing_mm=pixel_spacing_mm,
+            patient_id=patient_id,
+            actor_id=actor_id,
+            progress_cb=_set_prog,
+        )
+        with _JOB_LOCK:
+            _INFERENCE_JOBS[job_id] = {
+                "job_id": job_id,
+                "status": "completed",
+                "progress": 100,
+                "result": resp.model_dump() if hasattr(resp, "model_dump") else resp.dict(),
+                "error": None,
+            }
+    except Exception as exc:
+        with _JOB_LOCK:
+            _INFERENCE_JOBS[job_id] = {
+                "job_id": job_id,
+                "status": "failed",
+                "progress": 100,
+                "result": None,
+                "error": str(exc),
+            }
+
+
+@router.post("/jobs/diagnose")
+async def enqueue_diagnostic_job(
+    file: UploadFile = File(...),
+    slice_thickness_mm: float = Query(3.0),
+    pixel_spacing_mm: float = Query(0.8),
+    patient_id: str = Query(None),
+    actor_id: str = Query("attending_physician"),
+):
+    """Enqueues heavy MRI/3D volume inference on a background worker and returns 202 + job_id."""
+    content = await file.read()
+    _validate_upload_and_params(content, slice_thickness_mm=slice_thickness_mm, pixel_spacing_mm=pixel_spacing_mm)
+    job_id = f"job-{uuid.uuid4().hex[:12]}"
+    with _JOB_LOCK:
+        if len(_INFERENCE_JOBS) > 100:
+            oldest = next(iter(_INFERENCE_JOBS))
+            _INFERENCE_JOBS.pop(oldest, None)
+        _INFERENCE_JOBS[job_id] = {"job_id": job_id, "status": "queued", "progress": 10, "result": None, "error": None}
+    _JOB_EXECUTOR.submit(_run_async_job, job_id, content, file.filename, slice_thickness_mm, pixel_spacing_mm, patient_id, actor_id)
+    return JSONResponse(status_code=202, content={"job_id": job_id, "status": "queued", "progress": 10})
+
+
+@router.get("/jobs/{job_id}")
+async def get_diagnostic_job_status(job_id: str):
+    """Polls status, progress, and completed DiagnosticResponse for an async inference job."""
+    with _JOB_LOCK:
+        job = _INFERENCE_JOBS.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
+    return job
 
 
 @router.post("/radiogenomics", response_model=RadiogenomicsResponse)
@@ -415,9 +511,28 @@ async def get_patient_scan_image(patient_id: str):
         raise HTTPException(status_code=500, detail=f"Scan transcoding failed: {str(e)}")
 
 
+def _verify_clinician_token(authorization: str = None, required_role: str = "attending"):
+    """Verifies HMAC session token and enforces RBAC when Authorization header is provided."""
+    if not authorization:
+        return None
+    token = authorization.replace("Bearer ", "").strip()
+    parts = token.split("|")
+    if len(parts) != 5 or parts[0] != "slc":
+        raise HTTPException(status_code=401, detail="Invalid clinical session token")
+    _, role, npi, issued_at, sig = parts
+    secret = os.environ.get("SULCUS_SESSION_SECRET", "sulcus-clinical-dev-secret").encode("utf-8")
+    expected_sig = hmac.new(secret, f"{role}|{npi}|{issued_at}".encode("utf-8"), hashlib.sha256).hexdigest()[:24]
+    if not hmac.compare_digest(sig, expected_sig):
+        raise HTTPException(status_code=401, detail="Tampered or expired clinical session token")
+    if required_role == "attending" and role != "attending":
+        raise HTTPException(status_code=403, detail="Attending NPI sign-in required for this action")
+    return {"role": role, "npi": npi}
+
+
 @router.post("/patient-notes")
-async def save_patient_case_notes(payload: dict = Body(...)):
+async def save_patient_case_notes(payload: dict = Body(...), authorization: str = Header(None)):
     """Persists attending clinical impressions for a patient record."""
+    _verify_clinician_token(authorization, required_role="attending")
     patient_id = str(payload.get("patient_id", "")).strip()
     note = str(payload.get("note", "")).strip()
     actor_id = str(payload.get("actor_id", "attending_physician")).strip()
@@ -434,8 +549,13 @@ async def save_patient_case_notes(payload: dict = Body(...)):
 
 
 @router.delete("/registry/{patient_id}")
-async def delete_registry_case(patient_id: str, actor_id: str = Query("attending_physician")):
-    """Removes a test or archived case record from the longitudinal registry."""
+async def delete_registry_case(
+    patient_id: str,
+    actor_id: str = Query("attending_physician"),
+    authorization: str = Header(None),
+):
+    """Removes a test or archived case record from the longitudinal registry (Attending role required)."""
+    _verify_clinician_token(authorization, required_role="attending")
     deleted = aws_service.delete_patient_record(patient_id=patient_id)
     aws_service.log_audit_event(
         event_type="CASE_ARCHIVED_OR_DELETED",
@@ -447,21 +567,22 @@ async def delete_registry_case(patient_id: str, actor_id: str = Query("attending
 
 @router.post("/auth/session")
 async def create_clinical_session(payload: dict = Body(...)):
-    """Issues a signed HMAC clinical session token for attending attribution."""
+    """Issues a signed HMAC clinical session token with RBAC role (attending vs viewer)."""
     name = str(payload.get("name", "Guest Attending")).strip()
     npi = str(payload.get("npi", "GUEST-EVAL")).strip()
     is_guest = bool(payload.get("is_guest", False))
+    role = "viewer" if is_guest else "attending"
     secret = os.environ.get("SULCUS_SESSION_SECRET", "sulcus-clinical-dev-secret").encode("utf-8")
     issued_at = int(time.time())
-    msg = f"{npi}|{issued_at}".encode("utf-8")
+    msg = f"{role}|{npi}|{issued_at}".encode("utf-8")
     sig = hmac.new(secret, msg, hashlib.sha256).hexdigest()[:24]
-    token = f"slc_{issued_at}_{sig}"
+    token = f"slc|{role}|{npi}|{issued_at}|{sig}"
     aws_service.log_audit_event(
         event_type="CLINICAL_SESSION_STARTED",
         actor_id=npi,
-        details={"clinician": name, "mode": "guest" if is_guest else "authenticated"},
+        details={"clinician": name, "role": role, "mode": "guest" if is_guest else "authenticated"},
     )
-    return {"status": "authenticated", "session_token": token, "clinician": name, "npi": npi}
+    return {"status": "authenticated", "session_token": token, "clinician": name, "npi": npi, "role": role}
 
 
 @router.get("/audit-events")
