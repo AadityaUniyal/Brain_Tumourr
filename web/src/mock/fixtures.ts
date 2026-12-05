@@ -133,17 +133,80 @@ export const evidenceFixture: Evidence = {
       },
       "selective_target_accuracy": 0.95,
       "selective_coverage": {
-        "value": 0.8903,
-        "ci_low": 0.8353,
-        "ci_high": 0.9346
+        "value": 0.9008,
+        "ci_low": 0.8565,
+        "ci_high": 0.9392
       },
       "selective_accuracy": {
-        "value": 0.9242,
-        "ci_low": 0.8618,
-        "ci_high": 0.9671
+        "value": 0.918,
+        "ci_low": 0.8475,
+        "ci_high": 0.9696
       },
       "fitted_on": "validation fold 0 (488 slices, 40 patients)",
       "note": "Thresholds fitted on validation only; test numbers are what they are, targets not met."
+    },
+    "ood": {
+      "method": "Mahalanobis distance of the image embedding (training-fold statistics, validation threshold)",
+      "test_false_rejection": {
+        "value": 0.038,
+        "ci_low": 0.0134,
+        "ci_high": 0.0709
+      },
+      "proxy_sets": [
+        {
+          "name": "natural_photos",
+          "n": 140,
+          "detection_rate": 0.6786,
+          "previous_energy_detection_rate": 0.4357,
+          "auroc": 0.9621
+        },
+        {
+          "name": "documents_and_digits",
+          "n": 120,
+          "detection_rate": 0.9917,
+          "previous_energy_detection_rate": 0.075,
+          "auroc": 0.9971
+        },
+        {
+          "name": "textures",
+          "n": 112,
+          "detection_rate": 1.0,
+          "previous_energy_detection_rate": 0.3036,
+          "auroc": 0.9994
+        },
+        {
+          "name": "other_medical_images",
+          "n": 100,
+          "detection_rate": 1.0,
+          "previous_energy_detection_rate": 0.3,
+          "auroc": 0.9946
+        },
+        {
+          "name": "synthetic_shapes",
+          "n": 150,
+          "detection_rate": 0.8533,
+          "previous_energy_detection_rate": 0.3733,
+          "auroc": 0.9788
+        },
+        {
+          "name": "noise_and_gradients",
+          "n": 100,
+          "detection_rate": 0.98,
+          "previous_energy_detection_rate": 0.06,
+          "auroc": 0.992
+        },
+        {
+          "name": "corrupted_mri_near_ood",
+          "n": 200,
+          "detection_rate": 0.6,
+          "previous_energy_detection_rate": 0.23,
+          "auroc": 0.9461
+        }
+      ],
+      "caveats": [
+        "OOD sets are proxies generated offline; no other MRI sequence, organ or scanner is included.",
+        "Detection rates on real-world inputs (e.g. T2/FLAIR slices, CT, non-brain MRI) are unknown."
+      ]
     },
     "bootstrap": {
       "unit": "patient",
@@ -163,7 +226,7 @@ export const evidenceFixture: Evidence = {
     "Segmentation Dice is 0.53 on test: masks and RANO measurements are rough estimates.",
     "Measurements need correct pixel spacing. Spacing is read from DICOM tags; for other formats the value you enter is assumed to apply to the uploaded image.",
     "The model sees one slice, not a volume, and only three tumour classes; any other finding (including a normal scan) is forced into one of the three classes unless flagged as out of distribution.",
-    "The out-of-distribution check (energy score) is weak: in our own testing a synthetic drawing of two circles was accepted as Meningioma with 94% confidence. Do not rely on it to reject non-MRI or non-T1-CE images."
+    "The out-of-distribution check (Mahalanobis distance on the model's image features) was tested only on proxy images (photos, text, textures, other medical images, shapes, noise, corrupted slices). It misses about a third of natural photos and 40% of heavily corrupted MRI slices, and it was never tested on other MRI sequences (T2, FLAIR), CT or other organs. Do not rely on it to reject the wrong kind of scan."
   ],
   withdrawn: [
     {

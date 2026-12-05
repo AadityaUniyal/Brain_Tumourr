@@ -19,6 +19,7 @@ import numpy as np
 from src.data.preprocessor import MedicalImagePreprocessor
 from src.inference.tumor_quantification import compute_rano_callipers
 from src.serving.gradcam import grad_cam_from_activations
+from src.serving.ood import mahalanobis_score
 
 ROOT = Path(__file__).resolve().parents[2]
 BUNDLE_DIR = Path(os.getenv("SULCUS_SERVING_DIR", str(ROOT / "models" / "serving")))
@@ -89,13 +90,14 @@ class SliceService:
         self.temperature = float(cal["temperature"])
         self.q_hat = float(cal["conformal"]["q_hat"])
         self.coverage_target = 1.0 - float(cal["conformal"]["alpha"])
-        self.energy_threshold = float(cal["ood"]["threshold"])
+        self.ood_threshold = float(cal["ood"]["mahalanobis_threshold"])
         self.confidence_threshold = float(cal["selective"]["confidence_threshold"])
 
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = int(os.getenv("ORT_NUM_THREADS", "2"))
         self.session = ort.InferenceSession(str(onnx_path), opts, providers=["CPUExecutionProvider"])
         self.head = dict(np.load(bundle_dir / "slice_head.npz"))
+        self.ood_stats = dict(np.load(bundle_dir / "slice_ood.npz"))
         self.preprocessor = MedicalImagePreprocessor(target_size=self.size)
 
     # ------------------------------------------------------------------ io
@@ -149,8 +151,9 @@ class SliceService:
         if not in_set.any():
             in_set[top] = True
         conformal_set = [self.class_names[i] for i in np.flatnonzero(in_set)]
-        energy = -self.temperature * _logsumexp(z / self.temperature)
-        is_ood = energy > self.energy_threshold
+        energy = -self.temperature * _logsumexp(z / self.temperature)  # reported only; does not gate
+        ood_score = float(mahalanobis_score(emb[0], self.ood_stats)[0])
+        is_ood = ood_score > self.ood_threshold
 
         reasons = []
         if len(conformal_set) > 1:
@@ -187,7 +190,13 @@ class SliceService:
             "decision": {
                 "accepted": not reasons,
                 "reasons": reasons,
-                "ood": {"energy": round(float(energy), 4), "threshold": self.energy_threshold, "is_ood": bool(is_ood)},
+                "ood": {
+                    "method": "mahalanobis",
+                    "score": round(ood_score, 2),
+                    "threshold": round(self.ood_threshold, 2),
+                    "is_ood": bool(is_ood),
+                    "energy": round(float(energy), 4),
+                },
             },
             "measurements": {
                 "pixel_spacing_mm": round(float(pixel_spacing_mm), 4),

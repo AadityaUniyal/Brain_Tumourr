@@ -63,7 +63,7 @@ interface Scenario {
   conformal_set: string[];
   accepted: boolean;
   reasons: string[];
-  energy: number;
+  distance: number;
   ellipse: { cx: number; cy: number; a: number; b: number; theta: number } | null;
 }
 
@@ -76,7 +76,7 @@ function scenarioFor(fileName: string): Scenario {
       conformal_set: ['Meningioma', 'Glioma', 'Pituitary'],
       accepted: false,
       reasons: ['out of distribution', 'conformal set has 3 classes', 'confidence below threshold'],
-      energy: -0.42,
+      distance: 2140,
       ellipse: null,
     };
   if (n.includes('meningioma'))
@@ -86,7 +86,7 @@ function scenarioFor(fileName: string): Scenario {
       conformal_set: ['Meningioma', 'Glioma'],
       accepted: false,
       reasons: ['conformal set has 2 classes', 'confidence below threshold'],
-      energy: -6.3,
+      distance: 96,
       ellipse: { cx: 42, cy: 40, a: 15, b: 11, theta: 0.5 },
     };
   if (n.includes('pituitary'))
@@ -96,7 +96,7 @@ function scenarioFor(fileName: string): Scenario {
       conformal_set: ['Pituitary'],
       accepted: true,
       reasons: [],
-      energy: -10.4,
+      distance: 61,
       ellipse: { cx: 64, cy: 74, a: 9, b: 7, theta: 0.1 },
     };
   if (n.includes('glioma'))
@@ -106,7 +106,7 @@ function scenarioFor(fileName: string): Scenario {
       conformal_set: ['Glioma'],
       accepted: true,
       reasons: [],
-      energy: -9.1,
+      distance: 74,
       ellipse: { cx: 78, cy: 52, a: 13, b: 9, theta: -0.6 },
     };
   // Any other uploaded image: a fixed abstained response (mock mode has no model).
@@ -116,7 +116,7 @@ function scenarioFor(fileName: string): Scenario {
     conformal_set: ['Meningioma', 'Glioma'],
     accepted: false,
     reasons: ['conformal set has 2 classes', 'mock mode: uploaded files get a fixed response'],
-    energy: -3.2,
+    distance: 180,
     ellipse: { cx: 64, cy: 60, a: 12, b: 8, theta: 0 },
   };
 }
@@ -200,7 +200,7 @@ async function analyzeSlice(url: URL, init?: RequestInit): Promise<Response> {
 
   const body: SliceAnalysis = {
     prediction: { label: s.label, probabilities: s.probabilities, conformal_set: s.conformal_set, coverage_target: 0.95 },
-    decision: { accepted: s.accepted, reasons: s.reasons, ood: { energy: s.energy, threshold: -1.6, is_ood: s.energy > -1.6 } },
+    decision: { accepted: s.accepted, reasons: s.reasons, ood: { method: 'mahalanobis', score: s.distance, threshold: 118, is_ood: s.distance > 118, energy: -3 } },
     measurements: { pixel_spacing_mm: spacing, spacing_from_dicom: false, area_mm2: area, rano },
     images: { size: [128, 128], slice_png: slice.c.toDataURL('image/png'), mask_png: mask.c.toDataURL('image/png'), cam_png: cam.c.toDataURL('image/png') },
     model: { model_id: 'neurovision-dualhead-v2 (MOCK fixture)', sha256: MOCK_SHA },

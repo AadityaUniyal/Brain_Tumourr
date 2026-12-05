@@ -8,14 +8,17 @@
     "q_hat": 0.684864
   },
   "ood": {
-    "method": "energy, -T*logsumexp(z/T)",
-    "threshold": -1.4976,
-    "definition": "95th percentile of validation energy"
+    "method": "mahalanobis",
+    "score": "squared Mahalanobis distance of the 512-d embedding to the nearest class mean (class means + shared shrunk covariance from training folds 1-4)",
+    "mahalanobis_threshold": 118.0623,
+    "ood_stats_sha256": "fef5f9bae78d6be2d9f4f1dedb1d7d0d9aba2cc2ab02f1c3aad7ffe7f3605695",
+    "definition": "95th percentile of validation Mahalanobis distance",
+    "energy_threshold_reference": -1.4976
   },
   "selective": {
     "confidence_threshold": 0.34,
     "target_validation_accuracy": 0.95,
-    "rule": "accept if max prob >= threshold AND singleton conformal set AND energy <= OOD threshold"
+    "rule": "accept if max prob >= threshold AND singleton conformal set AND Mahalanobis <= OOD threshold"
   },
   "preprocessing": {
     "resize": "cv2.INTER_AREA to 128x128",

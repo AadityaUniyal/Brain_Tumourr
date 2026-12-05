@@ -64,6 +64,12 @@ export interface SliceModelEvidence {
     fitted_on: string;
     note: string;
   };
+  ood: {
+    method: string;
+    test_false_rejection: MetricCI;
+    proxy_sets: { name: string; n: number; detection_rate: number; previous_energy_detection_rate: number; auroc: number }[];
+    caveats: string[];
+  } | null;
   bootstrap: { unit: string; replicates: number; interval: string } | null;
   leakage: { patient_split_leakage_pct: number; naive_split_leakage_pct: number } | null;
 }
@@ -110,7 +116,9 @@ export interface SliceAnalysis {
   decision: {
     accepted: boolean;
     reasons: string[];
-    ood: { energy: number; threshold: number; is_ood: boolean };
+    /** Mahalanobis distance of the image embedding to the training data; flagged when score > threshold.
+     *  `energy` is the older logit-based score, reported for reference only (it no longer gates). */
+    ood: { method: 'mahalanobis'; score: number; threshold: number; is_ood: boolean; energy: number };
   };
   measurements: {
     pixel_spacing_mm: number;

@@ -3,6 +3,7 @@ Builds the torch-free serving bundle for the 2D slice model (models/serving/):
 
   slice_model.onnx        FP32 ONNX with four outputs: logits, seg_logits, embeddings, last_conv
   slice_head.npz          weights of the MLP classification head (for Grad-CAM gradients in numpy)
+  slice_ood.npz           embedding class means + precision for the Mahalanobis OOD check (copied, sha-checked)
   slice_manifest.json     checkpoint/ONNX sha256, calibration (copied from the .calibration.json), parity checks
 
 Run inside the Docker build stage (torch-cpu) or locally. The script refuses to write a bundle whose ONNX logits or
@@ -27,6 +28,7 @@ from src.serving.gradcam import grad_cam_from_activations  # noqa: E402
 
 CHECKPOINT = ROOT / "models/checkpoints/neurovision_dualhead_best.pt"
 CALIBRATION = ROOT / "models/checkpoints/neurovision_dualhead_best.calibration.json"
+OOD_STATS = ROOT / "models/checkpoints/neurovision_dualhead_best.ood.npz"
 OUT_DIR = ROOT / "models/serving"
 
 
@@ -126,6 +128,11 @@ def main() -> None:
     ckpt_sha = sha256(CHECKPOINT)
     if calibration.get("checkpoint_sha256") != ckpt_sha:
         raise SystemExit("Calibration file was fitted on a different checkpoint; rerun scripts/calibrate_slice_model.py")
+    if calibration["ood"].get("ood_stats_sha256") != sha256(OOD_STATS):
+        raise SystemExit("OOD statistics do not match the calibration file; rerun scripts/calibrate_slice_model.py")
+    import shutil
+
+    shutil.copyfile(OOD_STATS, OUT_DIR / "slice_ood.npz")
 
     manifest = {
         "model_id": "neurovision-dualhead-v2",

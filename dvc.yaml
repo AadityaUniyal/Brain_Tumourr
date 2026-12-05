@@ -39,6 +39,8 @@ stages:
     outs:
       - models/checkpoints/neurovision_dualhead_best.calibration.json:
           cache: false
+      - models/checkpoints/neurovision_dualhead_best.ood.npz:
+          cache: false
     metrics:
       - reports/metrics/slice_calibration.json:
           cache: false
@@ -51,8 +53,18 @@ stages:
       - src/serving/
       - models/checkpoints/neurovision_dualhead_best.pt
       - models/checkpoints/neurovision_dualhead_best.calibration.json
+      - models/checkpoints/neurovision_dualhead_best.ood.npz
     outs:
       - models/serving/
+
+  evaluate_ood:
+    cmd: python scripts/evaluate_ood.py
+    deps:
+      - scripts/evaluate_ood.py
+      - models/serving/
+    metrics:
+      - reports/metrics/ood_evaluation.json:
+          cache: false
 
   regression_gate:
     cmd: python scripts/ci_regression_gate.py

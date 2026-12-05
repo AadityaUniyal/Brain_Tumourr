@@ -21,7 +21,7 @@ WORKDIR /app
 RUN pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision \
     && pip install "numpy<3" "onnx>=1.15" "onnxruntime>=1.17"
 COPY models/model_registry.json models/model_registry.json
-COPY models/checkpoints/neurovision_dualhead_best.pt models/checkpoints/neurovision_dualhead_best.calibration.json models/checkpoints/
+COPY models/checkpoints/neurovision_dualhead_best.pt models/checkpoints/neurovision_dualhead_best.calibration.json models/checkpoints/neurovision_dualhead_best.ood.npz models/checkpoints/
 COPY src/__init__.py src/__init__.py
 COPY src/models/ src/models/
 COPY src/serving/__init__.py src/serving/gradcam.py src/serving/

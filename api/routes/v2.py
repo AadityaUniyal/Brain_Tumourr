@@ -31,14 +31,16 @@ LIMITATIONS = [
     "it has no external validation on another hospital's scanners.",
     "Calibration (temperature, conformal threshold, OOD threshold, confidence threshold) was fitted on the "
     "validation fold only. On the test split, conformal coverage is 91.6% against a 95% target and selective "
-    "accuracy is 92.4% against a 95% target: the guarantees are not met and are reported as measured.",
+    "accuracy is 91.8% against a 95% target: the guarantees are not met and are reported as measured.",
     "Segmentation Dice is 0.53 on test: masks and RANO measurements are rough estimates.",
     "Measurements need correct pixel spacing. Spacing is read from DICOM tags; for other formats the value "
     "you enter is assumed to apply to the uploaded image.",
     "The model sees one slice, not a volume, and only three tumour classes; any other finding (including a "
     "normal scan) is forced into one of the three classes unless flagged as out of distribution.",
-    "The out-of-distribution check (energy score) is weak: in our own testing a synthetic drawing of two circles "
-    "was accepted as Meningioma with 94% confidence. Do not rely on it to reject non-MRI or non-T1-CE images.",
+    "The out-of-distribution check (Mahalanobis distance on the model's image features) was tested only on proxy "
+    "images (photos, text, textures, other medical images, shapes, noise, corrupted slices). It misses about a third "
+    "of natural photos and 40% of heavily corrupted MRI slices, and it was never tested on other MRI sequences "
+    "(T2, FLAIR), CT or other organs. Do not rely on it to reject the wrong kind of scan.",
 ]
 
 
@@ -96,6 +98,7 @@ def _slice_evidence() -> Optional[Dict[str, Any]]:
     bench = _read_json(METRICS_DIR / "benchmark_results.json")
     cal = _read_json(METRICS_DIR / "slice_calibration.json")
     leak = _read_json(METRICS_DIR / "leakage_audit_comparison.json")
+    ood = _read_json(METRICS_DIR / "ood_evaluation.json")
     if not bench or not cal:
         return None
     test = bench["held_out_test_results"]
@@ -131,6 +134,17 @@ def _slice_evidence() -> Optional[Dict[str, Any]]:
             "fitted_on": cal["calibration"]["fitted_on"],
             "note": "Thresholds fitted on validation only; test numbers are what they are, targets not met.",
         },
+        "ood": {
+            "method": "Mahalanobis distance of the image embedding (training-fold statistics, validation threshold)",
+            "test_false_rejection": _ci(tm, "ood_false_rejection"),
+            "proxy_sets": [
+                {"name": name, "n": v["n"], "detection_rate": v["detection_rate"]["mahalanobis"],
+                 "previous_energy_detection_rate": v["detection_rate"]["energy"],
+                 "auroc": v["auroc_vs_test_id"]["mahalanobis"]}
+                for name, v in ood["ood_sets"].items()
+            ],
+            "caveats": ood.get("caveats", []),
+        } if ood else None,
         "bootstrap": cal.get("bootstrap"),
         "leakage": {
             "patient_split_leakage_pct": leak["gold_standard_patient_split"]["patient_leakage_percentage"],

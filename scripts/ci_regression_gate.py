@@ -58,6 +58,18 @@ GATING_THRESHOLDS = {
         "description": "Conformal set coverage on test (target 95%, not met)",
         "unit": "%"
     },
+    "ood_false_rejection": {
+        "target": 0.0800,
+        "comparator": "<=",
+        "description": "Genuine test slices rejected as OOD (Mahalanobis)",
+        "unit": "%"
+    },
+    "ood_min_proxy_detection": {
+        "target": 0.5500,
+        "comparator": ">=",
+        "description": "Worst-case detection across proxy OOD sets",
+        "unit": "%"
+    },
     "b1_field_robustness": {
         "target": 0.9500,
         "comparator": ">=",
@@ -102,6 +114,18 @@ def load_metrics() -> Dict[str, float]:
             tm = d.get("test_metrics", {})
             extracted["selective_accuracy"] = float(tm["selective_accuracy"]["value"])
             extracted["conformal_coverage"] = float(tm["conformal_coverage"]["value"])
+
+            if "ood_false_rejection" in tm:
+                extracted["ood_false_rejection"] = float(tm["ood_false_rejection"]["value"])
+
+    # OOD benchmark (scripts/evaluate_ood.py): the deployed rule is Mahalanobis.
+    ood_file = METRIC_DIR / "ood_evaluation.json"
+    if ood_file.exists():
+        with open(ood_file, encoding="utf-8") as f:
+            d = json.load(f)
+            rates = [v["detection_rate"]["mahalanobis"] for v in d.get("ood_sets", {}).values()]
+            if rates:
+                extracted["ood_min_proxy_detection"] = float(min(rates))
 
     # 6. Scanner Physics Stress Testing
     phys_file = METRIC_DIR / "physics_robustness_results.json"

@@ -27,7 +27,7 @@ export function sliceResult(accepted: boolean): SliceAnalysis {
     decision: {
       accepted,
       reasons: accepted ? [] : ['conformal set has 2 classes', 'out of distribution'],
-      ood: { energy: accepted ? -9.1 : -0.5, threshold: -1.6, is_ood: !accepted },
+      ood: { method: 'mahalanobis', score: accepted ? 74 : 2140, threshold: 118, is_ood: !accepted, energy: accepted ? -9.1 : -0.5 },
     },
     measurements: {
       pixel_spacing_mm: 0.8,

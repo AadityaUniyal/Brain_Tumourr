@@ -175,3 +175,44 @@ def test_pipeline_evidence_hides_synthetic_smoke_tests(tmp_path, monkeypatch):
     assert v2._pipeline_evidence() is None
     summary.write_text(json.dumps({"status": "external_test", "tasks": {"idh": {"rows": []}}}))
     assert v2._pipeline_evidence()["status"] == "external_test"
+
+
+SAMPLES = ROOT / "web" / "public" / "samples"
+
+
+@needs_bundle
+def test_ood_check_rejects_non_mri_drawing_but_accepts_real_samples():
+    # Regression case: this drawing used to be accepted as Meningioma with 94% confidence (energy OOD check).
+    img = np.zeros((512, 512), np.uint8)
+    cv2.circle(img, (256, 256), 120, 120, -1)
+    cv2.circle(img, (300, 220), 40, 230, -1)
+    r = client.post("/api/v2/slice/analyze", files={"file": ("d.png", cv2.imencode(".png", img)[1].tobytes(), "image/png")}).json()
+    ood = r["decision"]["ood"]
+    assert ood["method"] == "mahalanobis"
+    assert ood["is_ood"] and ood["score"] > ood["threshold"]
+    assert not r["decision"]["accepted"] and "out of distribution" in r["decision"]["reasons"]
+
+    for name in ("glioma", "meningioma", "pituitary"):
+        path = SAMPLES / f"{name}_sample.png"
+        if not path.exists():
+            pytest.skip("bundled samples missing")
+        res = client.post("/api/v2/slice/analyze", files={"file": (path.name, path.read_bytes(), "image/png")}).json()
+        assert res["decision"]["ood"]["is_ood"] is False, name
+
+
+def test_mahalanobis_score_prefers_nearest_class():
+    from src.serving.ood import fit_mahalanobis, mahalanobis_score
+
+    rng = np.random.default_rng(0)
+    x = np.r_[rng.normal(0, 1, (200, 4)), rng.normal(5, 1, (200, 4))]
+    y = np.r_[np.zeros(200, int), np.ones(200, int)]
+    stats = fit_mahalanobis(x, y, num_classes=2)
+    near, far = mahalanobis_score(np.array([[5.0, 5, 5, 5], [30.0, -30, 30, -30]]), stats)
+    assert near < 10 < far
+
+
+def test_evidence_includes_ood_benchmark():
+    ood = client.get("/api/v2/evidence").json()["slice_model"]["ood"]
+    assert ood is not None and ood["proxy_sets"]
+    assert all(0.0 <= s["detection_rate"] <= 1.0 for s in ood["proxy_sets"])
+    assert ood["test_false_rejection"]["value"] < 0.1

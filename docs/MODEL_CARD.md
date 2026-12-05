@@ -39,8 +39,8 @@ Patient-level bootstrap 95% CIs (2,000 replicates, [slice_calibration.json](../r
 
 **Uncertainty (fitted on validation fold 0 only, measured once on test):** temperature 0.78; split-conformal sets
 (LAC, α = 0.05) cover the true class on 91.6% of test slices (CI 85.2–96.3%; target 95%, not met), mean set size
-1.07; accepting only confident, single-class, in-distribution slices gives 92.4% accuracy (CI 86.2–96.7%; target
-95%, not met) at 89.0% coverage; ECE 0.051 → 0.045 after temperature scaling. The earlier 98.9% figure was tuned
+1.07; accepting only confident, single-class, in-distribution slices gives 91.8% accuracy (CI 84.8–97.0%; target
+95%, not met) at 90.1% coverage; ECE 0.051 → 0.045 after temperature scaling. The earlier 98.9% figure was tuned
 on the test set and is superseded.
 
 **Robustness (simulated):** AUROC stays ≥ 0.985 under B1 bias field (severity 0.1–0.5) and motion phase drift;
@@ -52,7 +52,7 @@ Rician noise is the weak point (accuracy 85% → 64% as σ goes 0.03 → 0.15). 
 - Dice 0.53 is low; masks should not be used for measurement without review.
 - RANO diameters and volume depend on assumed pixel spacing / slice thickness when the upload is not DICOM.
 - The "eloquent cortex resectability" score uses fixed 2D coordinates without atlas registration and is not validated.
-- OOD energy threshold (−1.50, 95th percentile of validation energy) is weak: a synthetic drawing of two circles was accepted as Meningioma at 94% confidence. It is not validated against non-brain or corrupted images.
+- OOD check: Mahalanobis distance on the 512-d embedding (training-fold statistics, validation 95th-percentile threshold); rejects 3.8% of genuine test slices. On offline proxy OOD sets it detects 98–100% of text, textures, noise and non-MRI medical images, 85% of synthetic shapes, 68% of natural photos and 60% of heavily corrupted MRI slices (the earlier energy check: 6–44%). Never tested on T2/FLAIR, CT or other-organ MRI. See [ood_evaluation.json](../reports/metrics/ood_evaluation.json).
 - Serving resamples with `INTER_AREA`, as calibration did; the original training pipeline used `INTER_LINEAR`, a small train/serve mismatch that is measured (not hidden) by the numbers above.
 
 ## 6. Governance

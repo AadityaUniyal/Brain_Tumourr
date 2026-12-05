@@ -16,6 +16,7 @@ describe('Evidence page', () => {
     expect(screen.getByText('88.2% (81.0%–93.7%)')).toBeInTheDocument();
     // The measured conformal coverage (91.6%) is below its 95% target, so the page must say so.
     expect(screen.getByTestId('uncertainty-evidence')).toHaveTextContent(/targets not met/i);
+    expect(screen.getByTestId('ood-evidence')).toHaveTextContent(/synthetic shapes/i);
     expect(screen.getByText('neurovision-radiogenomics-deepsurv-v3')).toBeInTheDocument();
   });
 

@@ -80,7 +80,7 @@ Synchronous (ONNX on CPU, well under 1 s after warm-up).
   "decision": {
     "accepted": true,
     "reasons": [],
-    "ood": {"energy": -9.1, "threshold": -1.6, "is_ood": false}
+    "ood": {"method": "mahalanobis", "score": 74.2, "threshold": 118.05, "is_ood": false, "energy": -9.1}
   },
   "measurements": {
     "pixel_spacing_mm": 0.8, "model_grid_spacing_mm": 3.2, "slice_thickness_mm": 3.0, "spacing_from_dicom": false,
@@ -99,6 +99,10 @@ Synchronous (ONNX on CPU, well under 1 s after warm-up).
 ```
 `decision.reasons` items are short strings such as `"conformal set has 2 classes"`, `"out of distribution"`,
 `"confidence below threshold"`. RANO coordinates are in the 128×128 image space.
+`decision.ood.score` is the squared Mahalanobis distance of the image's 512-d embedding to the nearest class mean
+(statistics from training folds 1-4; threshold = 95th percentile on validation). `energy` is the older logit score,
+returned for reference only; it does not affect `is_ood` or `accepted`. Detection rates on proxy OOD sets are in
+`reports/metrics/ood_evaluation.json` (`scripts/evaluate_ood.py`).
 `rano` is `null` when no lesion is segmented. `mask_png` is single-channel (255 = tumour); `cam_png` is
 single-channel Grad-CAM intensity (0–255). The frontend applies colours.
 `pixel_spacing_mm` is the spacing of the uploaded image (from DICOM `PixelSpacing` when present, else the query

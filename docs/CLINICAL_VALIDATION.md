@@ -34,7 +34,7 @@ Evaluated strictly on held-out patients that the neural weights have never encou
 | **Meningioma F1-Score** | **79.82%** | Precision 83.96%, Sensitivity 76.07% on extra-axial dural masses |
 | **Mean Dice Coefficient** | **0.5276** | Attention-gated sub-pixel contour segmentation of primary tumor mass |
 | **Expected Calibration Error (ECE)** | **0.0390** | Natural probability calibration; predicted confidences mirror true accuracy |
-| **Selective Diagnostic Accuracy** | **92.42%** (CI 86.2–96.7%) | On the 89.0% of slices accepted. Thresholds fitted on validation; 95% target not met |
+| **Selective Diagnostic Accuracy** | **91.80%** (CI 84.8–97.0%) | On the 90.1% of slices accepted. Thresholds fitted on validation; 95% target not met |
 | **Conformal Set Coverage** | **91.56%** (CI 85.2–96.3%) | Split conformal, α = 0.05, fitted on validation; 95% target not met |
 
 ---
@@ -78,9 +78,11 @@ The model abstains (flags the slice for human review) instead of answering when 
 - **Non-conformity score (split conformal, LAC):** $s(x, y) = 1 - \hat p_y(x)$ on temperature-scaled softmax.
   $\hat q$ is the $\lceil (n+1)(1-\alpha) \rceil / n$ quantile of validation scores, and the prediction set is
   $C(x) = \{y : 1 - \hat p_y(x) \le \hat q\}$, targeting $P(Y \in C(X)) \ge 1 - \alpha$ with $\alpha = 0.05$.
-- **OOD score (energy):** $E(x) = -T \log \sum_c \exp(f_c(x)/T)$; a slice is out of distribution when $E(x)$ is above
-  the 95th percentile of validation energy.
-- **Decision rule:** accept only if the set is a single class, the energy is in-distribution, and the top
+- **OOD score (Mahalanobis):** $d(x) = \min_c (h(x) - \mu_c)^\top \Sigma^{-1} (h(x) - \mu_c)$ on the 512-d embedding $h(x)$,
+  with class means $\mu_c$ and a shrunk shared covariance $\Sigma$ from training folds 1–4; a slice is out of distribution
+  when $d(x)$ is above the 95th percentile of validation distances. (It replaced the logit energy score, which missed
+  most proxy OOD inputs; see `reports/metrics/ood_evaluation.json`.)
+- **Decision rule:** accept only if the set is a single class, the Mahalanobis distance is in-distribution, and the top
   probability is at least the confidence threshold. Everything else is shown with its reasons and marked for review.
   Accepted predictions are still research output, not a sign-off.
-  - All thresholds (temperature 0.78, q̂ = 0.685, energy −1.50, confidence 0.34) are fitted on validation fold 0. On test: coverage 91.6%, selective accuracy 92.4% at 89.0% coverage. The guarantee assumes exchangeability between validation and test slices, which patient clustering weakens; the shortfall is reported, not tuned away.
+  - All thresholds (temperature 0.78, q̂ = 0.685, Mahalanobis 118.1, confidence 0.34) are fitted on validation fold 0. On test: coverage 91.6%, selective accuracy 91.8% at 90.1% coverage, 3.8% of genuine slices rejected as OOD. The guarantee assumes exchangeability between validation and test slices, which patient clustering weakens; the shortfall is reported, not tuned away.

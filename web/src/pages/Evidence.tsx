@@ -178,6 +178,45 @@ export function EvidenceView({ e }: { e: EvidenceT }) {
         </section>
       </div>
 
+      {sm.ood && (
+        <section className="panel" aria-labelledby="ood-ev" data-testid="ood-evidence">
+          <h2 id="ood-ev">Out-of-distribution check</h2>
+          <p className="small">
+            {sm.ood.method}. It wrongly rejects {withCI(sm.ood.test_false_rejection)} of genuine test slices. Detection on proxy
+            images the model should refuse, compared with the earlier logit-energy check at the same validation threshold:
+          </p>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">Proxy set</th>
+                  <th scope="col" className="num">n</th>
+                  <th scope="col" className="num">Energy (before)</th>
+                  <th scope="col" className="num">Mahalanobis (now)</th>
+                  <th scope="col" className="num">AUROC</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sm.ood.proxy_sets.map((r) => (
+                  <tr key={r.name}>
+                    <th scope="row">{r.name.replace(/_/g, ' ')}</th>
+                    <td className="num">{r.n}</td>
+                    <td className="num">{pct(r.previous_energy_detection_rate, 0)}</td>
+                    <td className="num">{pct(r.detection_rate, 0)}</td>
+                    <td className="num">{num(r.auroc, 3)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul className="bullets small muted">
+            {sm.ood.caveats.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="panel" aria-labelledby="p3d-ev">
         <h2 id="p3d-ev">3D glioma pipeline</h2>
         <Pipeline3d data={e.pipeline_3d} />

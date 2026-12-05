@@ -20,7 +20,7 @@ It is being rebuilt into a patient-matched 3D glioma pipeline; see [docs/REBUILD
 |---|---|---|
 | Patient-level splitting | 5-fold `StratifiedGroupKFold` by patient; a naive slice split would leak 179 of 181 test patients into training | [leakage_audit_comparison.json](reports/metrics/leakage_audit_comparison.json) |
 | DualHead network | ResNet-34 encoder + attention-gated U-Net decoder; classification + tumour mask from one 128×128 slice | [dual_head_net.py](src/models/dual_head_net.py) |
-| Safety layer | Temperature calibration, energy-based OOD check, split conformal sets, selective prediction | [src/inference/](src/inference/) |
+| Safety layer | Temperature calibration, Mahalanobis embedding-distance OOD check, split conformal sets, selective prediction | [src/serving/](src/serving/) |
 | Robustness tests | Simulated bias field, Rician noise and motion artefacts | [physics_robustness_results.json](reports/metrics/physics_robustness_results.json) |
 | Serving | FastAPI + static frontend, async job queue, PDF report, DICOM PHI scrubber | [api/](api/) |
 
@@ -41,19 +41,39 @@ Per class (recall): glioma 91.7%, pituitary 92.9%, meningioma 76.1% (meningioma 
 Source: [benchmark_results.json](reports/metrics/benchmark_results.json).
 
 **Calibrated uncertainty (fitted on validation only).** Temperature (T = 0.78), the conformal threshold, the
-energy OOD threshold and the confidence threshold were all fitted on validation fold 0 (488 slices, 40 patients),
+OOD threshold and the confidence threshold were all fitted on validation fold 0 (488 slices, 40 patients),
 then measured once on the test split, with patient-level bootstrap 95% CIs
 ([slice_calibration.json](reports/metrics/slice_calibration.json), [calibrate_slice_model.py](scripts/calibrate_slice_model.py)):
 
 | On the test split | Target | Measured (95% CI) |
 |---|---|---|
 | Conformal set coverage | 95% | 91.6% (85.2–96.3%), mean set size 1.07 |
-| Selective accuracy on accepted slices | 95% | 92.4% (86.2–96.7%) at 89.0% coverage |
+| Selective accuracy on accepted slices | 95% | 91.8% (84.8–97.0%) at 90.1% coverage |
 | ECE after temperature scaling | — | 0.045 (0.025–0.103), 0.051 before |
 
 Neither 95% target is met on test. The thresholds were not re-tuned on the test set to make them pass. The earlier
 "98.9% selective accuracy" was tuned on the test set and is superseded
 ([reports/metrics/superseded/](reports/metrics/superseded/)). The CI gate enforces 90% regression floors, not 95%.
+
+**Out-of-distribution check.** The model is always confident: on random noise its median top-class probability is
+0.99. The first OOD check (logit energy) caught only 6–44% of non-MRI inputs. It was replaced by a Mahalanobis
+distance on the 512-d image embedding (class means and shared covariance from training folds 1–4, threshold = 95th
+percentile on validation). Same validation threshold, proxy OOD sets built offline
+([evaluate_ood.py](scripts/evaluate_ood.py), [ood_evaluation.json](reports/metrics/ood_evaluation.json)):
+
+| Proxy OOD set | n | Energy (before) | Mahalanobis (now) |
+|---|---|---|---|
+| Natural photos | 140 | 44% | 68% |
+| Text and digits | 120 | 7% | 99% |
+| Textures | 112 | 30% | 100% |
+| Other medical images (retina, histology, cells) | 100 | 30% | 100% |
+| Synthetic shapes | 150 | 37% | 85% |
+| Noise and gradients | 100 | 6% | 98% |
+| Heavily corrupted MRI slices | 200 | 23% | 60% |
+| **Genuine test slices wrongly rejected** | 474 | 6.1% | **3.8%** |
+
+These are proxies: no T2/FLAIR, CT or other-organ MRI was available, so detection of the most likely real-world
+mistakes is unmeasured.
 
 ### Limitations (read before citing)
 

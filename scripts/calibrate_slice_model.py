@@ -1,7 +1,9 @@
 """
 Calibrate the 2D slice model on VALIDATION data only, then report once on the held-out TEST split.
 
-Fixes three problems in the previous safety layer:
+Fixes three problems in the previous safety layer (and, since v2, replaces the energy OOD check, which missed
+most proxy OOD inputs in scripts/evaluate_ood.py, with a Mahalanobis distance on the 512-d embeddings fitted on
+training folds 1-4):
 1. No temperature was stored with the checkpoint (T = 1 was used).
 2. The conformal threshold was never calibrated: `ConformalPredictor.q_hat` stayed at its 0.95 default.
 3. The selective-prediction threshold was chosen on the test set, so its accuracy was optimistic.
@@ -11,6 +13,7 @@ only held-out data that is not the test set). Test numbers come with patient-lev
 
 Outputs:
 - models/checkpoints/neurovision_dualhead_best.calibration.json  (used by the serving code)
+- models/checkpoints/neurovision_dualhead_best.ood.npz          (embedding class means + shared precision)
 - reports/metrics/slice_calibration.json                          (evidence)
 
 Usage: python scripts/calibrate_slice_model.py [--bootstrap 2000]
@@ -34,9 +37,11 @@ sys.path.insert(0, str(ROOT))
 
 from src.data.preprocessor import MedicalImagePreprocessor  # noqa: E402
 from src.models.dual_head_net import DualHeadBrainTumorNet  # noqa: E402
+from src.serving.ood import fit_mahalanobis, mahalanobis_score  # noqa: E402
 
 CHECKPOINT = ROOT / "models/checkpoints/neurovision_dualhead_best.pt"
 CALIBRATION_OUT = CHECKPOINT.with_suffix(".calibration.json")
+OOD_STATS_OUT = CHECKPOINT.with_suffix(".ood.npz")
 METRICS_OUT = ROOT / "reports/metrics/slice_calibration.json"
 SPLITS_CSV = ROOT / "data/splits/patient_stratified_5folds.csv"
 CLASS_NAMES = ["Meningioma", "Glioma", "Pituitary"]
@@ -73,12 +78,13 @@ def load_split(df: pd.DataFrame, prep: MedicalImagePreprocessor):
 
 @torch.no_grad()
 def run_model(model, images: np.ndarray, batch: int = 32):
-    logits, segs = [], []
+    logits, segs, feats = [], [], []
     for i in range(0, len(images), batch):
         out = model(torch.from_numpy(images[i:i + batch]))
         logits.append(out["logits"].numpy())
         segs.append(torch.sigmoid(out["seg_mask"]).squeeze(1).numpy())
-    return np.concatenate(logits), np.concatenate(segs)
+        feats.append(out["features"].numpy())
+    return np.concatenate(logits), np.concatenate(segs), np.concatenate(feats)
 
 
 def fit_temperature(logits: np.ndarray, labels: np.ndarray) -> float:
@@ -108,8 +114,8 @@ def energy(logits: np.ndarray, t: float) -> np.ndarray:
     return -t * logsumexp(logits / t, axis=1)
 
 
-def accept_mask(probs, sets, energies, tau, e_thr):
-    return (probs.max(axis=1) >= tau) & (sets.sum(axis=1) == 1) & (energies <= e_thr)
+def accept_mask(probs, sets, ood_scores, tau, ood_thr):
+    return (probs.max(axis=1) >= tau) & (sets.sum(axis=1) == 1) & (ood_scores <= ood_thr)
 
 
 def choose_tau(probs, sets, energies, labels, e_thr, target):
@@ -140,10 +146,10 @@ def dice(pred: np.ndarray, gt: np.ndarray) -> np.ndarray:
     return np.where(denom > 0, 2 * inter / np.maximum(denom, 1), 1.0)
 
 
-def test_metrics(idx, probs, sets, energies, labels, segs, masks, tau, e_thr):
-    p, s, e, y = probs[idx], sets[idx], energies[idx], labels[idx]
+def test_metrics(idx, probs, sets, ood_scores, labels, segs, masks, tau, ood_thr):
+    p, s, e, y = probs[idx], sets[idx], ood_scores[idx], labels[idx]
     pred = p.argmax(axis=1)
-    acc_m = accept_mask(p, s, e, tau, e_thr)
+    acc_m = accept_mask(p, s, e, tau, ood_thr)
     per_class_recall = [float((pred[y == c] == c).mean()) if (y == c).any() else np.nan for c in range(3)]
     return {
         "accuracy": float((pred == y).mean()),
@@ -151,6 +157,7 @@ def test_metrics(idx, probs, sets, energies, labels, segs, masks, tau, e_thr):
         "ece": ece(p, y),
         "conformal_coverage": float(s[np.arange(len(y)), y].mean()),
         "conformal_mean_set_size": float(s.sum(axis=1).mean()),
+        "ood_false_rejection": float((e > ood_thr).mean()),
         "selective_coverage": float(acc_m.mean()),
         "selective_accuracy": float((pred[acc_m] == y[acc_m]).mean()) if acc_m.any() else float("nan"),
         "dice_mean": float(dice(segs[idx] > 0.5, masks[idx]).mean()),
@@ -192,32 +199,45 @@ def main():
           f"({len(test_df)} slices, {test_df.patient_id.nunique()} patients)...")
     v_img, _, v_y, _ = load_split(val_df, prep)
     t_img, t_mask, t_y, t_pid = load_split(test_df, prep)
+    train_df = df[(df["split"] != "test") & (df["fold"] != VAL_FOLD)]
+    assert set(train_df.patient_id).isdisjoint(set(test_df.patient_id)), "training and test share patients"
+    tr_img, _, tr_y, _ = load_split(train_df, prep)
 
     model = DualHeadBrainTumorNet(num_classes=3, pretrained=False)
     ckpt = torch.load(CHECKPOINT, map_location="cpu", weights_only=False)
     model.load_state_dict(ckpt["model_state_dict"])
     model.eval()
 
-    v_logits, _ = run_model(model, v_img)
-    t_logits, t_seg = run_model(model, t_img)
+    v_logits, _, v_feat = run_model(model, v_img)
+    t_logits, t_seg, t_feat = run_model(model, t_img)
+    _, _, tr_feat = run_model(model, tr_img)
+    ood_stats = fit_mahalanobis(tr_feat, tr_y, num_classes=3)
+    np.savez(OOD_STATS_OUT, **ood_stats)
+    v_maha, t_maha = mahalanobis_score(v_feat, ood_stats), mahalanobis_score(t_feat, ood_stats)
 
     temperature = fit_temperature(v_logits, v_y)
     v_probs, t_probs = softmax(v_logits / temperature, axis=1), softmax(t_logits / temperature, axis=1)
     qhat = conformal_qhat(v_probs, v_y, ALPHA)
     v_energy, t_energy = energy(v_logits, temperature), energy(t_logits, temperature)
-    e_thr = float(np.quantile(v_energy, OOD_QUANTILE))
+    e_thr = float(np.quantile(v_energy, OOD_QUANTILE))  # reported for reference; no longer gates decisions
+    m_thr = float(np.quantile(v_maha, OOD_QUANTILE))
     v_sets, t_sets = prediction_sets(v_probs, qhat), prediction_sets(t_probs, qhat)
-    tau = choose_tau(v_probs, v_sets, v_energy, v_y, e_thr, TARGET_SELECTIVE_ACC)
+    tau = choose_tau(v_probs, v_sets, v_maha, v_y, m_thr, TARGET_SELECTIVE_ACC)
 
     calibration = {
         "checkpoint_sha256": hashlib.sha256(CHECKPOINT.read_bytes()).hexdigest(),
         "fitted_on": f"validation fold {VAL_FOLD} ({len(v_y)} slices, {val_df.patient_id.nunique()} patients)",
         "temperature": round(temperature, 4),
         "conformal": {"alpha": ALPHA, "score": "1 - p_true (LAC)", "q_hat": round(qhat, 6)},
-        "ood": {"method": "energy, -T*logsumexp(z/T)", "threshold": round(e_thr, 4),
-                "definition": f"{int(OOD_QUANTILE * 100)}th percentile of validation energy"},
+        "ood": {"method": "mahalanobis",
+                "score": "squared Mahalanobis distance of the 512-d embedding to the nearest class mean "
+                         "(class means + shared shrunk covariance from training folds 1-4)",
+                "mahalanobis_threshold": round(m_thr, 4),
+                "ood_stats_sha256": hashlib.sha256(OOD_STATS_OUT.read_bytes()).hexdigest(),
+                "definition": f"{int(OOD_QUANTILE * 100)}th percentile of validation Mahalanobis distance",
+                "energy_threshold_reference": round(e_thr, 4)},
         "selective": {"confidence_threshold": tau, "target_validation_accuracy": TARGET_SELECTIVE_ACC,
-                      "rule": "accept if max prob >= threshold AND singleton conformal set AND energy <= OOD threshold"},
+                      "rule": "accept if max prob >= threshold AND singleton conformal set AND Mahalanobis <= OOD threshold"},
         "preprocessing": {"resize": "cv2.INTER_AREA to 128x128", "normalize": "(x/255 - imagenet_mean)/imagenet_std on [0,1] image"},
     }
     CALIBRATION_OUT.write_text(json.dumps(calibration, indent=2) + "\n", encoding="utf-8")
@@ -225,7 +245,7 @@ def main():
     uncal_probs = softmax(t_logits, axis=1)
     results = bootstrap(
         t_pid,
-        lambda idx: test_metrics(idx, t_probs, t_sets, t_energy, t_y, t_seg, t_mask, tau, e_thr),
+        lambda idx: test_metrics(idx, t_probs, t_sets, t_maha, t_y, t_seg, t_mask, tau, m_thr),
         args.bootstrap,
     )
     summary = {

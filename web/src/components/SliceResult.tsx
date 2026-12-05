@@ -79,26 +79,29 @@ export function ProbabilityBars({ prediction }: { prediction: SliceAnalysis['pre
 }
 
 export function OodGauge({ ood }: { ood: SliceAnalysis['decision']['ood'] }) {
-  // Lower energy = more familiar. Scale spans both values with margin.
-  const lo = Math.min(ood.energy, ood.threshold, -12) - 1;
-  const hi = Math.max(ood.energy, ood.threshold, 2) + 1;
-  const x = (v: number) => 8 + ((v - lo) / (hi - lo)) * 284;
+  // Distance to the training data: 0 = typical, threshold sits in the middle, anything past 2x threshold is pinned
+  // to the right end (out-of-distribution distances can be orders of magnitude larger).
+  const max = ood.threshold * 2;
+  const x = (v: number) => 8 + (Math.min(Math.max(v, 0), max) / max) * 284;
+  const ratio = ood.score / ood.threshold;
   return (
     <div className="panel">
       <h3>Input familiarity (OOD check)</h3>
-      <svg viewBox="0 0 300 54" className="gauge" role="img" aria-label={`Energy ${ood.energy.toFixed(2)}, threshold ${ood.threshold.toFixed(2)}: ${ood.is_ood ? 'out of distribution' : 'in distribution'}`}>
+      <svg viewBox="0 0 300 54" className="gauge" role="img" aria-label={`Distance ${ood.score.toFixed(0)}, threshold ${ood.threshold.toFixed(0)}: ${ood.is_ood ? 'out of distribution' : 'in distribution'}`}>
         <rect x={8} y={20} width={x(ood.threshold) - 8} height={8} className="gauge__ok" rx={2} />
         <rect x={x(ood.threshold)} y={20} width={292 - x(ood.threshold)} height={8} className="gauge__ood" rx={2} />
         <line x1={x(ood.threshold)} x2={x(ood.threshold)} y1={12} y2={36} className="gauge__threshold" />
         <text x={x(ood.threshold)} y={10} textAnchor="middle" className="gauge__text">threshold</text>
-        <circle cx={x(ood.energy)} cy={24} r={6} className={ood.is_ood ? 'gauge__dot gauge__dot--ood' : 'gauge__dot'} />
+        <circle cx={x(ood.score)} cy={24} r={6} className={ood.is_ood ? 'gauge__dot gauge__dot--ood' : 'gauge__dot'} />
         <text x={8} y={50} className="gauge__text">familiar</text>
         <text x={292} y={50} textAnchor="end" className="gauge__text">unfamiliar</text>
       </svg>
       <p className="small">
-        Energy <span className="num">{ood.energy.toFixed(2)}</span> vs threshold <span className="num">{ood.threshold.toFixed(2)}</span>:{' '}
-        <strong>{ood.is_ood ? 'out of distribution' : 'in distribution'}</strong>. Higher energy means the image looks less like the
-        training data.
+        Distance to the training slices <span className="num">{ood.score.toFixed(0)}</span> vs threshold{' '}
+        <span className="num">{ood.threshold.toFixed(0)}</span>
+        {ratio > 2 ? <> ({ratio.toFixed(1)}× the threshold)</> : null}: <strong>{ood.is_ood ? 'out of distribution' : 'in distribution'}</strong>.
+        Measured as Mahalanobis distance of the model's internal image features; the threshold rejects about 5% of genuine validation
+        slices.
       </p>
     </div>
   );
