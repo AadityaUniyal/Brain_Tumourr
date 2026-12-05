@@ -53,8 +53,10 @@ jobs:
 
       - name: Push to GHCR
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          # Surface registry errors as annotations (readable without opening the raw log).
+          fail() { echo "::error title=$1::$(tr '\n' ' ' < out.txt | tail -c 900)"; exit 1; }
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin > out.txt 2>&1 || fail "docker login"
           docker tag "$IMAGE:${GITHUB_SHA::12}" "$IMAGE:demo"
-          docker push "$IMAGE:${GITHUB_SHA::12}"
-          docker push "$IMAGE:demo"
+          docker push "$IMAGE:${GITHUB_SHA::12}" > out.txt 2>&1 || fail "docker push"
+          docker push "$IMAGE:demo" > out.txt 2>&1 || fail "docker push demo"
           echo "Pushed $IMAGE:${GITHUB_SHA::12} and $IMAGE:demo" >> "$GITHUB_STEP_SUMMARY"
