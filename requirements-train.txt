@@ -1,0 +1,19 @@
+# Training / offline pipeline dependencies for src/pipeline (patient-matched 3D glioma workup).
+# Serving needs far less (onnxruntime + numpy + the case JSON); this file is for training and evaluation.
+# torch is NOT pinned here: use the CUDA build preinstalled on Kaggle/Colab, or the CPU wheel locally
+#   (pip install torch --index-url https://download.pytorch.org/whl/cpu).
+monai>=1.3
+nibabel>=5.0
+numpy>=1.24
+scipy>=1.10
+scikit-image>=0.21
+scikit-learn>=1.3
+pandas>=2.0
+pyyaml>=6.0
+joblib>=1.3
+lifelines>=0.27
+onnx>=1.15
+onnxruntime>=1.16
+# Optional, IBSI-aligned radiomics. Did not build on Python 3.13 when tested (2026-12-05); works on
+# Python <= 3.11 per its own packaging. Without it the numpy backend in features/radiomics.py is used.
+# pyradiomics>=3.1 ; python_version < "3.12"

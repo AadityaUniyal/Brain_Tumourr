@@ -141,8 +141,8 @@ resource "azurerm_container_app" "sulcus_app" {
     container {
       name   = "sulcus-clinical-ai"
       image  = "${var.container_image}:${var.container_image_tag}"
-      cpu    = 1.0
-      memory = "2.0Gi"
+      cpu    = 0.5
+      memory = "1.0Gi"
 
       env {
         name  = "PORT"

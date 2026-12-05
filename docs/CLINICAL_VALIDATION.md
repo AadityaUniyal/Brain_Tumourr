@@ -34,7 +34,8 @@ Evaluated strictly on held-out patients that the neural weights have never encou
 | **Meningioma F1-Score** | **79.82%** | Precision 83.96%, Sensitivity 76.07% on extra-axial dural masses |
 | **Mean Dice Coefficient** | **0.5276** | Attention-gated sub-pixel contour segmentation of primary tumor mass |
 | **Expected Calibration Error (ECE)** | **0.0390** | Natural probability calibration; predicted confidences mirror true accuracy |
-| **Selective Diagnostic Accuracy** | **98.91%** | On the 58% of slices accepted. Threshold tuned on this same test set, so optimistic |
+| **Selective Diagnostic Accuracy** | **92.42%** (CI 86.2–96.7%) | On the 89.0% of slices accepted. Thresholds fitted on validation; 95% target not met |
+| **Conformal Set Coverage** | **91.56%** (CI 85.2–96.3%) | Split conformal, α = 0.05, fitted on validation; 95% target not met |
 
 ---
 
@@ -71,14 +72,15 @@ came from different patients than the TCGA labels, and the GBM cohort label was 
 
 ---
 
-## 5. Conformal Prediction & Error Interception Gate
+## 5. Conformal prediction, OOD check and abstention
 
-To eliminate autonomous diagnostic errors on borderline, equivocal, or ambiguous scans:
-- **Non-Conformity Measure**: Calculated via softmax temperature-scaled energy:
-  $$E(x; f) = -T \cdot \log \sum_{c=1}^C \exp\left(\frac{f_c(x)}{T}\right)$$
-- **Conformal Prediction Sets**: Constructing finite-sample prediction sets $C_{1-\alpha}(x)$ such that:
-  $$P(Y \in C_{1-\alpha}(X)) \ge 1 - \alpha \quad (\alpha = 0.05)$$
-- **Operating Gate**:
-  - Singleton sets with in-distribution Helmholtz energy are cleared for automated sign-off.
-  - Multi-class sets ($|C(x)| > 1$) or high-energy scans are intercepted and routed to the Neuropathology STAT review queue.
-  - **Interception Rate:** 94.44% of test-set errors fall in the abstained group. The threshold was chosen on the test set, so this needs re-checking on separate data.
+The model abstains (flags the slice for human review) instead of answering when it is unsure:
+- **Non-conformity score (split conformal, LAC):** $s(x, y) = 1 - \hat p_y(x)$ on temperature-scaled softmax.
+  $\hat q$ is the $\lceil (n+1)(1-\alpha) \rceil / n$ quantile of validation scores, and the prediction set is
+  $C(x) = \{y : 1 - \hat p_y(x) \le \hat q\}$, targeting $P(Y \in C(X)) \ge 1 - \alpha$ with $\alpha = 0.05$.
+- **OOD score (energy):** $E(x) = -T \log \sum_c \exp(f_c(x)/T)$; a slice is out of distribution when $E(x)$ is above
+  the 95th percentile of validation energy.
+- **Decision rule:** accept only if the set is a single class, the energy is in-distribution, and the top
+  probability is at least the confidence threshold. Everything else is shown with its reasons and marked for review.
+  Accepted predictions are still research output, not a sign-off.
+  - All thresholds (temperature 0.78, q̂ = 0.685, energy −1.50, confidence 0.34) are fitted on validation fold 0. On test: coverage 91.6%, selective accuracy 92.4% at 89.0% coverage. The guarantee assumes exchangeability between validation and test slices, which patient clustering weakens; the shortfall is reported, not tuned away.

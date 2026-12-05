@@ -1,0 +1,78 @@
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { evidenceFixture, meta } from './fixtures';
+import { renderRoute, stubFetch } from './utils';
+
+describe('Evidence page', () => {
+  it('shows "not yet available" when pipeline_3d is null', async () => {
+    stubFetch((url) => {
+      if (url.pathname === '/api/v2/meta') return { status: 200, body: meta };
+      if (url.pathname === '/api/v2/evidence') return { status: 200, body: { ...evidenceFixture, pipeline_3d: null } };
+      return undefined;
+    });
+    renderRoute('/evidence');
+    expect(await screen.findByTestId('pipeline3d-empty')).toHaveTextContent(/not yet available/i);
+    expect(screen.queryByTestId('pipeline3d-results')).toBeNull();
+    expect(screen.getByText('88.2% (81.0%–93.7%)')).toBeInTheDocument();
+    // The measured conformal coverage (91.6%) is below its 95% target, so the page must say so.
+    expect(screen.getByTestId('uncertainty-evidence')).toHaveTextContent(/targets not met/i);
+    expect(screen.getByText('neurovision-radiogenomics-deepsurv-v3')).toBeInTheDocument();
+  });
+
+  it('renders a results table with confidence intervals when pipeline_3d is present', async () => {
+    const pipeline_3d = {
+      tasks: {
+        'IDH status': [
+          { model: 'sulcus-glioma-3d-v1', metric: 'AUROC', value: 0.81, ci_low: 0.74, ci_high: 0.88, split: 'external_tcga' },
+          { model: 'age-only baseline', metric: 'AUROC', value: 0.7, ci_low: null, ci_high: null, split: 'internal_cv' },
+        ],
+      },
+    };
+    stubFetch((url) => {
+      if (url.pathname === '/api/v2/meta') return { status: 200, body: meta };
+      if (url.pathname === '/api/v2/evidence') return { status: 200, body: { ...evidenceFixture, pipeline_3d } };
+      return undefined;
+    });
+    renderRoute('/evidence');
+    const results = await screen.findByTestId('pipeline3d-results');
+    expect(results).toHaveTextContent('IDH status');
+    expect(results).toHaveTextContent('0.740 – 0.880');
+    expect(results).toHaveTextContent('External test (TCGA)');
+    expect(results).toHaveTextContent('not reported');
+    expect(screen.queryByTestId('pipeline3d-empty')).toBeNull();
+  });
+});
+
+describe('Case library', () => {
+  it('shows an honest empty state when there are no cases', async () => {
+    stubFetch((url) => {
+      if (url.pathname === '/api/v2/meta') return { status: 200, body: meta };
+      if (url.pathname === '/api/v2/cases') return { status: 200, body: { cases: [] } };
+      return undefined;
+    });
+    const { container } = renderRoute('/cases');
+    expect(await screen.findByText(/The 3D pipeline has not been trained yet/)).toBeInTheDocument();
+    expect(container.querySelector('.case-grid')).toBeNull();
+  });
+
+  it('shows an error with retry when the API fails', async () => {
+    stubFetch((url) => {
+      if (url.pathname === '/api/v2/meta') return { status: 200, body: meta };
+      if (url.pathname === '/api/v2/cases') return { status: 500, body: { detail: 'Case store unavailable' } };
+      return undefined;
+    });
+    renderRoute('/cases');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Case store unavailable');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+});
+
+describe('3D upload', () => {
+  it('explains that upload is unavailable while the 3D model is not trained', async () => {
+    stubFetch((url) => (url.pathname === '/api/v2/meta' ? { status: 200, body: meta } : undefined));
+    renderRoute('/upload');
+    expect(await screen.findByText('3D upload is not available')).toBeInTheDocument();
+    expect(screen.queryByLabelText('FLAIR')).toBeNull();
+    expect(screen.queryByRole('link', { name: '3D upload' })).toBeNull();
+  });
+});

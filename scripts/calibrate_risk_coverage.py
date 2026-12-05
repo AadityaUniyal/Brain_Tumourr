@@ -1,3 +1,4 @@
+# SUPERSEDED: tunes the threshold on the test set. Use scripts/calibrate_slice_model.py instead.
 """
 Calibrate Selective Classification Risk-Coverage (RC) Tradeoff on Patient-Held-Out Test Cohort.
 Computes:

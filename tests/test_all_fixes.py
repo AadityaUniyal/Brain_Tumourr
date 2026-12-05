@@ -259,7 +259,9 @@ def test_auth_session_endpoint(monkeypatch):
 def test_attending_sign_in_requires_correct_code(monkeypatch):
     import api.routes.predict as predict_mod
 
-    monkeypatch.setattr(predict_mod, "_FAILED_LOGINS", {})
+    import api.auth as auth_mod
+
+    monkeypatch.setattr(auth_mod, "_FAILED_LOGINS", {})
     monkeypatch.delenv("SULCUS_ATTENDING_ACCESS_CODE", raising=False)
     disabled = client.post("/api/v1/auth/session", json={"npi": "NPI-1", "is_guest": False})
     assert disabled.status_code == 403
@@ -274,7 +276,9 @@ def test_attending_sign_in_requires_correct_code(monkeypatch):
 def test_repeated_bad_codes_are_throttled(monkeypatch):
     import api.routes.predict as predict_mod
 
-    monkeypatch.setattr(predict_mod, "_FAILED_LOGINS", {})
+    import api.auth as auth_mod
+
+    monkeypatch.setattr(auth_mod, "_FAILED_LOGINS", {})
     monkeypatch.setenv("SULCUS_ATTENDING_ACCESS_CODE", TEST_ACCESS_CODE)
     for _ in range(predict_mod._MAX_FAILED_LOGINS):
         assert client.post("/api/v1/auth/session", json={"is_guest": False, "access_code": "x"}).status_code == 401

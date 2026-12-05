@@ -1,16 +1,29 @@
-# Keep the build context to what the runtime image needs.
+# Keep the build context to what the image stages need (see Dockerfile).
 .git
+.github
 **/__pycache__
+**/*.pyc
 *.tar.gz
 data/
 notebooks/
-reports/
 benchmarks/
 docs/
 infra/
 tests/
+frontend/
+cases/
 Machine-Learning-Projects/
-# Only the registered production checkpoint ships; keep local and ACR/Azure Container Apps builds identical.
+web/node_modules/
+web/dist/
+# Only evaluation metrics ship (read by /api/v2/evidence); figures and withdrawn material stay out.
+reports/*
+!reports/metrics/
+reports/metrics/withdrawn/
+reports/metrics/superseded/
+# Only the registered production checkpoint and its calibration ship to the export stage.
 models/checkpoints/*
 !models/checkpoints/neurovision_dualhead_best.pt
+!models/checkpoints/neurovision_dualhead_best.calibration.json
 models/onnx/
+models/serving/
+models/multimodal_radiogenomics_*

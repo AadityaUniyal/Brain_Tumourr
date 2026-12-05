@@ -1,0 +1,70 @@
+# Settings for the patient-matched 3D glioma pipeline (src/pipeline).
+# Every value here is a starting point, not a tuned result.
+
+seed: 42
+
+splits:
+  development_dataset: UCSF-PDGM     # internal CV + calibration
+  external_dataset: TCGA             # one-shot external test, never trained on
+  segmentation_dataset: BraTS2021    # Stage A training
+  n_folds: 5
+  calibration_fraction: 0.2          # share of development patients held out for conformal/OOD/thresholds
+  seg_val_fraction: 0.1
+  stratify_on: idh
+
+preprocessing:
+  target_spacing_mm: [1.0, 1.0, 1.0]
+  crop_margin_vox: 4
+  sequences: [t1, t1ce, t2, flair]
+  save_nifti: false                  # also write NIfTI next to the npz (for viewers)
+
+segmentation:
+  roi_size: [128, 128, 128]
+  init_filters: 16
+  blocks_down: [1, 2, 2, 4]
+  blocks_up: [1, 1, 1]
+  dropout_prob: 0.2
+  batch_size: 1
+  epochs: 300
+  learning_rate: 0.0001
+  weight_decay: 0.00001
+  patches_per_volume: 2
+  foreground_patch_prob: 0.67        # share of patches centred on tumour
+  sw_overlap: 0.5
+  threshold: 0.5
+  qc_threshold: 0.80                 # TTA flip agreement below this => downstream abstains
+  num_workers: 2
+
+features:
+  backend: auto                      # auto | pyradiomics | numpy
+  bin_width: 0.25                    # fixed bin width on z-scored intensities
+  glcm_distance: 1
+  min_region_voxels: 27              # smaller regions => texture features NaN
+  crosses_midline_min_cm3: 0.5
+
+models:
+  logistic:
+    C: 0.1
+    penalty: l2
+    max_iter: 2000
+  hgb:
+    max_depth: 3
+    learning_rate: 0.05
+    max_iter: 200
+    l2_regularization: 1.0
+  max_features_selected: 50          # SelectKBest inside the pipeline (fit on training fold only)
+  survival:
+    penalizer: 0.1
+    l1_ratio: 0.0
+    radiomics_pca_components: 5
+
+uncertainty:
+  alpha: 0.1                         # conformal miscoverage (target coverage 1 - alpha)
+  ood_quantile: 0.99
+
+evaluation:
+  n_bootstrap: 1000
+  ece_bins: 10
+  survival_horizons_months: [12, 24, 36]
+  dca_thresholds: [0.05, 0.95, 0.05]   # start, stop, step
+  age_bands: [0, 40, 60, 200]

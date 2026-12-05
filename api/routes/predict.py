@@ -4,11 +4,9 @@ Clinical diagnostic endpoints:
 2. /radiogenomics: withdrawn (410 Gone) until retrained on patient-matched data.
 """
 import base64
-import hashlib
 import hmac
 import io
 import os
-import secrets
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -466,64 +464,17 @@ async def get_patient_scan_image(patient_id: str):
         raise HTTPException(status_code=500, detail=f"Scan transcoding failed: {str(e)}")
 
 
-SESSION_TTL_SECONDS = 8 * 3600
-_ROLE_RANK = {"viewer": 0, "attending": 1}
-# Used only when SULCUS_SESSION_SECRET is unset: tokens then stop working when the process restarts,
-# which is safe, unlike a hard-coded default secret that anyone can read in the source.
-_EPHEMERAL_SESSION_SECRET = secrets.token_hex(32)
-_FAILED_LOGINS: dict = {}
-_FAILED_LOGIN_LOCK = Lock()
-_MAX_FAILED_LOGINS = 5
-_FAILED_LOGIN_WINDOW_SECONDS = 15 * 60
-
-
-def _session_secret() -> bytes:
-    return (os.environ.get("SULCUS_SESSION_SECRET") or _EPHEMERAL_SESSION_SECRET).encode("utf-8")
-
-
-def _sign_session(role: str, actor: str, issued_at: int) -> str:
-    return hmac.new(_session_secret(), f"{role}|{actor}|{issued_at}".encode("utf-8"), hashlib.sha256).hexdigest()
-
-
-def _clean_actor(value: str, default: str) -> str:
-    cleaned = "".join(ch for ch in str(value or "") if ch.isalnum() or ch in "-_. ").strip()[:64]
-    return cleaned or default
-
-
-def _require_session(authorization: str = None, required_role: str = "attending") -> dict:
-    """Verifies a signed, unexpired session token and enforces the minimum role. Missing token is 401."""
-    if not authorization:
-        raise HTTPException(status_code=401, detail="Sign-in required")
-    token = authorization.replace("Bearer ", "", 1).strip()
-    parts = token.split("|")
-    if len(parts) != 5 or parts[0] != "slc":
-        raise HTTPException(status_code=401, detail="Invalid session token")
-    _, role, actor, issued_at_raw, sig = parts
-    if role not in _ROLE_RANK or not issued_at_raw.isdigit():
-        raise HTTPException(status_code=401, detail="Invalid session token")
-    issued_at = int(issued_at_raw)
-    if not hmac.compare_digest(sig, _sign_session(role, actor, issued_at)):
-        raise HTTPException(status_code=401, detail="Invalid session token")
-    now = int(time.time())
-    if issued_at > now + 60 or now - issued_at > SESSION_TTL_SECONDS:
-        raise HTTPException(status_code=401, detail="Session expired, sign in again")
-    if _ROLE_RANK[role] < _ROLE_RANK.get(required_role, 1):
-        raise HTTPException(status_code=403, detail=f"{required_role.capitalize()} role required for this action")
-    return {"role": role, "actor": actor}
-
-
-def _check_login_throttle(client_key: str) -> None:
-    now = time.time()
-    with _FAILED_LOGIN_LOCK:
-        recent = [t for t in _FAILED_LOGINS.get(client_key, []) if now - t < _FAILED_LOGIN_WINDOW_SECONDS]
-        _FAILED_LOGINS[client_key] = recent
-        if len(recent) >= _MAX_FAILED_LOGINS:
-            raise HTTPException(status_code=429, detail="Too many failed sign-in attempts, try again later")
-
-
-def _record_failed_login(client_key: str) -> None:
-    with _FAILED_LOGIN_LOCK:
-        _FAILED_LOGINS.setdefault(client_key, []).append(time.time())
+# Auth lives in api/auth.py (shared with v2). Module-level aliases keep the v1 handlers below unchanged.
+from api import auth as _auth  # noqa: E402
+from api.auth import (  # noqa: E402
+    SESSION_TTL_SECONDS,
+    MAX_FAILED_LOGINS as _MAX_FAILED_LOGINS,
+    sign_session as _sign_session,
+    clean_actor as _clean_actor,
+    require_session as _require_session,
+    check_login_throttle as _check_login_throttle,
+    record_failed_login as _record_failed_login,
+)
 
 
 @router.post("/patient-notes")

@@ -1,0 +1,16 @@
+# Runtime for the slim serving image (API v2): ONNX Runtime + numpy, no torch.
+# Training/export dependencies live in requirements.txt (legacy, includes torch) and requirements-train.txt.
+numpy>=1.24.0,<3
+scipy>=1.10.0
+opencv-python-headless>=4.8.0
+pillow>=10.0.0
+pydicom>=2.4.0
+nibabel>=5.1.0
+h5py>=3.8.0
+onnxruntime>=1.17.0
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+python-multipart>=0.0.6
+pydantic>=2.0.0
+azure-storage-blob>=12.19.0
+azure-data-tables>=12.5.0

@@ -1,0 +1,275 @@
+"""API v2 (docs/API_V2_CONTRACT.md): the routes the redesigned frontend in web/ uses. No torch is imported here."""
+from __future__ import annotations
+
+import json
+import os
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter, Body, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse
+
+from api import auth
+
+ROOT = Path(__file__).resolve().parents[2]
+METRICS_DIR = ROOT / "reports" / "metrics"
+REGISTRY_PATH = ROOT / "models" / "model_registry.json"
+PIPELINE_MANIFEST = ROOT / "models" / "pipeline" / "pipeline_manifest.json"
+APP_VERSION = "3.0.0"
+MAX_SLICE_UPLOAD = 35 * 1024 * 1024
+CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
+FILE_NAME_RE = re.compile(r"^[a-z0-9_]+\.nii\.gz$")
+
+router = APIRouter(prefix="/api/v2", tags=["v2"])
+
+LIMITATIONS = [
+    "Research prototype. Not a medical device and not for clinical decisions.",
+    "The 2D slice model was trained and tested on one public dataset (Figshare, Cheng et al.; 233 patients); "
+    "it has no external validation on another hospital's scanners.",
+    "Calibration (temperature, conformal threshold, OOD threshold, confidence threshold) was fitted on the "
+    "validation fold only. On the test split, conformal coverage is 91.6% against a 95% target and selective "
+    "accuracy is 92.4% against a 95% target: the guarantees are not met and are reported as measured.",
+    "Segmentation Dice is 0.53 on test: masks and RANO measurements are rough estimates.",
+    "Measurements need correct pixel spacing. Spacing is read from DICOM tags; for other formats the value "
+    "you enter is assumed to apply to the uploaded image.",
+    "The model sees one slice, not a volume, and only three tumour classes; any other finding (including a "
+    "normal scan) is forced into one of the three classes unless flagged as out of distribution.",
+    "The out-of-distribution check (energy score) is weak: in our own testing a synthetic drawing of two circles "
+    "was accepted as Meningioma with 94% confidence. Do not rely on it to reject non-MRI or non-T1-CE images.",
+]
+
+
+def _read_json(path: Path) -> Optional[Dict[str, Any]]:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _cases_dir() -> Path:
+    return Path(os.getenv("CASES_DIR", str(ROOT / "cases")))
+
+
+def _pipeline_status() -> Dict[str, Any]:
+    manifest = _read_json(PIPELINE_MANIFEST)
+    if manifest and manifest.get("status") == "active":
+        return {"status": "active", "sha256": manifest.get("sha256")}
+    return {"status": "not_trained", "sha256": None}
+
+
+def _registry() -> Dict[str, Any]:
+    return _read_json(REGISTRY_PATH) or {}
+
+
+# ---------------------------------------------------------------------------------------------------------- meta
+@router.get("/meta")
+def get_meta() -> Dict[str, Any]:
+    reg = _registry()
+    models: List[Dict[str, Any]] = [
+        {"model_id": m["model_id"], "task": "2d_slice", "status": "active", "sha256": m.get("sha256")}
+        for m in reg.get("active_production_models", [])
+    ]
+    p3d = _pipeline_status()
+    models.append({"model_id": "sulcus-glioma-3d-v1", "task": "3d_glioma_pipeline", **p3d})
+    return {
+        "app_version": APP_VERSION,
+        "research_use_only": True,
+        "models": models,
+        "withdrawn": [
+            {"model_id": m["model_id"], "reason": m.get("withdrawn_reason", "")} for m in reg.get("withdrawn_models", [])
+        ],
+        "attending_sign_in_enabled": auth.attending_sign_in_enabled(),
+    }
+
+
+# ------------------------------------------------------------------------------------------------------ evidence
+def _ci(metrics: Dict[str, Any], key: str) -> Optional[Dict[str, float]]:
+    m = metrics.get(key)
+    return {"value": m["value"], "ci_low": m["ci_low"], "ci_high": m["ci_high"]} if m else None
+
+
+@lru_cache(maxsize=1)
+def _slice_evidence() -> Optional[Dict[str, Any]]:
+    bench = _read_json(METRICS_DIR / "benchmark_results.json")
+    cal = _read_json(METRICS_DIR / "slice_calibration.json")
+    leak = _read_json(METRICS_DIR / "leakage_audit_comparison.json")
+    if not bench or not cal:
+        return None
+    test = bench["held_out_test_results"]
+    tm = cal["test_metrics"]
+    labels = ["Meningioma", "Glioma", "Pituitary"]
+    return {
+        "test_set": {**cal["test_set"], "source": "Figshare brain tumour dataset (Cheng et al.), patient-level split"},
+        "overall": {
+            "accuracy": _ci(tm, "accuracy"),
+            "balanced_accuracy": _ci(tm, "balanced_accuracy"),
+            "macro_f1": {"value": round(test["overall"]["macro_f1"], 4), "ci_low": None, "ci_high": None},
+            "auroc_macro": {"value": round(test["overall"]["auroc_macro"], 4), "ci_low": None, "ci_high": None},
+            "ece_after_temperature": _ci(tm, "ece"),
+            "ece_before_temperature": cal.get("test_ece_before_temperature"),
+        },
+        "per_class": {
+            k: {"precision": round(v["precision"], 3), "recall": round(v["recall"], 3), "f1": round(v["f1_score"], 3),
+                "support": v["support"]}
+            for k, v in test["per_class"].items()
+        },
+        "confusion_matrix": {"labels": labels, "matrix": test["confusion_matrix"]},
+        "segmentation": {
+            "dice": _ci(tm, "dice_mean"),
+            "iou": round(test["segmentation"]["mean_intersection_over_union"], 4),
+        },
+        "uncertainty": {
+            "conformal_target_coverage": 1 - cal["calibration"]["conformal"]["alpha"],
+            "conformal_coverage": _ci(tm, "conformal_coverage"),
+            "conformal_mean_set_size": _ci(tm, "conformal_mean_set_size"),
+            "selective_target_accuracy": cal["calibration"]["selective"]["target_validation_accuracy"],
+            "selective_coverage": _ci(tm, "selective_coverage"),
+            "selective_accuracy": _ci(tm, "selective_accuracy"),
+            "fitted_on": cal["calibration"]["fitted_on"],
+            "note": "Thresholds fitted on validation only; test numbers are what they are, targets not met.",
+        },
+        "bootstrap": cal.get("bootstrap"),
+        "leakage": {
+            "patient_split_leakage_pct": leak["gold_standard_patient_split"]["patient_leakage_percentage"],
+            "naive_split_leakage_pct": leak["naive_slice_split"]["patient_leakage_percentage"],
+        } if leak else None,
+    }
+
+
+def _pipeline_evidence() -> Optional[Dict[str, Any]]:
+    """reports/metrics/pipeline/summary.json, but never a synthetic smoke-test run (those numbers mean nothing)."""
+    summary = _read_json(METRICS_DIR / "pipeline" / "summary.json")
+    if not summary or summary.get("status") == "synthetic_smoke_test":
+        return None
+    return summary
+
+
+@router.get("/evidence")
+def get_evidence() -> Dict[str, Any]:
+    reg = _registry()
+    return {
+        "slice_model": _slice_evidence(),
+        "pipeline_3d": _pipeline_evidence(),
+        "limitations": LIMITATIONS,
+        "withdrawn": [
+            {"model_id": m["model_id"], "reason": m.get("withdrawn_reason", ""),
+             "details_path": "reports/metrics/withdrawn/README.md"}
+            for m in reg.get("withdrawn_models", [])
+        ],
+    }
+
+
+# ------------------------------------------------------------------------------------------------ slice analysis
+@router.post("/slice/analyze")
+async def analyze_slice(
+    file: UploadFile = File(...),
+    pixel_spacing_mm: float = Query(0.8, gt=0.05, le=5.0),
+    slice_thickness_mm: float = Query(3.0, gt=0.1, le=20.0),
+) -> Dict[str, Any]:
+    from src.serving.slice_service import ServingBundleMissing, get_slice_service
+
+    content = await file.read(MAX_SLICE_UPLOAD + 1)
+    if len(content) > MAX_SLICE_UPLOAD:
+        raise HTTPException(status_code=413, detail="File too large (limit 35 MB)")
+    if not content:
+        raise HTTPException(status_code=400, detail="Empty upload")
+    try:
+        service = get_slice_service()
+    except ServingBundleMissing as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    try:
+        result = await run_in_threadpool(
+            service.analyze, content, file.filename or "scan.png", pixel_spacing_mm, slice_thickness_mm
+        )
+    except (ValueError, ImportError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    auth.audit("SLICE_ANALYZED", "anonymous", {
+        "label": result["prediction"]["label"], "accepted": result["decision"]["accepted"],
+    })
+    return result
+
+
+# ----------------------------------------------------------------------------------------------------------- cases
+def _case_path(case_id: str) -> Path:
+    if not CASE_ID_RE.match(case_id):
+        raise HTTPException(status_code=404, detail="Case not found")
+    path = _cases_dir() / case_id
+    if not (path / "case.json").is_file():
+        raise HTTPException(status_code=404, detail="Case not found")
+    return path
+
+
+@router.get("/cases")
+def list_cases() -> Dict[str, Any]:
+    root = _cases_dir()
+    out = []
+    if root.is_dir():
+        for d in sorted(root.iterdir()):
+            case = _read_json(d / "case.json") if d.is_dir() and CASE_ID_RE.match(d.name) else None
+            if not case:
+                continue
+            preds = case.get("predictions", {})
+            out.append({
+                "case_id": case.get("case_id", d.name),
+                "source": case.get("source"),
+                "age": case.get("demographics", {}).get("age"),
+                "sex": case.get("demographics", {}).get("sex"),
+                "integrated_diagnosis": preds.get("integrated_diagnosis"),
+                "ground_truth": case.get("ground_truth"),
+                "thumbnail_png": case.get("thumbnail_png"),
+            })
+    return {"cases": out}
+
+
+@router.get("/cases/{case_id}")
+def get_case(case_id: str) -> Dict[str, Any]:
+    case = _read_json(_case_path(case_id) / "case.json")
+    if case is None:
+        raise HTTPException(status_code=500, detail="Case record is unreadable")
+    case.pop("thumbnail_png", None)
+    return case
+
+
+@router.get("/cases/{case_id}/files/{name}")
+def get_case_file(case_id: str, name: str):
+    if not FILE_NAME_RE.match(name):
+        raise HTTPException(status_code=404, detail="File not found")
+    path = _case_path(case_id) / name
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="File not found")
+    return FileResponse(path, media_type="application/gzip", filename=name,
+                        headers={"Cache-Control": "public, max-age=86400"})
+
+
+# ------------------------------------------------------------------------------------------------------------ jobs
+@router.post("/jobs", status_code=202)
+async def create_job(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
+    auth.require_session(authorization, required_role="attending")
+    if _pipeline_status()["status"] != "active":
+        raise HTTPException(status_code=503, detail="3D pipeline not trained yet")
+    raise HTTPException(status_code=501, detail="3D job submission is not wired up in this build")
+
+
+@router.get("/jobs/{job_id}")
+def get_job(job_id: str) -> Dict[str, Any]:
+    raise HTTPException(status_code=404, detail="Job not found")
+
+
+# ------------------------------------------------------------------------------------------------------------ auth
+@router.post("/auth/session")
+def create_session(request: Request, payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    client_key = request.client.host if request.client else "unknown"
+    is_guest = bool(payload.get("is_guest", False))
+    session = auth.issue_session(
+        client_key, payload.get("name"), payload.get("name"), is_guest, payload.get("access_code")
+    )
+    return {k: session[k] for k in ("session_token", "role", "name", "expires_in_seconds")}
+
+
+@router.get("/audit")
+def get_audit(limit: int = Query(50, ge=1, le=200), authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
+    auth.require_session(authorization, required_role="attending")
+    return {"events": auth.recent_audit(limit)}

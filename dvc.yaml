@@ -31,15 +31,28 @@ stages:
       - reports/metrics/physics_robustness_results.json:
           cache: false
 
-  calibrate_selective_abstention:
-    cmd: python scripts/calibrate_risk_coverage.py
+  calibrate_slice_model:
+    cmd: python scripts/calibrate_slice_model.py
     deps:
-      - scripts/calibrate_risk_coverage.py
+      - scripts/calibrate_slice_model.py
       - models/checkpoints/neurovision_dualhead_best.pt
-      - src/inference/selective_classifier.py
-    metrics:
-      - reports/metrics/selective_risk_coverage_calibration.json:
+    outs:
+      - models/checkpoints/neurovision_dualhead_best.calibration.json:
           cache: false
+    metrics:
+      - reports/metrics/slice_calibration.json:
+          cache: false
+
+  export_serving_bundle:
+    cmd: python scripts/export_serving_bundle.py && python scripts/verify_serving_parity.py
+    deps:
+      - scripts/export_serving_bundle.py
+      - scripts/verify_serving_parity.py
+      - src/serving/
+      - models/checkpoints/neurovision_dualhead_best.pt
+      - models/checkpoints/neurovision_dualhead_best.calibration.json
+    outs:
+      - models/serving/
 
   regression_gate:
     cmd: python scripts/ci_regression_gate.py
@@ -47,4 +60,4 @@ stages:
       - scripts/ci_regression_gate.py
       - reports/metrics/benchmark_results.json
       - reports/metrics/physics_robustness_results.json
-      - reports/metrics/selective_risk_coverage_calibration.json
+      - reports/metrics/slice_calibration.json
