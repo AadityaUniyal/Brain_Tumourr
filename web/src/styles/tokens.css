@@ -1,0 +1,147 @@
+/* Sulcus design tokens. Light is the default; dark applies via prefers-color-scheme unless the user
+   picked a theme (data-theme on <html>). Text/background pairs are chosen for WCAG AA (>= 4.5:1). */
+:root {
+  color-scheme: light;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #edf0f3;
+  --border: #d3d9e0;
+  --border-strong: #9aa6b2;
+  --text: #16202a;
+  --text-muted: #4b5866;
+  --accent: #1c5a8a;
+  --accent-hover: #164a72;
+  --accent-contrast: #ffffff;
+  --accent-soft: #e5eef6;
+  --focus: #b4530a;
+
+  --accept-bg: #e7eff7;
+  --accept-fg: #143e60;
+  --accept-border: #1c5a8a;
+  --abstain-bg: #fcf1dd;
+  --abstain-fg: #6e4400;
+  --abstain-border: #b97b10;
+  --abstain-stripe: rgba(185, 123, 16, 0.14);
+  --danger-bg: #fbe9e7;
+  --danger-fg: #9f1f14;
+  --danger-border: #c7372a;
+  --mock-bg: #f1ebfa;
+  --mock-fg: #5a2f8f;
+  --mock-border: #8a5cc4;
+
+  --seg-1: #d0453f; /* necrotic core */
+  --seg-2: #d49a1c; /* oedema */
+  --seg-3: #2a8f86; /* enhancing tumour */
+  --chart-model: #1c5a8a;
+  --chart-band: rgba(28, 90, 138, 0.18);
+  --chart-baseline: #6b7684;
+  --chart-grid: #e1e6eb;
+
+  --radius: 8px;
+  --radius-sm: 5px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --shadow: 0 1px 2px rgba(16, 24, 32, 0.06), 0 1px 1px rgba(16, 24, 32, 0.04);
+  --max-width: 72rem;
+  --transition: 140ms ease;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e1318;
+  --surface: #151c23;
+  --surface-2: #1c252e;
+  --border: #2b3742;
+  --border-strong: #4d5d6c;
+  --text: #e4e9ee;
+  --text-muted: #a2afbb;
+  --accent: #7db6e6;
+  --accent-hover: #a2cbef;
+  --accent-contrast: #0a141d;
+  --accent-soft: #19293a;
+  --focus: #f0a35e;
+
+  --accept-bg: #142536;
+  --accept-fg: #bcdaf4;
+  --accept-border: #5d9fd6;
+  --abstain-bg: #2c2210;
+  --abstain-fg: #f1c672;
+  --abstain-border: #b9852a;
+  --abstain-stripe: rgba(241, 198, 114, 0.09);
+  --danger-bg: #351714;
+  --danger-fg: #ffb0a8;
+  --danger-border: #d0584c;
+  --mock-bg: #261d36;
+  --mock-fg: #d3b8f7;
+  --mock-border: #8c64c6;
+
+  --seg-1: #f0706a;
+  --seg-2: #f0bf4c;
+  --seg-3: #4cc2b6;
+  --chart-model: #7db6e6;
+  --chart-band: rgba(125, 182, 230, 0.2);
+  --chart-baseline: #9aa6b2;
+  --chart-grid: #26313b;
+  --shadow: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0e1318;
+    --surface: #151c23;
+    --surface-2: #1c252e;
+    --border: #2b3742;
+    --border-strong: #4d5d6c;
+    --text: #e4e9ee;
+    --text-muted: #a2afbb;
+    --accent: #7db6e6;
+    --accent-hover: #a2cbef;
+    --accent-contrast: #0a141d;
+    --accent-soft: #19293a;
+    --focus: #f0a35e;
+    --accept-bg: #142536;
+    --accept-fg: #bcdaf4;
+    --accept-border: #5d9fd6;
+    --abstain-bg: #2c2210;
+    --abstain-fg: #f1c672;
+    --abstain-border: #b9852a;
+    --abstain-stripe: rgba(241, 198, 114, 0.09);
+    --danger-bg: #351714;
+    --danger-fg: #ffb0a8;
+    --danger-border: #d0584c;
+    --mock-bg: #261d36;
+    --mock-fg: #d3b8f7;
+    --mock-border: #8c64c6;
+    --seg-1: #f0706a;
+    --seg-2: #f0bf4c;
+    --seg-3: #4cc2b6;
+    --chart-model: #7db6e6;
+    --chart-band: rgba(125, 182, 230, 0.2);
+    --chart-baseline: #9aa6b2;
+    --chart-grid: #26313b;
+    --shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

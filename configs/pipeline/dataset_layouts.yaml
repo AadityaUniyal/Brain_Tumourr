@@ -1,0 +1,101 @@
+# Dataset folder layouts used by src/pipeline/data/loaders.py.
+#
+# !!! VERIFY EVERY PATTERN BELOW AGAINST YOUR REAL DOWNLOAD BEFORE USE !!!
+# These patterns were written from memory of the public releases, not checked against
+# the files. Folder names, file suffixes, ID formats, metadata column names and units
+# change between releases. Run `python scripts/pipeline/build_manifest.py ... --dry-run`
+# and read the printed counts/missing-file report before trusting a manifest.
+#
+# Placeholders: {root} = the dataset root you pass on the command line,
+#               {sid}  = the subject folder name.
+# Glob patterns (with *) are allowed in file patterns; exactly one match is required.
+
+brats2021:
+  dataset_name: BraTS2021
+  # Subject folders, e.g. <root>/BraTS2021_00000/
+  subject_glob: "BraTS2021_*"
+  files:
+    t1: "{sid}_t1.nii.gz"
+    t1ce: "{sid}_t1ce.nii.gz"
+    t2: "{sid}_t2.nii.gz"
+    flair: "{sid}_flair.nii.gz"
+    seg: "{sid}_seg.nii.gz"
+  # BraTS 2021 segmentation labels: 1 = necrotic core, 2 = oedema, 4 = enhancing (VERIFY;
+  # BraTS 2023+ uses 3 for enhancing). Mapped to the internal convention 1/2/3.
+  seg_label_map: {0: 0, 1: 1, 2: 2, 4: 3}
+  site: unknown   # BraTS does not ship per-case site in the training release (VERIFY)
+
+ucsf_pdgm:
+  dataset_name: UCSF-PDGM
+  # e.g. <root>/UCSF-PDGM-0004_nifti/UCSF-PDGM-0004_T1.nii.gz (VERIFY)
+  subject_glob: "UCSF-PDGM-*_nifti"
+  subject_id_regex: "^(UCSF-PDGM-\\d+)_nifti$"
+  files:
+    t1: "{sid}_T1.nii.gz"
+    t1ce: "{sid}_T1c.nii.gz"
+    t2: "{sid}_T2.nii.gz"
+    flair: "{sid}_FLAIR.nii.gz"
+    seg: "{sid}_tumor_segmentation.nii.gz"
+  seg_label_map: {0: 0, 1: 1, 2: 2, 4: 3}   # VERIFY against the release notes
+  metadata_csv: "UCSF-PDGM-metadata_v2.csv"   # relative to {root} (VERIFY file name)
+  # Metadata IDs may use a different zero padding than the folders (e.g. UCSF-PDGM-004
+  # vs UCSF-PDGM-0004). IDs are normalised to "<prefix>-<int>" on both sides before joining.
+  id_normalise_regex: "^(UCSF-PDGM)-0*(\\d+)$"
+  columns:            # VERIFY every column name
+    subject_id: "ID"
+    age: "Age at MRI"
+    sex: "Sex"
+    idh: "IDH"
+    codel_1p19q: "1p/19q"
+    mgmt: "MGMT status"
+    os: "OS"
+    deceased: "1-dead 0-alive"
+  os_unit: days       # VERIFY (days vs months)
+  site: UCSF
+
+tcga:
+  dataset_name: TCGA
+  # BraTS-TCGA pre-operative NIfTI + expert segmentations (Bakas et al. 2017), e.g.
+  # <root>/TCGA-02-0003/TCGA-02-0003_1997.06.13_t1.nii.gz (VERIFY; the date part varies)
+  subject_glob: "TCGA-*"
+  subject_id_regex: "^(TCGA-[A-Z0-9]{2}-[A-Z0-9]{4})"
+  files:
+    t1: "{sid}*_t1.nii.gz"
+    t1ce: "{sid}*_t1Gd.nii.gz"
+    t2: "{sid}*_t2.nii.gz"
+    flair: "{sid}*_flair.nii.gz"
+    seg: "{sid}*_GlistrBoost_ManuallyCorrected.nii.gz"   # VERIFY (some cases may only have GlistrBoost)
+  seg_label_map: {0: 0, 1: 1, 2: 2, 4: 3}   # VERIFY
+  # Clinical/molecular labels: a cBioPortal export you download yourself (TSV).
+  clinical_tsv: "tcga_clinical.tsv"   # relative to {root} or absolute (VERIFY)
+  columns:            # VERIFY: cBioPortal column names differ between studies/exports
+    patient_id: "Patient ID"
+    age: "Diagnosis Age"
+    sex: "Sex"
+    idh: "IDH status"
+    codel_1p19q: "1p/19q status"
+    mgmt: "MGMT status"
+    os: "Overall Survival (Months)"
+    os_status: "Overall Survival Status"
+  os_unit: months
+  # Site = TCGA tissue source site code (2 characters after "TCGA-"); used for subgroups only.
+  site_from_id_regex: "^TCGA-([A-Z0-9]{2})-"
+
+# Value vocabularies: raw strings (lower-cased, stripped) mapped to curated values.
+# Anything not listed becomes MISSING (never a default class).
+label_vocab:
+  idh:
+    mutant: [mutant, mutated, "idh-mutant", "idh mutant", mut, "1", "true", positive]
+    wildtype: [wildtype, "wild-type", "wild type", wt, "idh-wildtype", "0", "false", negative]
+  codel_1p19q:
+    codeleted: [codeleted, "co-deleted", codel, "1p/19q codeleted", "relative co-deletion", "1", "true"]
+    non-codeleted: [non-codeleted, "non-codel", intact, "not codeleted", "no codeletion", "0", "false"]
+  mgmt:
+    methylated: [methylated, positive, "1", "true"]
+    unmethylated: [unmethylated, negative, "0", "false"]
+  sex:
+    M: [m, male]
+    F: [f, female]
+  deceased:
+    "1": ["1", dead, deceased, "1:deceased", "true"]
+    "0": ["0", alive, living, "0:living", "false"]

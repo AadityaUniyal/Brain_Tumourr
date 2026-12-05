@@ -1,0 +1,241 @@
+// Types mirroring docs/API_V2_CONTRACT.md. All JSON is snake_case; probabilities 0–1; mm, cm³.
+// Where the contract is silent, the assumption is stated in a comment.
+
+export type ModelStatus = 'active' | 'not_trained' | 'withdrawn';
+export type Role = 'viewer' | 'attending';
+export type Sex = 'M' | 'F';
+
+export interface ErrorBody {
+  detail: string;
+}
+
+// GET /api/v2/meta
+export interface MetaModel {
+  model_id: string;
+  task: string; // '2d_slice' | '3d_glioma_pipeline' (open string for future tasks)
+  status: ModelStatus;
+  sha256: string | null;
+}
+export interface MetaWithdrawn {
+  model_id: string;
+  reason: string;
+}
+export interface Meta {
+  app_version: string;
+  research_use_only: boolean;
+  models: MetaModel[];
+  withdrawn: MetaWithdrawn[];
+  attending_sign_in_enabled: boolean;
+}
+
+// GET /api/v2/evidence
+export interface PerClassMetrics {
+  precision: number;
+  recall: number;
+  f1: number;
+  support: number;
+}
+/** A measured value with its patient-level bootstrap 95% CI (bounds null when no CI was computed). */
+export interface MetricCI {
+  value: number;
+  ci_low: number | null;
+  ci_high: number | null;
+}
+export interface SliceModelEvidence {
+  test_set: { slices: number; patients: number; source: string };
+  overall: {
+    accuracy: MetricCI;
+    balanced_accuracy: MetricCI;
+    macro_f1: MetricCI;
+    auroc_macro: MetricCI;
+    ece_after_temperature: MetricCI;
+    ece_before_temperature: number | null;
+  };
+  per_class: Record<string, PerClassMetrics>;
+  confusion_matrix: { labels: string[]; matrix: number[][] };
+  segmentation: { dice: MetricCI; iou: number };
+  uncertainty: {
+    conformal_target_coverage: number;
+    conformal_coverage: MetricCI;
+    conformal_mean_set_size: MetricCI;
+    selective_target_accuracy: number;
+    selective_coverage: MetricCI;
+    selective_accuracy: MetricCI;
+    fitted_on: string;
+    note: string;
+  };
+  bootstrap: { unit: string; replicates: number; interval: string } | null;
+  leakage: { patient_split_leakage_pct: number; naive_split_leakage_pct: number } | null;
+}
+
+/**
+ * ASSUMPTION: the contract only says "per task, rows for each model/baseline with metric, value, ci_low,
+ * ci_high, split". We assume `{ "tasks": { "<task>": Pipeline3dRow[] } }`; a bare `{ "<task>": rows }`
+ * object is also accepted by `normalisePipeline3d`.
+ */
+export interface Pipeline3dRow {
+  model: string;
+  metric: string;
+  value: number;
+  ci_low: number | null;
+  ci_high: number | null;
+  split: 'internal_cv' | 'external_tcga' | string;
+  n?: number;
+}
+export interface Pipeline3dSummary {
+  tasks: Record<string, Pipeline3dRow[]>;
+}
+
+export interface EvidenceWithdrawn {
+  model_id: string;
+  reason: string;
+  details_path?: string;
+}
+export interface Evidence {
+  slice_model: SliceModelEvidence;
+  pipeline_3d: Pipeline3dSummary | Record<string, Pipeline3dRow[]> | null;
+  limitations: string[];
+  withdrawn: EvidenceWithdrawn[];
+}
+
+// POST /api/v2/slice/analyze
+export type Point = [number, number];
+export interface SliceAnalysis {
+  prediction: {
+    label: string;
+    probabilities: Record<string, number>;
+    conformal_set: string[];
+    coverage_target: number;
+  };
+  decision: {
+    accepted: boolean;
+    reasons: string[];
+    ood: { energy: number; threshold: number; is_ood: boolean };
+  };
+  measurements: {
+    pixel_spacing_mm: number;
+    spacing_from_dicom: boolean;
+    area_mm2: number;
+    // ASSUMPTION: rano may be null when no tumour is segmented (contract shows only the populated case).
+    rano: {
+      major_mm: number;
+      minor_mm: number;
+      product_cm2: number;
+      major_line: [Point, Point];
+      minor_line: [Point, Point];
+    } | null;
+  };
+  images: {
+    size: [number, number];
+    slice_png: string;
+    mask_png: string;
+    cam_png: string;
+  };
+  model: { model_id: string; sha256: string };
+}
+
+// GET /api/v2/cases
+export interface IntegratedDiagnosisSummary {
+  label: string;
+  abstained: boolean;
+}
+export interface GroundTruthSummary {
+  idh: string;
+  codeletion_1p19q: string;
+}
+export interface CaseSummary {
+  case_id: string;
+  source: string;
+  age: number;
+  sex: Sex;
+  integrated_diagnosis: IntegratedDiagnosisSummary;
+  ground_truth: GroundTruthSummary;
+  thumbnail_png: string;
+}
+export interface CaseList {
+  cases: CaseSummary[];
+}
+
+// GET /api/v2/cases/{id}
+export type SequenceName = 't1' | 't1ce' | 't2' | 'flair';
+export interface VolumeRef {
+  name: SequenceName | string;
+  url: string;
+}
+export interface SurvivalPoint {
+  month: number;
+  survival: number;
+}
+export interface SurvivalCiPoint {
+  month: number;
+  low: number;
+  high: number;
+}
+export interface CaseDetail {
+  case_id: string;
+  source: string;
+  demographics: { age: number; sex: Sex };
+  volumes: VolumeRef[];
+  segmentation: { url: string; labels: Record<string, string> };
+  qc: { segmentation_quality: number; passed: boolean; method: string };
+  volumetrics: { enhancing_cm3: number; necrotic_cm3: number; oedema_cm3: number; total_cm3: number };
+  location: { hemisphere: string; crosses_midline: boolean; centroid_mm: [number, number, number] };
+  predictions: {
+    idh_mutant: { probability: number | null; conformal_set: string[] | null; abstained: boolean };
+    codeletion_1p19q: {
+      probability: number | null;
+      conformal_set: string[] | null;
+      abstained: boolean;
+      not_applicable_reason?: string | null;
+    };
+    integrated_diagnosis: { label: string; abstained: boolean; reasons: string[] };
+    survival: {
+      curve: SurvivalPoint[];
+      curve_ci: SurvivalCiPoint[];
+      baseline_age_sex_curve: SurvivalPoint[];
+      median_months: number | null;
+    };
+  };
+  explanations: { feature: string; direction: string; contribution: number }[];
+  ground_truth: {
+    idh: string;
+    codeletion_1p19q: string;
+    os_months: number | null;
+    deceased: boolean | null;
+  };
+  model: { model_id: string; sha256: string };
+}
+
+// POST /api/v2/jobs, GET /api/v2/jobs/{id}
+export interface JobCreated {
+  job_id: string;
+}
+export type JobStatus = 'queued' | 'running' | 'done' | 'failed';
+export interface Job {
+  job_id: string;
+  status: JobStatus;
+  case_id: string | null;
+  error: string | null;
+}
+
+// POST /api/v2/auth/session
+export type SessionRequest =
+  | { is_guest: true }
+  | { is_guest: false; name: string; access_code: string };
+export interface SessionResponse {
+  session_token: string;
+  role: Role;
+  name: string;
+  expires_in_seconds: number;
+}
+
+// GET /api/v2/audit
+export interface AuditEvent {
+  timestamp: string;
+  event_type: string;
+  actor_id: string;
+  details: Record<string, unknown>;
+}
+export interface AuditLog {
+  events: AuditEvent[];
+}

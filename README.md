@@ -30,20 +30,30 @@ Held-out test set: **474 slices from 35 patients** never seen in training (Figsh
 
 | Metric | Value |
 |---|---|
-| Accuracy | 88.2% |
-| Balanced accuracy | 86.9% |
+| Accuracy | 88.2% (95% CI 81.0–93.7%) |
+| Balanced accuracy | 86.9% (78.1–93.3%) |
 | Macro F1 | 0.873 |
 | Macro AUROC | 0.978 |
-| Expected calibration error | 0.039 |
-| Segmentation Dice (mean) | 0.528 |
+| Expected calibration error (15-bin, uncalibrated) | 0.039 |
+| Segmentation Dice (mean) | 0.528 (0.455–0.592) |
 
 Per class (recall): glioma 91.7%, pituitary 92.9%, meningioma 76.1% (meningioma ↔ glioma is the main confusion).
 Source: [benchmark_results.json](reports/metrics/benchmark_results.json).
 
-**Selective prediction.** Accepting only confident, single-class, in-distribution predictions gives 98.9%
-accuracy on the 58% of test slices it accepts ([selective_risk_coverage_calibration.json](reports/metrics/selective_risk_coverage_calibration.json)).
-Caveat: the operating threshold was chosen on the same test set, so this number is optimistic until it is
-re-tuned on a validation split.
+**Calibrated uncertainty (fitted on validation only).** Temperature (T = 0.78), the conformal threshold, the
+energy OOD threshold and the confidence threshold were all fitted on validation fold 0 (488 slices, 40 patients),
+then measured once on the test split, with patient-level bootstrap 95% CIs
+([slice_calibration.json](reports/metrics/slice_calibration.json), [calibrate_slice_model.py](scripts/calibrate_slice_model.py)):
+
+| On the test split | Target | Measured (95% CI) |
+|---|---|---|
+| Conformal set coverage | 95% | 91.6% (85.2–96.3%), mean set size 1.07 |
+| Selective accuracy on accepted slices | 95% | 92.4% (86.2–96.7%) at 89.0% coverage |
+| ECE after temperature scaling | — | 0.045 (0.025–0.103), 0.051 before |
+
+Neither 95% target is met on test. The thresholds were not re-tuned on the test set to make them pass. The earlier
+"98.9% selective accuracy" was tuned on the test set and is superseded
+([reports/metrics/superseded/](reports/metrics/superseded/)). The CI gate enforces 90% regression floors, not 95%.
 
 ### Limitations (read before citing)
 

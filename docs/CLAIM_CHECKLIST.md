@@ -19,7 +19,7 @@ Scope: the served DualHead 2D slice model only. The radiogenomics/survival model
 | | 11 | Inputs, outputs, losses | ✅ 3×128×128 slice; class + mask; cross-entropy + Dice-based losses. |
 | | 12 | Software / hardware | ✅ PyTorch 2, Python 3.10–3.13, `requirements.txt`. |
 | Evaluation | 13 | Metrics | ✅ Accuracy, balanced accuracy, macro F1, AUROC, ECE, Dice/IoU. |
-| | 14 | Uncertainty | ⚠️ Conformal sets and selective prediction implemented, but the selective threshold was tuned on the test set; confidence intervals not yet reported. |
+| | 14 | Uncertainty | ⚠️ Calibration fitted on validation only, patient-level bootstrap CIs reported; conformal coverage (91.6%) and selective accuracy (92.4%) miss their 95% targets on test. |
 | | 15 | Explainability | ✅ Grad-CAM. |
 | | — | External validation | ❌ None: single institution only. |
 | Results | 16 | Demographics | ❌ The Figshare dataset has no age/sex data, so subgroup analysis is not possible. |

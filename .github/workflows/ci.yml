@@ -19,10 +19,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt pytest pytest-asyncio httpx
+      - name: Export ONNX serving bundle (parity-checked against PyTorch)
+        run: |
+          python scripts/export_serving_bundle.py
       - name: Run Automated Test Suite
         run: |
           python -m pytest tests/ --ignore=tests/locustfile.py -v
-      - name: Run MLOps Clinical Regression Gate
+      - name: Run regression floors
         run: |
           python scripts/ci_regression_gate.py
 
@@ -32,12 +35,38 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
-      - name: Validate Frontend JavaScript Syntax
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      - name: Install, test and build web/
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npx vitest run
+          npm run build
+      - name: Validate legacy frontend JavaScript syntax
         run: node --check frontend/js/app.js
 
+  serving-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build slim serving image
+        run: docker build -t sulcus:ci .
+      - name: Smoke-test the container (no torch inside, v2 routes and frontend answer)
+        run: |
+          docker run --rm sulcus:ci python -c "import importlib.util, sys; sys.exit(1 if importlib.util.find_spec('torch') else 0)"
+          docker run --rm sulcus:ci python -c "import sys, cv2, numpy as np; img = np.zeros((256, 256), np.uint8); cv2.circle(img, (128, 128), 60, 120, -1); sys.stdout.buffer.write(cv2.imencode('.png', img)[1].tobytes())" > slice.png
+          docker run -d --name sulcus -p 8000:8000 sulcus:ci
+          for i in $(seq 1 30); do curl -fs http://localhost:8000/health && break; sleep 2; done
+          curl -fs http://localhost:8000/api/v2/meta
+          curl -fs http://localhost:8000/api/v2/evidence > /dev/null
+          curl -fs -F "file=@slice.png" http://localhost:8000/api/v2/slice/analyze | python3 -c "import json, sys; d = json.load(sys.stdin); print(d['prediction'], d['decision'])"
+          curl -fs http://localhost:8000/ | grep -q 'id="root"'
+          docker logs sulcus | tail -20
+
   deploy-azure:
-    needs: [backend-tests, frontend-validation]
+    needs: [backend-tests, frontend-validation, serving-image]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.ENABLE_AZURE_CD == 'true'
     runs-on: ubuntu-latest
     permissions:

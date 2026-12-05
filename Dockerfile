@@ -1,50 +1,64 @@
-# Production container for Sulcus (Azure Container Apps; image published to ghcr.io)
-FROM python:3.11-slim AS runtime
+# Sulcus serving image (Azure Container Apps; published to ghcr.io).
+#
+# Three stages so the runtime image carries no torch and no node:
+#   web     builds the React frontend (web/ -> web/dist)
+#   export  loads the git-tracked PyTorch checkpoint, verifies its sha256 against models/model_registry.json, and
+#           exports the ONNX serving bundle with ONNX-vs-PyTorch parity checks (the build fails on drift)
+#   runtime ONNX Runtime + numpy + FastAPI, serving /api/v2 and the built frontend
 
+# ---------------------------------------------------------------------------------------------------------- web
+FROM node:22-slim AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY web/ ./
+RUN npm run build
+
+# ------------------------------------------------------------------------------------------------------- export
+FROM python:3.11-slim AS export
+ENV PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1
+WORKDIR /app
+RUN pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision \
+    && pip install "numpy<3" "onnx>=1.15" "onnxruntime>=1.17"
+COPY models/model_registry.json models/model_registry.json
+COPY models/checkpoints/neurovision_dualhead_best.pt models/checkpoints/neurovision_dualhead_best.calibration.json models/checkpoints/
+COPY src/__init__.py src/__init__.py
+COPY src/models/ src/models/
+COPY src/serving/__init__.py src/serving/gradcam.py src/serving/
+COPY scripts/export_serving_bundle.py scripts/
+# Refuse to build from a checkpoint that does not match the registry.
+RUN python -c "import hashlib, json, sys; m = json.load(open('models/model_registry.json'))['active_production_models'][0]; h = hashlib.sha256(open(m['checkpoint_relpath'], 'rb').read()).hexdigest(); sys.exit(0 if h == m['sha256'] else 'checkpoint sha256 mismatch: ' + h)"
+RUN python scripts/export_serving_bundle.py
+
+# ------------------------------------------------------------------------------------------------------ runtime
+FROM python:3.11-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    DEBIAN_FRONTEND=noninteractive \
-    # One small CPU instance: limit BLAS/OpenMP thread pools (each pool reserves memory per thread)
-    OMP_NUM_THREADS=1 \
-    MKL_NUM_THREADS=1 \
-    OPENBLAS_NUM_THREADS=1 \
+    OMP_NUM_THREADS=2 \
+    ORT_NUM_THREADS=2 \
     MALLOC_ARENA_MAX=2 \
-    MPLBACKEND=Agg \
+    SULCUS_ENABLE_V1=0 \
     PORT=8000
 
-# Install system dependencies for OpenCV and medical imaging
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgl1 \
-    libglib2.0-0 \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 sulcus
 
 WORKDIR /app
+COPY requirements-serve.txt ./
+RUN pip install --no-cache-dir -r requirements-serve.txt
 
-# CPU-only torch first: the default PyPI wheel on Linux bundles CUDA (several GB on disk, more RSS),
-# which a CPU-only host can never use. requirements.txt then sees torch/torchvision already satisfied.
-RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch torchvision
-
-COPY requirements.txt setup.py ./
-RUN pip install --no-cache-dir -r requirements.txt && pip install --no-cache-dir -e .
-
-# Copy source code, runtime model artefacts (git-tracked checkpoints) and frontend
-COPY src/ ./src/
 COPY api/ ./api/
-COPY scripts/ ./scripts/
-COPY configs/ ./configs/
-COPY models/ ./models/
-COPY frontend/ ./frontend/
+COPY src/ ./src/
+COPY models/model_registry.json ./models/model_registry.json
+COPY reports/metrics/ ./reports/metrics/
+COPY --from=export /app/models/serving/ ./models/serving/
+COPY --from=web /web/dist/ ./web/dist/
 
-# Refuse to build an image that would serve an untrained or unregistered model: the checkpoint must
-# exist and match the sha256 recorded in models/model_registry.json.
-RUN python -c "import hashlib, json; [print('checkpoint verified', m['checkpoint_relpath'], (lambda h, exp, p: h[:12] if h == exp else (_ for _ in ()).throw(AssertionError((p, h, exp))))(hashlib.sha256(open(m['checkpoint_relpath'], 'rb').read()).hexdigest(), m['sha256'], m['checkpoint_relpath'])) for m in json.load(open('models/model_registry.json'))['active_production_models']]"
-
+USER sulcus
 EXPOSE 8000
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl -f http://localhost:${PORT}/health || exit 1
 
-# A single worker: every worker holds its own copy of torch and the model, and two of them
-# do not fit in 512 MB. Scale with instances, not workers, on small plans.
-CMD ["sh", "-c", "exec uvicorn api.app:app --host 0.0.0.0 --port ${PORT} --workers ${WEB_CONCURRENCY:-1}"]
+# One worker: the ONNX session (~90 MB) is per process. Scale with replicas, not workers.
+CMD ["sh", "-c", "exec uvicorn api.app:app --host 0.0.0.0 --port ${PORT} --workers 1"]

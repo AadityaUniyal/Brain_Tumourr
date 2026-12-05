@@ -1,0 +1,247 @@
+// Fixtures for VITE_MOCK=1. They follow docs/API_V2_CONTRACT.md.
+// Evidence numbers are copied from the real reports (reports/metrics/benchmark_results.json,
+// leakage_audit_comparison.json, selective_risk_coverage_calibration.json). Everything about the 3D case is
+// synthetic and labelled MOCK.
+import type { CaseDetail, CaseSummary, Evidence, Meta, Pipeline3dSummary } from '../api/types';
+
+export const MOCK_CASE_ID = 'MOCK-SYNTH-001';
+export const MOCK_SHA = 'mock0000000000000000000000000000000000000000000000000000000000000';
+
+export function metaFixture(status3d: 'not_trained' | 'active'): Meta {
+  return {
+    app_version: '3.0.0-mock',
+    research_use_only: true,
+    models: [
+      {
+        model_id: 'neurovision-dualhead-v2',
+        task: '2d_slice',
+        status: 'active',
+        sha256: '728e97161aabc3b49d9a571d85cf5b47e17a157557e25b67f5a0ad40b29e94bd',
+      },
+      { model_id: 'sulcus-glioma-3d-v1', task: '3d_glioma_pipeline', status: status3d, sha256: status3d === 'active' ? MOCK_SHA : null },
+    ],
+    withdrawn: [
+      {
+        model_id: 'neurovision-radiogenomics-deepsurv-v3',
+        reason:
+          'Imaging features came from different (Figshare) patients randomly attached to TCGA labels, and the cohort label was an input; reported IDH/1p19q/survival performance was invalid.',
+      },
+    ],
+    attending_sign_in_enabled: true,
+  };
+}
+
+export const evidenceFixture: Evidence = {
+  // Copied verbatim from the real GET /api/v2/evidence (keep in sync when reports/metrics change).
+  slice_model: {
+    "test_set": {
+      "slices": 474,
+      "patients": 35,
+      "source": "Figshare brain tumour dataset (Cheng et al.), patient-level split"
+    },
+    "overall": {
+      "accuracy": {
+        "value": 0.8819,
+        "ci_low": 0.8101,
+        "ci_high": 0.9366
+      },
+      "balanced_accuracy": {
+        "value": 0.8688,
+        "ci_low": 0.781,
+        "ci_high": 0.9326
+      },
+      "macro_f1": {
+        "value": 0.8729,
+        "ci_low": null,
+        "ci_high": null
+      },
+      "auroc_macro": {
+        "value": 0.9775,
+        "ci_low": null,
+        "ci_high": null
+      },
+      "ece_after_temperature": {
+        "value": 0.0451,
+        "ci_low": 0.0247,
+        "ci_high": 0.1034
+      },
+      "ece_before_temperature": 0.0506
+    },
+    "per_class": {
+      "Meningioma": {
+        "precision": 0.84,
+        "recall": 0.761,
+        "f1": 0.798,
+        "support": 117
+      },
+      "Glioma": {
+        "precision": 0.881,
+        "recall": 0.917,
+        "f1": 0.898,
+        "support": 217
+      },
+      "Pituitary": {
+        "precision": 0.915,
+        "recall": 0.929,
+        "f1": 0.922,
+        "support": 140
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "Meningioma",
+        "Glioma",
+        "Pituitary"
+      ],
+      "matrix": [
+        [
+          89,
+          17,
+          11
+        ],
+        [
+          17,
+          199,
+          1
+        ],
+        [
+          0,
+          10,
+          130
+        ]
+      ]
+    },
+    "segmentation": {
+      "dice": {
+        "value": 0.5276,
+        "ci_low": 0.455,
+        "ci_high": 0.5923
+      },
+      "iou": 0.4033
+    },
+    "uncertainty": {
+      "conformal_target_coverage": 0.95,
+      "conformal_coverage": {
+        "value": 0.9156,
+        "ci_low": 0.852,
+        "ci_high": 0.963
+      },
+      "conformal_mean_set_size": {
+        "value": 1.0696,
+        "ci_low": 1.0414,
+        "ci_high": 1.1035
+      },
+      "selective_target_accuracy": 0.95,
+      "selective_coverage": {
+        "value": 0.8903,
+        "ci_low": 0.8353,
+        "ci_high": 0.9346
+      },
+      "selective_accuracy": {
+        "value": 0.9242,
+        "ci_low": 0.8618,
+        "ci_high": 0.9671
+      },
+      "fitted_on": "validation fold 0 (488 slices, 40 patients)",
+      "note": "Thresholds fitted on validation only; test numbers are what they are, targets not met."
+    },
+    "bootstrap": {
+      "unit": "patient",
+      "replicates": 2000,
+      "interval": "95% percentile"
+    },
+    "leakage": {
+      "patient_split_leakage_pct": 0.0,
+      "naive_split_leakage_pct": 98.9
+    }
+  },
+  pipeline_3d: null,
+  limitations: [
+    "Research prototype. Not a medical device and not for clinical decisions.",
+    "The 2D slice model was trained and tested on one public dataset (Figshare, Cheng et al.; 233 patients); it has no external validation on another hospital's scanners.",
+    "Calibration (temperature, conformal threshold, OOD threshold, confidence threshold) was fitted on the validation fold only. On the test split, conformal coverage is 91.6% against a 95% target and selective accuracy is 92.4% against a 95% target: the guarantees are not met and are reported as measured.",
+    "Segmentation Dice is 0.53 on test: masks and RANO measurements are rough estimates.",
+    "Measurements need correct pixel spacing. Spacing is read from DICOM tags; for other formats the value you enter is assumed to apply to the uploaded image.",
+    "The model sees one slice, not a volume, and only three tumour classes; any other finding (including a normal scan) is forced into one of the three classes unless flagged as out of distribution.",
+    "The out-of-distribution check (energy score) is weak: in our own testing a synthetic drawing of two circles was accepted as Meningioma with 94% confidence. Do not rely on it to reject non-MRI or non-T1-CE images."
+  ],
+  withdrawn: [
+    {
+      model_id: 'neurovision-radiogenomics-deepsurv-v3',
+      reason:
+        'Imaging features were taken from different patients (Figshare) and randomly attached to TCGA molecular and survival labels, and the GBM cohort label was a model input. The reported C-index 0.819, IDH AUROC 0.918 and 1p/19q AUROC 0.750 are invalid.',
+      details_path: 'reports/metrics/withdrawn/README.md',
+    },
+  ],
+};
+
+/** Clearly fake 3D results, only shown when the mock control "3D evidence: mock rows" is on. */
+export const pipeline3dMock: Pipeline3dSummary = {
+  tasks: {
+    'IDH status (MOCK)': [
+      { model: 'MOCK sulcus-glioma-3d-v1', metric: 'AUROC', value: 0.5, ci_low: 0.4, ci_high: 0.6, split: 'internal_cv', n: 0 },
+      { model: 'MOCK age-only baseline', metric: 'AUROC', value: 0.5, ci_low: 0.4, ci_high: 0.6, split: 'internal_cv', n: 0 },
+      { model: 'MOCK sulcus-glioma-3d-v1', metric: 'AUROC', value: 0.5, ci_low: 0.35, ci_high: 0.65, split: 'external_tcga', n: 0 },
+    ],
+    'Overall survival (MOCK)': [
+      { model: 'MOCK sulcus-glioma-3d-v1', metric: 'C-index', value: 0.5, ci_low: 0.45, ci_high: 0.55, split: 'external_tcga', n: 0 },
+      { model: 'MOCK age + sex Cox baseline', metric: 'C-index', value: 0.5, ci_low: null, ci_high: null, split: 'external_tcga', n: 0 },
+    ],
+  },
+};
+
+export function caseSummaryFixture(thumbnail: string): CaseSummary {
+  return {
+    case_id: MOCK_CASE_ID,
+    source: 'MOCK DATA: synthetic 32³ phantom (not a patient)',
+    age: 50,
+    sex: 'M',
+    integrated_diagnosis: { label: 'Glioblastoma, IDH-wildtype (MOCK)', abstained: false },
+    ground_truth: { idh: 'wildtype', codeletion_1p19q: 'non-codeleted' },
+    thumbnail_png: thumbnail,
+  };
+}
+
+function weibull(months: number, scale: number, shape: number) {
+  return Math.exp(-Math.pow(months / scale, shape));
+}
+const MONTHS = Array.from({ length: 13 }, (_, i) => i * 5); // 0..60
+
+export function caseDetailFixture(): CaseDetail {
+  const files = (n: string) => `/api/v2/cases/${MOCK_CASE_ID}/files/${n}.nii.gz`;
+  const curve = MONTHS.map((m) => ({ month: m, survival: +weibull(m, 19, 1.3).toFixed(3) }));
+  return {
+    case_id: MOCK_CASE_ID,
+    source: 'MOCK DATA: synthetic 32³ phantom (not a patient)',
+    demographics: { age: 50, sex: 'M' },
+    volumes: (['t1', 't1ce', 't2', 'flair'] as const).map((n) => ({ name: n, url: files(n) })),
+    segmentation: { url: files('seg'), labels: { '1': 'necrotic core', '2': 'oedema', '3': 'enhancing tumour' } },
+    qc: { segmentation_quality: 0.86, passed: true, method: 'TTA flip agreement (Dice)' },
+    volumetrics: { enhancing_cm3: 3.94, necrotic_cm3: 0.89, oedema_cm3: 20.14, total_cm3: 24.97 },
+    location: { hemisphere: 'right', crosses_midline: false, centroid_mm: [10.5, 7.5, 4.5] },
+    predictions: {
+      idh_mutant: { probability: 0.08, conformal_set: ['wildtype'], abstained: false },
+      codeletion_1p19q: { probability: null, conformal_set: null, abstained: false, not_applicable_reason: 'IDH-wildtype' },
+      integrated_diagnosis: { label: 'Glioblastoma, IDH-wildtype (MOCK)', abstained: false, reasons: [] },
+      survival: {
+        curve,
+        curve_ci: curve.map((p) => ({
+          month: p.month,
+          low: +Math.max(0, p.survival - 0.04 - p.month * 0.0025).toFixed(3),
+          high: +Math.min(1, p.survival + 0.04 + p.month * 0.0025).toFixed(3),
+        })),
+        baseline_age_sex_curve: MONTHS.map((m) => ({ month: m, survival: +weibull(m, 24, 1.2).toFixed(3) })),
+        median_months: +(19 * Math.pow(Math.log(2), 1 / 1.3)).toFixed(1),
+      },
+    },
+    explanations: [
+      { feature: 'enhancing fraction (MOCK)', direction: 'toward IDH-wildtype', contribution: 0.21 },
+      { feature: 'necrosis present (MOCK)', direction: 'toward IDH-wildtype', contribution: 0.14 },
+      { feature: 'age 50 (MOCK)', direction: 'toward IDH-wildtype', contribution: 0.09 },
+      { feature: 'T2-FLAIR mismatch absent (MOCK)', direction: 'toward IDH-wildtype', contribution: 0.05 },
+      { feature: 'frontal location (MOCK)', direction: 'toward IDH-mutant', contribution: -0.03 },
+    ],
+    ground_truth: { idh: 'wildtype', codeletion_1p19q: 'non-codeleted', os_months: 11.3, deceased: true },
+    model: { model_id: 'sulcus-glioma-3d-v1 (MOCK)', sha256: MOCK_SHA },
+  };
+}

@@ -1,38 +1,76 @@
 """
-FastAPI Application Entry Point:
-Includes CORS, static file hosting for Radiologist Cockpit, and API routing.
+FastAPI entry point.
+
+- /api/v2/*  torch-free routes used by the new frontend (web/dist, served at /).
+- /api/v1/*  legacy routes (need torch). Mounted only when torch is installed, or forced with SULCUS_ENABLE_V1=1/0.
+             The legacy frontend is then served at /legacy/.
 """
+import importlib.util
 import os
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api.routes.health import router as health_router
-from api.routes.predict import router as predict_router
+from api.routes.v2 import APP_VERSION, router as v2_router
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _v1_enabled() -> bool:
+    flag = os.getenv("SULCUS_ENABLE_V1")
+    if flag is not None:
+        return flag.strip().lower() in {"1", "true", "yes"}
+    return importlib.util.find_spec("torch") is not None
+
+
+class SPAStaticFiles(StaticFiles):
+    """Serves index.html for unknown paths so client-side routes survive a reload."""
+
+    async def get_response(self, path, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            request_path = scope.get("path", "")
+            if exc.status_code == 404 and request_path.startswith(("/api/", "/health")):
+                return JSONResponse({"detail": "Not Found"}, status_code=404)
+            if exc.status_code == 404:
+                return await super().get_response("index.html", scope)
+            raise
+
 
 app = FastAPI(
-    title="Sulcus - Pre-operative Neuro-Oncology & Radiogenomics",
-    description=(
-        "Dual-Task Brain Tumor AI: Multi-task Segmentation, "
-        "Diagnostic Subtyping, Out-of-Distribution Safety, and Saliency Explainability (Grad-CAM)."
-    ),
-    version="2.0.0",
+    title="Sulcus: brain tumour MRI research prototype",
+    description="2D slice classification + segmentation with calibrated uncertainty. Research use only.",
+    version=APP_VERSION,
 )
 
-# CORS configuration for web clients (Azure Container Apps, local workstation, PACS clients)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[o for o in os.getenv("CORS_ALLOW_ORIGINS", "*").split(",") if o],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Register API routes
 app.include_router(health_router)
-app.include_router(predict_router)
+app.include_router(v2_router)
 
-# Mount frontend web application
-frontend_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend")
-if os.path.exists(frontend_dir):
-    app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
+if _v1_enabled():
+    from api.routes.predict import router as predict_router
+
+    app.include_router(predict_router)
+    legacy_dir = ROOT / "frontend"
+    if legacy_dir.is_dir():
+        app.mount("/legacy", StaticFiles(directory=legacy_dir, html=True), name="legacy-frontend")
+
+web_dist = Path(os.getenv("WEB_DIST_DIR", str(ROOT / "web" / "dist")))
+if web_dist.is_dir() and (web_dist / "index.html").is_file():
+    app.mount("/", SPAStaticFiles(directory=web_dist, html=True), name="web")
+elif _v1_enabled() and (ROOT / "frontend").is_dir():
+    # No built web/ yet: keep the legacy UI at / so local development still has a front page.
+    app.mount("/", StaticFiles(directory=ROOT / "frontend", html=True), name="frontend")
