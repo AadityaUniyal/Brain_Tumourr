@@ -24,7 +24,7 @@ if str(ROOT_DIR) not in sys.path:
 from src.models.dual_head_net import DualHeadBrainTumorNet
 from src.data.preprocessor import MedicalImagePreprocessor
 
-FIG_DIR = Path("reports/figures/radiogenomics")
+FIG_DIR = Path("reports/figures/robustness")
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 METRIC_DIR = Path("reports/metrics")
 METRIC_DIR.mkdir(parents=True, exist_ok=True)

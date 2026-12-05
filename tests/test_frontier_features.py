@@ -3,7 +3,7 @@ Tests for Milestone A & B Backend Capabilities:
 1. Eloquent Cortex Stereotactic Proximity Atlas & Resectability Index
 2. Diagnostic API eloquent_atlas field integration
 3. RANO 2.0 Longitudinal Serial Assessment & Pseudoprogression Watch
-4. Bounded DynamoDB Registry & Audit Event endpoints
+4. Bounded Azure Table Registry & Audit Event endpoints
 5. Custom RESECT-SIM parameters stamped in PDF Tumor Board Export
 """
 import io
@@ -93,12 +93,18 @@ def test_rano_serial_progression_and_pseudoprogression():
     assert res_pr.json()["rano_status"] == "PR"
 
 
-def test_registry_and_audit_endpoints():
+def test_registry_and_audit_endpoints(monkeypatch):
     reg = client.get("/api/v1/registry?limit=10")
     assert reg.status_code == 200
     assert "records" in reg.json()
 
-    aud = client.get("/api/v1/audit-events?limit=10")
+    assert client.get("/api/v1/audit-events?limit=10").status_code == 401
+
+    monkeypatch.setenv("SULCUS_ATTENDING_ACCESS_CODE", "frontier-test-code")
+    tok = client.post(
+        "/api/v1/auth/session", json={"npi": "NPI-T", "is_guest": False, "access_code": "frontier-test-code"}
+    ).json()["session_token"]
+    aud = client.get("/api/v1/audit-events?limit=10", headers={"Authorization": f"Bearer {tok}"})
     assert aud.status_code == 200
     assert "events" in aud.json()
 

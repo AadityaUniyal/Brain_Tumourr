@@ -13,10 +13,10 @@ from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger("sulcus.azure")
 
-AZURE_CONN_STR = os.environ.get("AZURE_STORAGE_CONNECTION_STRING", "")
-AZURE_BLOB_CONTAINER = os.environ.get("AZURE_BLOB_CONTAINER", "imaging-vault")
-AZURE_PATIENT_TABLE = os.environ.get("AZURE_PATIENT_TABLE", "sulcuspatientrecords")
-AZURE_AUDIT_TABLE = os.environ.get("AZURE_AUDIT_TABLE", "sulcusauditevents")
+DEFAULT_STORAGE_ACCOUNT_NAME = "stsulcusclinical5ecc"
+DEFAULT_BLOB_CONTAINER = "imaging-vault"
+DEFAULT_PATIENT_TABLE = "sulcuspatientrecords"
+DEFAULT_AUDIT_TABLE = "sulcusauditevents"
 
 
 def _rev_ts_key() -> str:
@@ -56,33 +56,103 @@ def _deserialize_entity(entity: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def _is_truthy(val: Optional[str]) -> bool:
+    return str(val or "").strip().lower() in ("1", "true", "yes", "on")
+
+
 class AzureService:
-    def __init__(self, conn_str: Optional[str] = None):
-        self.conn_str = conn_str or os.environ.get("AZURE_STORAGE_CONNECTION_STRING", "")
+    def __init__(
+        self,
+        conn_str: Optional[str] = None,
+        blob_container: Optional[str] = None,
+        patient_table_name: Optional[str] = None,
+        audit_table_name: Optional[str] = None,
+        account_name: Optional[str] = None,
+        use_managed_identity: Optional[bool] = None,
+    ):
+        self.conn_str = conn_str if conn_str is not None else os.environ.get("AZURE_STORAGE_CONNECTION_STRING", "")
+        self.blob_container = (
+            blob_container
+            or os.environ.get("AZURE_BLOB_CONTAINER")
+            or DEFAULT_BLOB_CONTAINER
+        )
+        self.patient_table_name = (
+            patient_table_name
+            or os.environ.get("AZURE_PATIENT_TABLE")
+            or DEFAULT_PATIENT_TABLE
+        )
+        self.audit_table_name = (
+            audit_table_name
+            or os.environ.get("AZURE_AUDIT_TABLE")
+            or DEFAULT_AUDIT_TABLE
+        )
+        self.account_name = (
+            account_name
+            or os.environ.get("AZURE_STORAGE_ACCOUNT_NAME")
+            or DEFAULT_STORAGE_ACCOUNT_NAME
+        )
+        if use_managed_identity is not None:
+            self.use_managed_identity = bool(use_managed_identity)
+        else:
+            self.use_managed_identity = _is_truthy(os.environ.get("AZURE_USE_MANAGED_IDENTITY"))
+
         self.enabled = False
         self.blob_service = None
+        self.table_service = None
         self.patient_table = None
         self.audit_table = None
-        if self.conn_str:
+
+        if self.conn_str or (self.use_managed_identity and self.account_name):
             self._init_clients()
 
-    def _init_clients(self):
+    def _init_clients(self) -> None:
         try:
             from azure.storage.blob import BlobServiceClient
             from azure.data.tables import TableServiceClient
 
-            self.blob_service = BlobServiceClient.from_connection_string(self.conn_str)
-            self.table_service = TableServiceClient.from_connection_string(self.conn_str)
-            self.patient_table = self.table_service.get_table_client(AZURE_PATIENT_TABLE)
-            self.audit_table = self.table_service.get_table_client(AZURE_AUDIT_TABLE)
+            if self.conn_str:
+                self.blob_service = BlobServiceClient.from_connection_string(self.conn_str)
+                self.table_service = TableServiceClient.from_connection_string(self.conn_str)
+            elif self.use_managed_identity and self.account_name:
+                try:
+                    from azure.identity import DefaultAzureCredential
+                except ImportError:
+                    logger.warning(
+                        "azure-identity is not installed; Managed Identity auth disabled for account=%s",
+                        self.account_name,
+                    )
+                    self.enabled = False
+                    return
+
+                credential = DefaultAzureCredential()
+                self.blob_service = BlobServiceClient(
+                    account_url=f"https://{self.account_name}.blob.core.windows.net",
+                    credential=credential,
+                )
+                self.table_service = TableServiceClient(
+                    endpoint=f"https://{self.account_name}.table.core.windows.net",
+                    credential=credential,
+                )
+            else:
+                self.enabled = False
+                return
+
+            self.patient_table = self.table_service.get_table_client(self.patient_table_name)
+            self.audit_table = self.table_service.get_table_client(self.audit_table_name)
             self.enabled = True
-            logger.info("AzureService initialized (Blob container=%s)", AZURE_BLOB_CONTAINER)
+            logger.info(
+                "AzureService initialized (account=%s, container=%s, patient_table=%s, audit_table=%s)",
+                self.account_name,
+                self.blob_container,
+                self.patient_table_name,
+                self.audit_table_name,
+            )
         except Exception as e:
             logger.warning("AzureService initialization failed: %s", str(e))
             self.enabled = False
 
     def save_patient_record(self, patient_id: str, record_data: Dict[str, Any]) -> bool:
-        if not self.enabled:
+        if not self.enabled or self.patient_table is None:
             return False
         try:
             now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -108,42 +178,42 @@ class AzureService:
         content_type: str = "application/octet-stream",
         artifact_type: str = "raw_scan",
     ) -> Optional[str]:
-        if not self.enabled:
+        if not self.enabled or self.blob_service is None:
             return None
         try:
             from azure.storage.blob import ContentSettings
 
             blob_name = f"vault/{patient_id}/{artifact_type}_{filename}"
-            blob_client = self.blob_service.get_blob_client(container=AZURE_BLOB_CONTAINER, blob=blob_name)
+            blob_client = self.blob_service.get_blob_client(container=self.blob_container, blob=blob_name)
             blob_client.upload_blob(
                 file_bytes,
                 overwrite=True,
                 content_settings=ContentSettings(content_type=content_type),
             )
-            return f"azure://{AZURE_BLOB_CONTAINER}/{blob_name}"
+            return f"azure://{self.blob_container}/{blob_name}"
         except Exception as e:
             logger.error("Azure archive_imaging_artifact failed: %s", str(e))
             return None
 
     def get_imaging_artifact_bytes(self, uri: str) -> Optional[Tuple[bytes, str]]:
-        if not self.enabled or not uri:
+        if not self.enabled or not uri or self.blob_service is None:
             return None
-        prefix = f"azure://{AZURE_BLOB_CONTAINER}/"
+        prefix = f"azure://{self.blob_container}/"
         if not str(uri).startswith(prefix):
             return None
         try:
             blob_name = str(uri).replace(prefix, "", 1)
-            blob_client = self.blob_service.get_blob_client(container=AZURE_BLOB_CONTAINER, blob=blob_name)
+            blob_client = self.blob_service.get_blob_client(container=self.blob_container, blob=blob_name)
             props = blob_client.get_blob_properties()
             data = blob_client.download_blob().readall()
-            ct = (props.content_settings.content_type if props.content_settings else None) or "application/octet-stream"
+            ct = (props.content_settings.content_type if props and props.content_settings else None) or "application/octet-stream"
             return data, ct
         except Exception as e:
             logger.error("Azure get_imaging_artifact_bytes failed: %s", str(e))
             return None
 
     def log_audit_event(self, event_type: str, actor_id: str, details: Dict[str, Any]) -> bool:
-        if not self.enabled:
+        if not self.enabled or self.audit_table is None:
             return False
         try:
             now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -163,21 +233,26 @@ class AzureService:
             return False
 
     def get_recent_patient_records(self, patient_id: str, limit: int = 10) -> List[Dict[str, Any]]:
-        if not self.enabled:
+        if not self.enabled or self.patient_table is None:
             return []
         try:
+            bounded = max(1, min(int(limit), 100))
             safe_pid = str(patient_id).replace("'", "''")
             entities = self.patient_table.query_entities(
                 query_filter=f"PartitionKey eq 'CASE' and patient_id eq '{safe_pid}'"
             )
-            out = [_deserialize_entity(e) for e in entities]
-            return out[:limit]
+            out: List[Dict[str, Any]] = []
+            for e in entities:
+                out.append(_deserialize_entity(e))
+                if len(out) >= bounded:
+                    break
+            return out
         except Exception as e:
             logger.error("Azure get_recent_patient_records failed: %s", str(e))
             return []
 
     def list_recent_patient_records(self, limit: int = 25) -> List[Dict[str, Any]]:
-        if not self.enabled:
+        if not self.enabled or self.patient_table is None:
             return []
         try:
             bounded = max(1, min(int(limit), 100))
@@ -185,7 +260,7 @@ class AzureService:
                 query_filter="PartitionKey eq 'CASE'",
                 results_per_page=bounded,
             )
-            out = []
+            out: List[Dict[str, Any]] = []
             for e in entities:
                 out.append(_deserialize_entity(e))
                 if len(out) >= bounded:
@@ -196,7 +271,7 @@ class AzureService:
             return []
 
     def list_recent_audit_events(self, limit: int = 25) -> List[Dict[str, Any]]:
-        if not self.enabled:
+        if not self.enabled or self.audit_table is None:
             return []
         try:
             bounded = max(1, min(int(limit), 100))
@@ -204,7 +279,7 @@ class AzureService:
                 query_filter="PartitionKey eq 'AUDIT'",
                 results_per_page=bounded,
             )
-            out = []
+            out: List[Dict[str, Any]] = []
             for e in entities:
                 out.append(_deserialize_entity(e))
                 if len(out) >= bounded:
@@ -215,7 +290,7 @@ class AzureService:
             return []
 
     def save_case_note(self, patient_id: str, note: str, actor_id: str = "attending_physician") -> bool:
-        if not self.enabled:
+        if not self.enabled or self.patient_table is None:
             return False
         try:
             safe_pid = str(patient_id).replace("'", "''")
@@ -225,7 +300,7 @@ class AzureService:
                 )
             )
             if entities:
-                ent = entities[0]
+                ent = dict(entities[0])
                 ent["attending_notes"] = str(note)[:2000]
                 ent["notes_updated_by"] = str(actor_id)
                 self.patient_table.upsert_entity(ent)
@@ -240,7 +315,7 @@ class AzureService:
             return False
 
     def delete_patient_record(self, patient_id: str) -> int:
-        if not self.enabled:
+        if not self.enabled or self.patient_table is None:
             return 0
         try:
             safe_pid = str(patient_id).replace("'", "''")
@@ -260,3 +335,8 @@ class AzureService:
 
 
 azure_service = AzureService()
+
+
+def get_cloud_service() -> AzureService:
+    """Returns the shared Azure cloud storage & table persistence singleton."""
+    return azure_service

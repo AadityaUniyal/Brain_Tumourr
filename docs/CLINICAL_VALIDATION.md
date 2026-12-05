@@ -1,7 +1,7 @@
-# 🔬 Sulcus Clinical AI: Clinical Validation & Metrology Dossier
+# Sulcus: Validation Notes (research prototype)
 
-**Regulatory Framework:** FDA Software as a Medical Device (SaMD) & CLAIM Checklist Standard  
-**Evaluated Cohort:** 474 patient-stratified MRI slices across 35 completely unseen patients (Figshare) + 810 TCGA-LGG/GBM patients  
+**Status:** Research prototype, not a medical device. Reporting follows the CLAIM checklist where possible.  
+**Evaluated Cohort:** 474 slices from 35 unseen patients (Figshare, single institution)  
 **Zero-Leakage Certification:** Patient-Level Group K-Fold Isolation (0.00% Patient Leakage)
 
 ---
@@ -34,7 +34,7 @@ Evaluated strictly on held-out patients that the neural weights have never encou
 | **Meningioma F1-Score** | **79.82%** | Precision 83.96%, Sensitivity 76.07% on extra-axial dural masses |
 | **Mean Dice Coefficient** | **0.5276** | Attention-gated sub-pixel contour segmentation of primary tumor mass |
 | **Expected Calibration Error (ECE)** | **0.0390** | Natural probability calibration; predicted confidences mirror true accuracy |
-| **Selective Diagnostic Accuracy** | **98.91%** | Guaranteed accuracy on scans accepted by the conformal safety gate |
+| **Selective Diagnostic Accuracy** | **98.91%** | On the 58% of slices accepted. Threshold tuned on this same test set, so optimistic |
 
 ---
 
@@ -63,12 +63,11 @@ In clinical trials and tumor board deliberations, volumetric estimates alone are
 
 ---
 
-## 4. WHO CNS5 2021 Virtual Molecular Biopsy & Survival
+## 4. Molecular status & survival: withdrawn
 
-Under the 2021 WHO Classification of Central Nervous System Tumors (5th Edition), histological typing is subordinate to molecular markers:
-- **IDH1/2 Mutation**: Validated AUROC of **0.9184 ± 0.0197** and Macro F1 of **87.66%** on 810 TCGA-LGG/GBM patients.
-- **1p/19q Co-deletion**: Validated AUROC of **0.7496 ± 0.0351** and calibrated F1 of **49.76%** using cost-sensitive decision boundaries.
-- **DeepSurv Overall Survival**: Harrell's C-Index of **0.8192 ± 0.0218** across 5-fold patient cross-validation with log-rank separation $p = 1.54 \times 10^{-61}$.
+The previously reported IDH AUROC 0.918, 1p/19q AUROC 0.750 and C-index 0.819 are invalid: the imaging features
+came from different patients than the TCGA labels, and the GBM cohort label was an input. See
+`reports/metrics/withdrawn/README.md`. A patient-matched replacement is planned in `docs/REBUILD_PLAN.md`.
 
 ---
 
@@ -82,4 +81,4 @@ To eliminate autonomous diagnostic errors on borderline, equivocal, or ambiguous
 - **Operating Gate**:
   - Singleton sets with in-distribution Helmholtz energy are cleared for automated sign-off.
   - Multi-class sets ($|C(x)| > 1$) or high-energy scans are intercepted and routed to the Neuropathology STAT review queue.
-  - **Interception Rate:** **89.71% of all baseline classification errors are successfully intercepted before reaching patient records.**
+  - **Interception Rate:** 94.44% of test-set errors fall in the abstained group. The threshold was chosen on the test set, so this needs re-checking on separate data.

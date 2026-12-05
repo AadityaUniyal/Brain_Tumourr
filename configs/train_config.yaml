@@ -5,7 +5,7 @@ project:
   random_seed: 42
 
 data:
-  target_size: [256, 256]
+  target_size: [128, 128]
   num_classes: 3
   class_names: ["Meningioma", "Glioma", "Pituitary"]
   n_splits: 5
@@ -14,10 +14,10 @@ data:
   num_workers: 0
 
 model:
-  backbone: "resnet50"
+  backbone: "resnet34"
   pretrained: true
   dropout_rate: 0.3
-  segmentation_decoder: "fpn"
+  segmentation_decoder: "attention_unet"
   loss:
     ce_weight: 1.0
     dice_weight: 1.0
@@ -32,5 +32,5 @@ training:
   patience: 7
 
 safety:
-  ood_energy_threshold: -7.0
+  ood_energy_threshold: -1.60
   conformal_alpha: 0.05

@@ -19,7 +19,7 @@ app = FastAPI(
     version="2.0.0",
 )
 
-# CORS configuration for web clients (CloudFront, local workstation, PACS clients)
+# CORS configuration for web clients (Azure Container Apps, local workstation, PACS clients)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

@@ -1,3 +1,5 @@
+# WITHDRAWN: this script pairs TCGA labels with imaging features from different (Figshare) patients,
+# so its results are invalid. Kept for reference only. See reports/metrics/withdrawn/README.md.
 """
 Train classical clinical and radiomic baselines for:
 1. Overall Survival (Cox Proportional Hazards via lifelines) -> Harrell's C-index

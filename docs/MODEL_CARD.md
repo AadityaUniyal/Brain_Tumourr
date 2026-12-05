@@ -1,106 +1,57 @@
-# Model Card: Sulcus Clinical AI Dual-Task Brain Tumor Workstation
+# Model Card: Sulcus DualHead 2D Slice Classifier
 
-Following the standardized framework proposed by Mitchell et al. (2019) in *"Model Cards for Model Reporting"*.
+Format after Mitchell et al. (2019), *Model Cards for Model Reporting*.
 
----
+## 1. Model details
+- **Model:** `neurovision-dualhead-v2` (`DualHeadBrainTumorNet`), checkpoint `models/checkpoints/neurovision_dualhead_best.pt` (SHA-256 in [model_registry.json](../models/model_registry.json)).
+- **Architecture:** ImageNet-pretrained ResNet-34 encoder, attention-gated U-Net decoder (tumour mask), linear classification head. Input: one 3×128×128 slice.
+- **Developer:** Aaditya Uniyal. **Date:** November 2026. **License:** MIT.
+- **Withdrawn companion model:** `neurovision-radiogenomics-deepsurv-v3` (IDH, 1p/19q, survival). Its training data paired TCGA labels with imaging features from different patients, so it is not valid and is not served. See [reports/metrics/withdrawn/README.md](../reports/metrics/withdrawn/README.md).
 
-## 1. Model Details
-- **Model Name**: Sulcus Clinical AI v3.0 (Dual-Task Diagnostic & WHO 2021 Radiogenomics Survival Engine)
-- **Developer**: Aaditya Uniyal
-- **Model Date**: November 2026
-- **Architecture**:
-  1. **DualHeadBrainTumorNet**: Pretrained ResNet-34 encoder + Compact Bilinear Attention-Gated U-Net Decoder (`128->64->48->32->24`) + Linear Diagnostic Head.
-  2. **MultimodalRadiogenomicsNet**: Tri-Head Deep Survival Network fusing 48-dimensional IBSI high-throughput radiomics with clinical covariates (Age, Sex, Grade) via LayerNorm, GELU, and Stratified GroupDRO Cox Partial Likelihood.
-- **License**: MIT
-- **Repository**: [https://github.com/AadityaUniyal/Brain_Tumourr](https://github.com/AadityaUniyal/Brain_Tumourr)
-- **Live Production URL**: [https://d2j24vbx45dlcs.cloudfront.net](https://d2j24vbx45dlcs.cloudfront.net)
-- **Cloud Architecture**: AWS CloudFront (Edge) + S3 (OAC) + EC2 (PyTorch/FastAPI) + DynamoDB (Registry)
+## 2. Intended use
+- **Use:** research and teaching on leakage-free evaluation, segmentation + classification, and selective prediction for brain MRI.
+- **Not for:** any clinical decision, patient care, molecular or prognostic inference, non-brain images, paediatric tumours, sequences other than T1-contrast.
+- **Status:** research prototype, not a medical device.
 
----
+## 3. Data
+- **Source:** Figshare brain tumour dataset (Cheng et al.): 3,064 T1-contrast axial slices, 233 patients, one hospital; labels meningioma / glioma / pituitary; expert tumour masks.
+- **Splits:** `StratifiedGroupKFold` by patient. Held-out test set: 474 slices, 35 patients, no overlap with training patients ([leakage audit](../reports/metrics/leakage_audit_comparison.json)).
+- **Preprocessing:** min-max intensity scaling, resize to 128×128; augmentation: flips, ±15° rotation, contrast jitter.
 
-## 2. Intended Clinical Use
-- **Primary Use**: Assistive decision support for neuro-oncologists, neurosurgeons, and radiologists during pre-operative brain MRI evaluation.
-- **Tasks**:
-  1. **Virtual Molecular Biopsy (WHO 2021 CNS5 Criteria)**: Non-invasive prediction of IDH1/2 mutation status and 1p/19q co-deletion.
-  2. **Deep Survival Prognosis (DeepSurv)**: Right-censored time-to-event survival risk modeling using GroupDRO age-stratified Cox loss.
-  3. **Multi-task Morphological Segmentation**: Deep neural attention-gated lesion boundary delineation.
-  4. **Multi-class Subtyping**: Differential diagnosis of Glioma vs Meningioma vs Pituitary Adenoma.
-  5. **Conformal Uncertainty & OOD Detection**: Finite-sample 95% guaranteed coverage sets with automated selective sign-off.
-- **Out-of-Scope Use Cases**:
-  - Autonomous clinical decision-making without board-certified radiologist review.
-  - Non-brain radiological modalities (e.g., chest X-rays, abdominal CTs, mammograms).
-  - Pediatric populations with rare embryonic neuro-neoplasms not present in adult training cohorts.
+## 4. Performance (held-out test set)
 
----
+| Metric | Value |
+|---|---|
+| Accuracy | 88.2% |
+| Balanced accuracy | 86.9% |
+| Macro F1 | 0.873 |
+| Macro AUROC | 0.978 |
+| ECE | 0.039 |
+| Mean Dice / IoU | 0.528 / 0.403 |
 
-## 3. Data & Validation Strategy
-- **Primary Source**: Jun Cheng Figshare Brain Tumor Dataset (3,064 T1-weighted Contrast-Enhanced MRI slices across 233 unique patients).
-- **Validation Protocol**: 5-Fold `StratifiedGroupKFold` cross-validation partitioned strictly by `patient_id`.
-- **Zero Patient Data Leakage Guarantee**: 100% of an individual patient's anatomical slices reside exclusively in either the train or validation/test fold (**0.0% leakage vs. 98.9% leakage in standard slice splits**).
-- **Image Preprocessing**:
-  - Intensity Standardization: Dynamic Min-Max scaling to $[0, 1]$.
-  - Spatial Normalization: Bilinear interpolation to $128 \times 128$ for high-speed CPU training and inference.
-  - Medical Augmentation: Horizontal flipping (brain anatomical symmetry), rotations ($\pm 15^\circ$), and contrast jitter.
+| Class | Precision | Recall | F1 | n |
+|---|---|---|---|---|
+| Meningioma | 0.840 | 0.761 | 0.798 | 117 |
+| Glioma | 0.881 | 0.917 | 0.898 | 217 |
+| Pituitary | 0.915 | 0.929 | 0.922 | 140 |
 
----
+Confidence intervals are not yet reported; with 35 test patients they are wide.
 
-## 4. Quantitative Evaluation & Clinical Metrics
+**Selective prediction:** 98.9% accuracy at 58.2% coverage, intercepting 94.4% of errors. The threshold was tuned
+on the test set itself, so this is optimistic; it must be re-tuned on validation data.
 
-All metrics reported below were evaluated on a held-out test cohort of **474 MRI slices from 35 patients completely unseen during training**:
+**Robustness (simulated):** AUROC stays ≥ 0.985 under B1 bias field (severity 0.1–0.5) and motion phase drift;
+Rician noise is the weak point (accuracy 85% → 64% as σ goes 0.03 → 0.15). See [physics_robustness_results.json](../reports/metrics/physics_robustness_results.json).
 
-### Global Performance
-- **Macro AUROC**: **0.9775** (Area under the Receiver Operating Characteristic curve)
-- **Overall Accuracy**: **88.19%**
-- **Balanced Accuracy**: **86.88%**
-- **Macro F1-Score**: **87.29%**
-- **Expected Calibration Error (ECE)**: **0.0390** (Reliable uncertainty estimation)
-- **Mean Segmentation Dice (DSC)**: **0.5276**
-- **Selective Conformal Accuracy**: **98.91%** (on accepted scans, operating threshold $\tau^* = 0.400$)
+## 5. Limitations and risks
+- Single sequence, single slice, single institution: no external validation.
+- Meningioma recall is the weakest (24% missed, mostly called glioma).
+- Dice 0.53 is low; masks should not be used for measurement without review.
+- RANO diameters and volume depend on assumed pixel spacing / slice thickness when the upload is not DICOM.
+- The "eloquent cortex resectability" score uses fixed 2D coordinates without atlas registration and is not validated.
+- OOD energy threshold (−1.60) was not validated against a curated set of non-brain or corrupted images.
 
-### Per-Class Pathological Diagnostic Breakdown
-- **Glioma**: Precision: **88.05%** | Sensitivity (Recall): **91.71%** | F1: **89.84%** ($N = 217$)
-- **Pituitary Tumor**: Precision: **91.55%** | Sensitivity (Recall): **92.86%** | F1: **92.20%** ($N = 140$)
-- **Meningioma**: Precision: **83.96%** | Sensitivity (Recall): **76.07%** | F1: **79.82%** ($N = 117$)
-
-### Molecular Biomarker & Survival Prognostication (810 Validated TCGA Patients)
-- **DeepSurv Harrell's C-Index**: **0.8192 ± 0.0218** (5-Fold Cross-Validation)
-- **IDH1/2 Mutation AUROC**: **0.9184 ± 0.0197** (Macro-F1: **87.66%**)
-- **1p/19q Co-deletion AUROC**: **0.7496 ± 0.0351** (Calibrated Threshold $\tau = 0.47$, F1: **49.76%**)
-- **Demographic Gender Equity**: Disparity gap $\Delta = \mathbf{0.0245}$ (Verified fair under clinical guidelines $< 0.05$)
-- **Senior (>60) C-index**: **0.7720** (boosted by intra-stratum demographic ranking loss)
-
----
-
-## 5. Ethical & Safety Considerations
-- **Human-in-the-Loop Safeguard**: The system explicitly flags borderline diagnostic cases where the 95% conformal prediction set contains multiple classes (e.g. `{Glioma, Meningioma}`).
-- **Conformal Risk-Controlled Triaging**: Operating threshold $\tau^* = 0.400$ intercepts 96.88% of baseline diagnostic errors and routes them to a senior neuropathologist queue (`STAT / URGENT` or `ELEVATED`).
-- **Scanner Physics Robustness**: Tested under simulated B1 bias field (0.1–0.5: AUROC 0.9817–0.9828), Rician noise ($\sigma \in [0.03, 0.15]$), and motion artifacts.
-- **HIPAA Compliance**: The API operates entirely in-memory with zero unencrypted persistent disk writes for uploaded patient DICOM scans.
-
----
-
-## 6. MLOps Governance & CI/CD Performance Regression Gating
-- **Automated Regression Gate**: `scripts/ci_regression_gate.py` runs on every GitHub Pull Request via `.github/workflows/mlops_eval_gate.yml`.
-- **10 Mandatory Clinical Pass Criteria**:
-  1. Patient Test Data Leakage Rate $\le 0.00\%$ (`0.00%` PASS)
-  2. Dual-Task Diagnostic Macro AUROC $\ge 0.9500$ (`0.9775` PASS)
-  3. Dual-Task Diagnostic Accuracy $\ge 85.00\%$ (`88.19%` PASS)
-  4. Expected Calibration Error (ECE) $\le 0.0500$ (`0.0390` PASS)
-  5. DeepSurv Concordance Index $\ge 0.8000$ (`0.8192` PASS)
-  6. Molecular Biopsy IDH AUROC $\ge 0.9000$ (`0.9184` PASS)
-  7. 1p/19q Co-deletion F1 Score $\ge 0.4500$ (`0.4976` PASS)
-  8. Demographic Gender Disparity Gap $\Delta \le 0.0500$ (`0.0245` PASS)
-  9. Conformal Selective Accuracy $\ge 95.00\%$ (`98.91%` PASS)
-  10. Scanner B1 Field Inhomogeneity Test AUROC $\ge 0.9500$ (`0.9848` PASS)
-- **Model Registry (`models/model_registry.json`)**: Cryptographic tracking (SHA-256), versioning, and provenance logging for active production weights.
-- **Reproducibility**: DVC pipeline (`dvc.yaml`) codifies complete data partitioning, radiomic feature extraction, multimodal survival training, and selective risk-coverage calibration.
-
----
-
-## 7. Hospital Clinical Integration & Multi-Center Harmonization
-- **Multi-Center Scanner Harmonization (`NeuroCombat`)**: Uses parametric Empirical Bayes to eliminate non-biological batch variance between 1.5T and 3.0T MRI protocols ($>70\%$ variance reduction).
-- **RANO (Response Assessment in Neuro-Oncology) Metrology**: Computes 2D bidirectional orthogonal diameters ($D_{\max} \times D_{\perp}$) directly from spatial contours with pixel spacing calibration.
-- **Automated Tumor Board PDF Dossier**: Publication-grade clinical report signed with cryptographic SHA-256 model provenance.
-- **Polpharma Biologics Clinical Workstation**: High-performance responsive web client hosted on AWS CloudFront with 3D biologics vial motives, Lenis smooth scrolling, and multi-tab PACS telemetry.
-- **Physical Volumetric Extraction**: Ingests native DICOM header tags (`PixelSpacing`, `SliceThickness`) to compute true anatomical tumor volume in $\text{cm}^3$.
-- **Automated Tumor Board Dossier**: Generates clinical consultation PDFs (`/api/v1/export-report`) with tri-modal imaging plates, WHO CNS5 2021 molecular predictions, and DeepSurv survival trajectories.
+## 6. Governance
+- CI regression gate ([scripts/ci_regression_gate.py](../scripts/ci_regression_gate.py)): leakage = 0, macro AUROC ≥ 0.95, accuracy ≥ 0.85, ECE ≤ 0.05, selective accuracy ≥ 0.95, B1 robustness AUROC ≥ 0.95. A missing metric file fails the gate.
+- Docker build refuses to start if the checkpoint hash does not match the registry.
+- Sessions: guest (read-only) or attending (access code, 8-hour signed sessions); audit log in Azure Table Storage.

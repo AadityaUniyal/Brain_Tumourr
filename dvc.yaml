@@ -1,12 +1,6 @@
 # Data Version Control (DVC) Machine Learning Pipeline
+# The TCGA radiogenomics stages were removed (withdrawn: imaging and labels were not patient-matched).
 stages:
-  curate_tcga_groundtruth:
-    cmd: python scripts/curate_tcga_groundtruth.py
-    deps:
-      - scripts/curate_tcga_groundtruth.py
-    outs:
-      - data/processed/tcga_clinical_molecular_survival.csv
-
   extract_radiomics:
     cmd: python scripts/extract_radiomics.py
     deps:
@@ -28,29 +22,13 @@ stages:
       - reports/metrics/benchmark_results.json:
           cache: false
 
-  train_multimodal_survival:
-    cmd: python scripts/train_multimodal_survival.py
-    deps:
-      - scripts/train_multimodal_survival.py
-      - data/processed/tcga_clinical_molecular_survival.csv
-      - data/processed/radiomic_features_patient_level.csv
-    outs:
-      - models/multimodal_radiogenomics_net.pt
-    metrics:
-      - reports/metrics/deep_radiogenomics_results.json:
-          cache: false
-
-  evaluate_robustness_and_fairness:
-    cmd: python scripts/stress_test_physics.py && python scripts/audit_subgroup_fairness.py
+  evaluate_robustness:
+    cmd: python scripts/stress_test_physics.py
     deps:
       - scripts/stress_test_physics.py
-      - scripts/audit_subgroup_fairness.py
       - models/checkpoints/neurovision_dualhead_best.pt
-      - models/multimodal_radiogenomics_net.pt
     metrics:
       - reports/metrics/physics_robustness_results.json:
-          cache: false
-      - reports/metrics/subgroup_fairness_results.json:
           cache: false
 
   calibrate_selective_abstention:
@@ -68,6 +46,5 @@ stages:
     deps:
       - scripts/ci_regression_gate.py
       - reports/metrics/benchmark_results.json
-      - reports/metrics/deep_radiogenomics_results.json
-      - reports/metrics/subgroup_fairness_results.json
+      - reports/metrics/physics_robustness_results.json
       - reports/metrics/selective_risk_coverage_calibration.json

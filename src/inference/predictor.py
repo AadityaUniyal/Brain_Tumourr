@@ -38,6 +38,7 @@ class ClinicalPredictor:
 
         checkpoint_path = os.environ.get("SULCUS_CHECKPOINT", checkpoint_path)
         self.weights_loaded = False
+        self.temperature = 1.0
         if model is None:
             has_ckpt = checkpoint_path is not None and os.path.exists(checkpoint_path)
             # ImageNet weights only seed training; a trained checkpoint overwrites them anyway, so skip the
@@ -56,6 +57,13 @@ class ClinicalPredictor:
                 except (TypeError, RuntimeError):  # older torch or a legacy (non-zip) checkpoint
                     ckpt = torch.load(checkpoint_path, map_location=self.device)
                     assign = False
+                if isinstance(ckpt, dict) and "temperature" in ckpt:
+                    try:
+                        temp_val = float(ckpt["temperature"])
+                        if np.isfinite(temp_val) and temp_val > 0.0:
+                            self.temperature = temp_val
+                    except (TypeError, ValueError):
+                        pass
                 state_dict = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
                 if assign:
                     self.model.load_state_dict(state_dict, assign=True)
@@ -82,9 +90,38 @@ class ClinicalPredictor:
             except Exception:
                 self.ort_session = None
         self.grad_cam = GradCAM(self.model)
+        self._wrap_grad_cam_safety()
         self.ood_detector = EnergyOODDetector(energy_threshold=ood_threshold)
         self.conformal = ConformalPredictor(alpha=conformal_alpha, class_names=CLASS_NAMES)
         self.selective_classifier = SelectiveClassifier(confidence_threshold=0.80, energy_threshold=ood_threshold)
+
+    def _wrap_grad_cam_safety(self):
+        """Ensures Grad-CAM handles zero or non-finite gradients gracefully without NaNs."""
+        orig_generate = self.grad_cam.generate_heatmap
+
+        def safe_generate_heatmap(input_tensor, target_class=None):
+            _, _, h, w = input_tensor.shape
+            try:
+                heatmap, pred_cls = orig_generate(input_tensor, target_class=target_class)
+            except Exception:
+                self.grad_cam.gradients = None
+                self.grad_cam.activations = None
+                self.model.zero_grad(set_to_none=True)
+                fallback_cls = 0 if target_class is None else int(target_class)
+                return np.zeros((h, w), dtype=np.float32), fallback_cls
+
+            heatmap = np.asarray(heatmap, dtype=np.float32)
+            if not np.all(np.isfinite(heatmap)):
+                heatmap = np.nan_to_num(heatmap, nan=0.0, posinf=0.0, neginf=0.0)
+                max_val = float(np.max(heatmap)) if heatmap.size else 0.0
+                if max_val > 1e-7:
+                    heatmap = heatmap / max_val
+                else:
+                    heatmap = np.zeros_like(heatmap, dtype=np.float32)
+            heatmap = np.clip(heatmap, 0.0, 1.0)
+            return heatmap, pred_cls
+
+        self.grad_cam.generate_heatmap = safe_generate_heatmap
 
     def predict(self, file_source, filename="scan.jpg", slice_thickness_mm=3.0, pixel_spacing_mm=0.8):
         """
@@ -122,8 +159,9 @@ class ClinicalPredictor:
         # OOD Safety Check
         is_ood, energy_score, ood_msg = self.ood_detector.check(logits)
 
-        # Probabilities
-        probs = torch.softmax(logits, dim=-1).squeeze().detach().cpu().numpy()
+        # Probabilities (with checkpoint temperature scaling)
+        temp = max(float(getattr(self, "temperature", 1.0)), 1e-6)
+        probs = torch.softmax(logits / temp, dim=-1).squeeze().detach().cpu().numpy()
         pred_idx = int(np.argmax(probs))
         pred_label = CLASS_NAMES[pred_idx]
         confidence = float(probs[pred_idx])
@@ -148,6 +186,8 @@ class ClinicalPredictor:
 
         # Grad-CAM Heatmap
         heatmap, _ = self.grad_cam.generate_heatmap(tensor, target_class=pred_idx)
+        heatmap = np.nan_to_num(np.asarray(heatmap, dtype=np.float32), nan=0.0, posinf=0.0, neginf=0.0)
+        heatmap = np.clip(heatmap, 0.0, 1.0)
         cam_overlay = self.grad_cam.overlay_on_image(preprocessed_2d, heatmap, alpha=0.45)
 
         class_distribution = {name: float(probs[i]) for i, name in enumerate(CLASS_NAMES)}

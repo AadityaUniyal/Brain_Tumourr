@@ -1,3 +1,5 @@
+# WITHDRAWN: this script pairs TCGA labels with imaging features from different (Figshare) patients,
+# so its results are invalid. Kept for reference only. See reports/metrics/withdrawn/README.md.
 """
 Deep Multimodal Radiogenomics & DeepSurv Engine for WHO 2021 Glioma Classification.
 Tri-Head Multi-Task Neural Network:
@@ -45,7 +47,7 @@ class CoxPartialLikelihoodLoss(nn.Module):
         return uncensored_loss.sum() / num_events
 
 class MultimodalRadiogenomicsNet(nn.Module):
-    def __init__(self, radiomic_dim: int = 49, clinical_dim: int = 3, hidden_dim: int = 64):
+    def __init__(self, radiomic_dim: int = 48, clinical_dim: int = 3, hidden_dim: int = 64):
         super().__init__()
         
         # Radiomics Feature Encoder

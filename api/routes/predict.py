@@ -1,13 +1,14 @@
 """
-Clinical Diagnostic and Radiogenomics Endpoints:
-1. /diagnose: Multi-task segmentation, classification, OOD verification, and Grad-CAM generation.
-2. /radiogenomics: WHO 2021 Virtual Molecular Biopsy (IDH, 1p/19q) & DeepSurv Dynamic Survival Prognosis.
+Clinical diagnostic endpoints:
+1. /diagnose: 2D slice segmentation + classification, OOD check, selective prediction and Grad-CAM.
+2. /radiogenomics: withdrawn (410 Gone) until retrained on patient-matched data.
 """
 import base64
 import hashlib
 import hmac
 import io
 import os
+import secrets
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -15,12 +16,11 @@ from threading import Lock
 import cv2
 import numpy as np
 from PIL import Image
-from fastapi import APIRouter, UploadFile, File, Query, HTTPException, Body, Header
+from fastapi import APIRouter, UploadFile, File, Query, HTTPException, Body, Header, Request
 from fastapi.responses import Response, JSONResponse
 
 from api.schemas.models import (
     DiagnosticResponse,
-    RadiogenomicsResponse,
     RanoSerialRequest,
     RanoSerialResponse,
 )
@@ -30,7 +30,7 @@ import importlib
 class _Lazy:
     """Imports `module.attr` on first use.
 
-    torch, lifelines, sklearn, matplotlib, reportlab and boto3 together cost ~500 MB of RSS at import time.
+    torch, lifelines, sklearn, matplotlib, reportlab and Azure SDKs together cost ~500 MB of RSS at import time.
     Deferring them lets the server bind its port and answer /health well under a 512 MB container limit;
     the cost is paid once, on the first request that needs the dependency.
     """
@@ -51,18 +51,16 @@ class _Lazy:
 
 
 get_shared_predictor = _Lazy("src.inference.predictor", "get_shared_predictor")
-RadiogenomicsPredictor = _Lazy("src.inference.radiogenomics_predictor", "RadiogenomicsPredictor")
 DICOMParser = _Lazy("src.data.dicom_parser", "DICOMParser")
 TumorBoardReportGenerator = _Lazy("src.reporting.tumor_board_report", "TumorBoardReportGenerator")
-aws_service = _Lazy("src.services.aws_service", "aws_service")
+azure_service = _Lazy("src.services.azure_service", "azure_service")
 
-router = APIRouter(prefix="/api/v1", tags=["Diagnostic & Radiogenomics Inference"])
+router = APIRouter(prefix="/api/v1", tags=["Diagnostic Inference"])
 
 MAX_UPLOAD_SIZE = 35 * 1024 * 1024  # 35 MB security threshold for volumetric scan uploads
 
 # Global singleton predictor instances
 _predictor = None
-_radiogenomics_predictor = None
 
 
 def get_predictor():
@@ -70,13 +68,6 @@ def get_predictor():
     if _predictor is None:
         _predictor = get_shared_predictor()
     return _predictor
-
-
-def get_radiogenomics_predictor():
-    global _radiogenomics_predictor
-    if _radiogenomics_predictor is None:
-        _radiogenomics_predictor = RadiogenomicsPredictor()
-    return _radiogenomics_predictor
 
 
 def encode_image_base64(image_np, is_bgr=True):
@@ -123,7 +114,7 @@ def _execute_diagnostic_pipeline(
     actor_id: str = "attending_physician",
     progress_cb=None,
 ) -> DiagnosticResponse:
-    """Shared diagnostic inference + HIPAA DICOM scrubbing + S3/DynamoDB persistence."""
+    """Shared diagnostic inference + HIPAA DICOM scrubbing + Azure Blob/Table persistence."""
     predictor = get_predictor()
     if progress_cb:
         progress_cb(35)
@@ -158,7 +149,7 @@ def _execute_diagnostic_pipeline(
         if dicom_meta is not None:
             archive_bytes = DICOMParser.anonymize_dicom_bytes(content)
             dicom_meta["phi_redacted"] = True
-        s3_uri = aws_service.archive_imaging_artifact(
+        blob_uri = azure_service.archive_imaging_artifact(
             patient_id=p_id,
             filename=filename,
             file_bytes=archive_bytes,
@@ -175,10 +166,10 @@ def _execute_diagnostic_pipeline(
             "rano_callipers": result["quantification"].get("rano_callipers"),
             "resectability_index": eloquent.get("resectability_index"),
             "dominant_tract_at_risk": eloquent.get("dominant_tract_at_risk"),
-            "s3_scan_uri": s3_uri,
+            "blob_scan_uri": blob_uri,
         }
-        aws_service.save_patient_record(patient_id=p_id, record_data=record)
-        aws_service.log_audit_event(
+        azure_service.save_patient_record(patient_id=p_id, record_data=record)
+        azure_service.log_audit_event(
             event_type="DIAGNOSTIC_INFERENCE",
             actor_id=actor_id,
             details={
@@ -227,6 +218,8 @@ async def diagnose_scan(
         )
     except HTTPException:
         raise
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Diagnostic pipeline error: {str(e)}")
 
@@ -261,6 +254,15 @@ def _run_async_job(job_id: str, content: bytes, filename: str, slice_thickness_m
                 "progress": 100,
                 "result": resp.model_dump() if hasattr(resp, "model_dump") else resp.dict(),
                 "error": None,
+            }
+    except ValueError as exc:
+        with _JOB_LOCK:
+            _INFERENCE_JOBS[job_id] = {
+                "job_id": job_id,
+                "status": "failed",
+                "progress": 100,
+                "result": None,
+                "error": str(exc),
             }
     except Exception as exc:
         with _JOB_LOCK:
@@ -304,43 +306,17 @@ async def get_diagnostic_job_status(job_id: str):
     return job
 
 
-@router.post("/radiogenomics", response_model=RadiogenomicsResponse)
-async def analyze_radiogenomics(
-    file: UploadFile = File(..., description="MRI Scan to extract IBSI radiomics"),
-    patient_age: float = Query(52.0, description="Patient age at diagnosis in years"),
-    patient_sex: str = Query("MALE", description="Biological sex (MALE or FEMALE)"),
-    is_gbm: bool = Query(False, description="Whether scan exhibits Glioblastoma phenotype"),
-):
-    try:
-        content = await file.read()
-        _validate_upload_and_params(content, patient_age=patient_age)
+RADIOGENOMICS_WITHDRAWN_DETAIL = (
+    "The radiogenomics (IDH, 1p/19q, survival) model has been withdrawn. It was trained on imaging features "
+    "that were not from the same patients as the molecular and survival labels, so its outputs are not valid. "
+    "It will return after retraining on patient-matched multi-sequence MRI (see docs/REBUILD_PLAN.md)."
+)
 
-        rad_predictor = get_radiogenomics_predictor()
 
-        # If DICOM, override default age/sex if available
-        if DICOMParser.is_dicom(content):
-            try:
-                _, d_meta = DICOMParser.parse_dicom(content)
-                if d_meta.get("patient_sex") in ["MALE", "FEMALE"]:
-                    patient_sex = d_meta["patient_sex"]
-                age_str = d_meta.get("patient_age", "")
-                if age_str and age_str[:-1].isdigit():
-                    patient_age = float(age_str[:-1])
-            except Exception:
-                pass
-
-        result = rad_predictor.predict(
-            file_source=content,
-            filename=file.filename,
-            age=patient_age,
-            sex=patient_sex,
-            is_gbm=is_gbm,
-        )
-        return RadiogenomicsResponse(**result)
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Radiogenomics pipeline error: {str(e)}")
+@router.post("/radiogenomics", status_code=410)
+async def analyze_radiogenomics():
+    """Withdrawn: always returns 410 Gone with the reason."""
+    raise HTTPException(status_code=410, detail=RADIOGENOMICS_WITHDRAWN_DETAIL)
 
 
 @router.post("/export-report")
@@ -348,17 +324,14 @@ async def export_tumor_board_report(
     file: UploadFile = File(..., description="MRI Scan in DICOM, NIfTI, MAT, or standard image format"),
     patient_age: float = Query(52.0, description="Patient age at diagnosis in years"),
     patient_sex: str = Query("MALE", description="Biological sex (MALE or FEMALE)"),
-    is_gbm: bool = Query(False, description="Whether scan exhibits Glioblastoma phenotype"),
     slice_thickness_mm: float = Query(3.0, description="Slice thickness in mm"),
     pixel_spacing_mm: float = Query(0.8, description="Pixel spacing in mm"),
-    target_eor_pct: float = Query(98.0, description="Simulated Extent of Resection (%) from RESECT-SIM"),
-    adjuvant_regimen: str = Query("Stupp Protocol (RT + TMZ)", description="Selected Adjuvant Regimen"),
     attending_notes: str = Query("", description="Attending clinician pre-op impressions"),
 ):
     """
-    Generates a publication-grade Multidisciplinary Neuro-Oncology Tumor Board Consultation PDF.
-    Incorporates tri-modal visual plates, WHO 2021 molecular predictions, DeepSurv trajectory,
-    conformal triage risk bounds, eloquent tract clearance, and cryptographic SHA-256 model provenance.
+    Generates a tumor board PDF from the 2D slice classifier: visual plates, predicted class,
+    selective-prediction / conformal / OOD safety checks and SHA-256 model provenance.
+    Molecular status and survival are deliberately not included (model withdrawn).
     """
     try:
         content = await file.read()
@@ -370,7 +343,6 @@ async def export_tumor_board_report(
         )
 
         predictor = get_predictor()
-        rad_predictor = get_radiogenomics_predictor()
 
         # 1. Run diagnostic inference
         diag_res = predictor.predict(
@@ -378,18 +350,6 @@ async def export_tumor_board_report(
             filename=file.filename,
             slice_thickness_mm=slice_thickness_mm,
             pixel_spacing_mm=pixel_spacing_mm,
-        )
-
-        # 2. Run radiogenomics & DeepSurv inference using predicted neural segmentation mask
-        seg_mask_arr = diag_res.get("visualizations", {}).get("seg_mask")
-        is_gbm_inferred = is_gbm or (diag_res["diagnostic"]["predicted_tumor_type"] == "Glioma")
-        rad_res = rad_predictor.predict(
-            file_source=content,
-            filename=file.filename,
-            age=patient_age,
-            sex=patient_sex,
-            is_gbm=is_gbm_inferred,
-            mask=seg_mask_arr,
         )
 
         # 3. Check DICOM metadata
@@ -405,30 +365,18 @@ async def export_tumor_board_report(
             "patient_id": dicom_meta.get("patient_id", f"PT-{file.filename[:8].upper()}"),
             "patient_age": str(int(patient_age)),
             "patient_sex": patient_sex.upper(),
-            "modality": dicom_meta.get("modality", "MR T1-CE Axial"),
-            "manufacturer": dicom_meta.get("manufacturer", "SIEMENS Healthineers (3.0T Magnetom)"),
+            "modality": dicom_meta.get("modality", "MR (assumed T1-CE axial)"),
+            "manufacturer": dicom_meta.get("manufacturer", "Unknown (not a DICOM upload)"),
             "slice_thickness_mm": dicom_meta.get("slice_thickness_mm", slice_thickness_mm),
             "tumor_volume_cm3": diag_res["quantification"]["estimated_volume_cm3"],
             "rano_callipers": diag_res["quantification"].get("rano_callipers"),
             "predicted_class": diag_res["diagnostic"]["predicted_tumor_type"],
             "confidence": diag_res["diagnostic"]["confidence"],
-            "who_2021_subtype": rad_res["who_2021_subtype"],
-            "idh_mutation_probability": rad_res["idh_mutation_probability"],
-            "idh_status": rad_res["idh_status"],
-            "codeletion_1p19q_probability": rad_res["codeletion_1p19q_probability"],
-            "codeletion_1p19q_status": rad_res["codeletion_1p19q_status"],
-            "deepsurv_hazard_score": rad_res["deepsurv_hazard_score"],
-            "risk_tier": rad_res["risk_tier"],
-            "median_overall_survival_months": rad_res["median_overall_survival_months"],
-            "survival_curve": [p.dict() if hasattr(p, "dict") else p for p in rad_res["survival_curve"]],
             "conformal_set": diag_res["diagnostic"]["conformal_prediction_set"],
             "energy_score": diag_res["energy_score"],
-            "selective_signoff": diag_res.get("selective_triage", {}).get("is_selective_approved", True),
+            "is_ood": diag_res.get("is_ood"),
+            "selective_signoff": diag_res.get("selective_triage", {}).get("is_selective_approved", False),
             "triage_priority": diag_res.get("selective_triage", {}).get("triage_priority", "STAT / URGENT"),
-            "resectability_index": diag_res["quantification"].get("eloquent_atlas", {}).get("resectability_index", 88.0),
-            "dominant_tract_at_risk": diag_res["quantification"].get("eloquent_atlas", {}).get("dominant_tract_at_risk", "Safe Corridor"),
-            "target_eor_pct": target_eor_pct,
-            "adjuvant_regimen": adjuvant_regimen,
             "attending_notes": attending_notes,
         }
 
@@ -440,17 +388,17 @@ async def export_tumor_board_report(
         report_gen = TumorBoardReportGenerator()
         pdf_bytes = report_gen.generate_dossier_pdf(case_data, raw_mri, seg_mask, gradcam)
 
-        # Archive PDF to S3 imaging vault & log audit event
+        # Archive PDF to Azure Blob imaging vault & log audit event
         try:
             p_id = case_data.get("patient_id", "PT-UNKNOWN")
-            aws_service.archive_imaging_artifact(
+            azure_service.archive_imaging_artifact(
                 patient_id=p_id,
                 filename=f"dossier_{p_id}.pdf",
                 file_bytes=pdf_bytes,
                 content_type="application/pdf",
                 artifact_type="tumor_board_dossier"
             )
-            aws_service.log_audit_event(
+            azure_service.log_audit_event(
                 event_type="PDF_DOSSIER_GENERATED",
                 actor_id="attending_physician",
                 details={"patient_id": p_id, "size_bytes": len(pdf_bytes)}
@@ -466,34 +414,41 @@ async def export_tumor_board_report(
         )
     except HTTPException:
         raise
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"PDF report generation error: {str(e)}")
 
 
 @router.get("/patient-history/{patient_id}")
 async def get_patient_history(patient_id: str):
-    """Retrieves clinical inference history for a given patient from Amazon DynamoDB."""
-    records = aws_service.get_recent_patient_records(patient_id=patient_id)
+    """Retrieves clinical inference history for a given patient from Azure Table Storage."""
+    records = azure_service.get_recent_patient_records(patient_id=patient_id)
     return {"patient_id": patient_id, "total_records": len(records), "records": records}
 
 
 @router.get("/registry")
 async def list_cohort_registry(limit: int = Query(25, ge=1, le=100)):
     """Retrieves synchronized cohort diagnostic records ordered by most recent timestamp."""
-    records = aws_service.list_recent_patient_records(limit=limit)
+    records = azure_service.list_recent_patient_records(limit=limit)
     for rec in records:
-        if rec.get("s3_scan_uri") and rec.get("patient_id"):
+        if rec.get("blob_scan_uri") and rec.get("patient_id"):
             rec["scan_image_url"] = f"/api/v1/patient-scan/{rec['patient_id']}"
-    return {"total_records": len(records), "records": records, "aws_enabled": aws_service.enabled}
+    return {
+        "total_records": len(records),
+        "records": records,
+        "azure_enabled": azure_service.enabled,
+        "cloud_enabled": azure_service.enabled,
+    }
 
 
 @router.get("/patient-scan/{patient_id}")
 async def get_patient_scan_image(patient_id: str):
     """Streams the patient's archived MRI scan as a browser-renderable PNG image."""
-    records = aws_service.get_recent_patient_records(patient_id=patient_id, limit=1)
-    if not records or not records[0].get("s3_scan_uri"):
+    records = azure_service.get_recent_patient_records(patient_id=patient_id, limit=1)
+    if not records or not records[0].get("blob_scan_uri"):
         raise HTTPException(status_code=404, detail=f"No archived imaging artifact found for {patient_id}")
-    fetched = aws_service.get_imaging_artifact_bytes(records[0]["s3_scan_uri"])
+    fetched = azure_service.get_imaging_artifact_bytes(records[0]["blob_scan_uri"])
     if not fetched:
         raise HTTPException(status_code=404, detail="Unable to retrieve scan bytes from encrypted vault")
     raw_bytes, content_type = fetched
@@ -511,36 +466,78 @@ async def get_patient_scan_image(patient_id: str):
         raise HTTPException(status_code=500, detail=f"Scan transcoding failed: {str(e)}")
 
 
-def _verify_clinician_token(authorization: str = None, required_role: str = "attending"):
-    """Verifies HMAC session token and enforces RBAC when Authorization header is provided."""
+SESSION_TTL_SECONDS = 8 * 3600
+_ROLE_RANK = {"viewer": 0, "attending": 1}
+# Used only when SULCUS_SESSION_SECRET is unset: tokens then stop working when the process restarts,
+# which is safe, unlike a hard-coded default secret that anyone can read in the source.
+_EPHEMERAL_SESSION_SECRET = secrets.token_hex(32)
+_FAILED_LOGINS: dict = {}
+_FAILED_LOGIN_LOCK = Lock()
+_MAX_FAILED_LOGINS = 5
+_FAILED_LOGIN_WINDOW_SECONDS = 15 * 60
+
+
+def _session_secret() -> bytes:
+    return (os.environ.get("SULCUS_SESSION_SECRET") or _EPHEMERAL_SESSION_SECRET).encode("utf-8")
+
+
+def _sign_session(role: str, actor: str, issued_at: int) -> str:
+    return hmac.new(_session_secret(), f"{role}|{actor}|{issued_at}".encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def _clean_actor(value: str, default: str) -> str:
+    cleaned = "".join(ch for ch in str(value or "") if ch.isalnum() or ch in "-_. ").strip()[:64]
+    return cleaned or default
+
+
+def _require_session(authorization: str = None, required_role: str = "attending") -> dict:
+    """Verifies a signed, unexpired session token and enforces the minimum role. Missing token is 401."""
     if not authorization:
-        return None
-    token = authorization.replace("Bearer ", "").strip()
+        raise HTTPException(status_code=401, detail="Sign-in required")
+    token = authorization.replace("Bearer ", "", 1).strip()
     parts = token.split("|")
     if len(parts) != 5 or parts[0] != "slc":
-        raise HTTPException(status_code=401, detail="Invalid clinical session token")
-    _, role, npi, issued_at, sig = parts
-    secret = os.environ.get("SULCUS_SESSION_SECRET", "sulcus-clinical-dev-secret").encode("utf-8")
-    expected_sig = hmac.new(secret, f"{role}|{npi}|{issued_at}".encode("utf-8"), hashlib.sha256).hexdigest()[:24]
-    if not hmac.compare_digest(sig, expected_sig):
-        raise HTTPException(status_code=401, detail="Tampered or expired clinical session token")
-    if required_role == "attending" and role != "attending":
-        raise HTTPException(status_code=403, detail="Attending NPI sign-in required for this action")
-    return {"role": role, "npi": npi}
+        raise HTTPException(status_code=401, detail="Invalid session token")
+    _, role, actor, issued_at_raw, sig = parts
+    if role not in _ROLE_RANK or not issued_at_raw.isdigit():
+        raise HTTPException(status_code=401, detail="Invalid session token")
+    issued_at = int(issued_at_raw)
+    if not hmac.compare_digest(sig, _sign_session(role, actor, issued_at)):
+        raise HTTPException(status_code=401, detail="Invalid session token")
+    now = int(time.time())
+    if issued_at > now + 60 or now - issued_at > SESSION_TTL_SECONDS:
+        raise HTTPException(status_code=401, detail="Session expired, sign in again")
+    if _ROLE_RANK[role] < _ROLE_RANK.get(required_role, 1):
+        raise HTTPException(status_code=403, detail=f"{required_role.capitalize()} role required for this action")
+    return {"role": role, "actor": actor}
+
+
+def _check_login_throttle(client_key: str) -> None:
+    now = time.time()
+    with _FAILED_LOGIN_LOCK:
+        recent = [t for t in _FAILED_LOGINS.get(client_key, []) if now - t < _FAILED_LOGIN_WINDOW_SECONDS]
+        _FAILED_LOGINS[client_key] = recent
+        if len(recent) >= _MAX_FAILED_LOGINS:
+            raise HTTPException(status_code=429, detail="Too many failed sign-in attempts, try again later")
+
+
+def _record_failed_login(client_key: str) -> None:
+    with _FAILED_LOGIN_LOCK:
+        _FAILED_LOGINS.setdefault(client_key, []).append(time.time())
 
 
 @router.post("/patient-notes")
 async def save_patient_case_notes(payload: dict = Body(...), authorization: str = Header(None)):
-    """Persists attending clinical impressions for a patient record."""
-    _verify_clinician_token(authorization, required_role="attending")
+    """Persists attending clinical impressions for a patient record (attending session required)."""
+    session = _require_session(authorization, required_role="attending")
     patient_id = str(payload.get("patient_id", "")).strip()
     note = str(payload.get("note", "")).strip()
-    actor_id = str(payload.get("actor_id", "attending_physician")).strip()
+    actor_id = session["actor"]  # from the signed token, never from the request body
     if not patient_id:
         raise HTTPException(status_code=400, detail="patient_id is required")
-    saved = aws_service.save_case_note(patient_id=patient_id, note=note, actor_id=actor_id)
+    saved = azure_service.save_case_note(patient_id=patient_id, note=note, actor_id=actor_id)
     if saved:
-        aws_service.log_audit_event(
+        azure_service.log_audit_event(
             event_type="CLINICAL_NOTE_SAVED",
             actor_id=actor_id,
             details={"patient_id": patient_id, "note_length": len(note)},
@@ -551,13 +548,13 @@ async def save_patient_case_notes(payload: dict = Body(...), authorization: str 
 @router.delete("/registry/{patient_id}")
 async def delete_registry_case(
     patient_id: str,
-    actor_id: str = Query("attending_physician"),
     authorization: str = Header(None),
 ):
     """Removes a test or archived case record from the longitudinal registry (Attending role required)."""
-    _verify_clinician_token(authorization, required_role="attending")
-    deleted = aws_service.delete_patient_record(patient_id=patient_id)
-    aws_service.log_audit_event(
+    session = _require_session(authorization, required_role="attending")
+    actor_id = session["actor"]
+    deleted = azure_service.delete_patient_record(patient_id=patient_id)
+    azure_service.log_audit_event(
         event_type="CASE_ARCHIVED_OR_DELETED",
         actor_id=actor_id,
         details={"patient_id": patient_id, "deleted_count": deleted},
@@ -566,30 +563,58 @@ async def delete_registry_case(
 
 
 @router.post("/auth/session")
-async def create_clinical_session(payload: dict = Body(...)):
-    """Issues a signed HMAC clinical session token with RBAC role (attending vs viewer)."""
-    name = str(payload.get("name", "Guest Attending")).strip()
-    npi = str(payload.get("npi", "GUEST-EVAL")).strip()
+async def create_clinical_session(request: Request, payload: dict = Body(...)):
+    """Issues a signed session token that expires after SESSION_TTL_SECONDS.
+
+    Guests always get the read-only viewer role. The attending role needs the access code configured in
+    SULCUS_ATTENDING_ACCESS_CODE; if that variable is unset, attending sign-in is disabled.
+    """
+    name = _clean_actor(payload.get("name"), "Guest")
+    actor = _clean_actor(payload.get("npi"), "GUEST")
     is_guest = bool(payload.get("is_guest", False))
-    role = "viewer" if is_guest else "attending"
-    secret = os.environ.get("SULCUS_SESSION_SECRET", "sulcus-clinical-dev-secret").encode("utf-8")
+    role = "viewer"
+    if not is_guest:
+        expected_code = os.environ.get("SULCUS_ATTENDING_ACCESS_CODE", "")
+        if not expected_code:
+            raise HTTPException(status_code=403, detail="Attending sign-in is disabled on this deployment")
+        client_key = request.client.host if request.client else "unknown"
+        _check_login_throttle(client_key)
+        supplied = str(payload.get("access_code", ""))
+        if not hmac.compare_digest(supplied.encode("utf-8"), expected_code.encode("utf-8")):
+            _record_failed_login(client_key)
+            azure_service.log_audit_event(
+                event_type="CLINICAL_SESSION_REJECTED", actor_id=actor, details={"reason": "bad_access_code"}
+            )
+            raise HTTPException(status_code=401, detail="Invalid access code")
+        role = "attending"
     issued_at = int(time.time())
-    msg = f"{role}|{npi}|{issued_at}".encode("utf-8")
-    sig = hmac.new(secret, msg, hashlib.sha256).hexdigest()[:24]
-    token = f"slc|{role}|{npi}|{issued_at}|{sig}"
-    aws_service.log_audit_event(
+    token = f"slc|{role}|{actor}|{issued_at}|{_sign_session(role, actor, issued_at)}"
+    azure_service.log_audit_event(
         event_type="CLINICAL_SESSION_STARTED",
-        actor_id=npi,
+        actor_id=actor,
         details={"clinician": name, "role": role, "mode": "guest" if is_guest else "authenticated"},
     )
-    return {"status": "authenticated", "session_token": token, "clinician": name, "npi": npi, "role": role}
+    return {
+        "status": "authenticated",
+        "session_token": token,
+        "clinician": name,
+        "npi": actor,
+        "role": role,
+        "expires_in_seconds": SESSION_TTL_SECONDS,
+    }
 
 
 @router.get("/audit-events")
-async def list_audit_events(limit: int = Query(25, ge=1, le=100)):
-    """Retrieves verifiable HIPAA/FDA GMLP audit events from Amazon DynamoDB."""
-    events = aws_service.list_recent_audit_events(limit=limit)
-    return {"total_events": len(events), "events": events, "aws_enabled": aws_service.enabled}
+async def list_audit_events(limit: int = Query(25, ge=1, le=100), authorization: str = Header(None)):
+    """Retrieves audit events from Azure Table Storage (attending session required)."""
+    _require_session(authorization, required_role="attending")
+    events = azure_service.list_recent_audit_events(limit=limit)
+    return {
+        "total_events": len(events),
+        "events": events,
+        "azure_enabled": azure_service.enabled,
+        "cloud_enabled": azure_service.enabled,
+    }
 
 
 @router.post("/rano-serial", response_model=RanoSerialResponse)

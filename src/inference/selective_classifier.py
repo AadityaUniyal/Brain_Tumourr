@@ -18,7 +18,7 @@ class SelectiveClassifier:
         self,
         target_selective_risk: float = 0.05,
         confidence_threshold: float = 0.78,
-        energy_threshold: float = -6.5,
+        energy_threshold: float = -1.60,
         alpha: float = 0.05,
     ):
         self.target_selective_risk = target_selective_risk
@@ -42,9 +42,9 @@ class SelectiveClassifier:
         abstention_reasons = []
 
         # 1. Check Out-of-Distribution Safety
-        if is_ood or energy_score < self.energy_threshold:
+        if is_ood or energy_score > self.energy_threshold:
             abstention_reasons.append(
-                f"Out-of-Distribution Anatomical Anomaly: Energy score {energy_score:.2f} is below safe threshold {self.energy_threshold:.2f}."
+                f"Out-of-Distribution Anatomical Anomaly: Energy score {energy_score:.2f} exceeds safe threshold {self.energy_threshold:.2f}."
             )
 
         # 2. Check Conformal Ambiguity (Multi-class prediction set)

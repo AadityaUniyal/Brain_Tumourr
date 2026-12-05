@@ -80,8 +80,3 @@ htmlcov/
 scratch*
 *.tmp
 *.log
-user_data.sh
-ssm_*.json
-block_device.json
-cloudfront_dist.json
-s3_oac_policy.json

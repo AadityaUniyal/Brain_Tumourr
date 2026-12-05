@@ -1,24 +1,28 @@
-# CLAIM Checklist: Sulcus Clinical AI Compliance
-*(Checklist for Artificial Intelligence in Medical Imaging — Mongan et al., Radiology: Artificial Intelligence 2020)*
+# CLAIM Checklist: Sulcus 2D Slice Classifier
+*(Checklist for Artificial Intelligence in Medical Imaging, Mongan et al., Radiology: AI 2020)*
 
-| Section | Item # | Topic | Compliance Status in Sulcus Clinical AI |
+Scope: the served DualHead 2D slice model only. The radiogenomics/survival model is withdrawn and not covered.
+✅ = met, ⚠️ = partial, ❌ = not yet met.
+
+| Section | # | Topic | Status |
 | :--- | :--- | :--- | :--- |
-| **Title / Abstract** | 1 | Identification as medical AI study | ✅ Clearly designated as dual-task medical AI for MRI segmentation, subtyping, and WHO 2021 molecular prognosis. |
-| | 2 | Structured summary of objectives & results | ✅ Documented in README, Model Card, and experiment evaluation manifests. |
-| **Introduction** | 3 | Clinical problem definition & target population | ✅ Adult intracranial neoplasms (Glioma, Meningioma, Pituitary) and molecular biomarkers (IDH1/2, 1p/19q). |
-| | 4 | Intended clinical role | ✅ Second-reader / decision-support system for attending neuro-oncologists and radiologists. |
-| **Methods: Data** | 5 | Data sources & recruitment | ✅ Jun Cheng Figshare cohort (233 patients, 3,064 T1-CE MRI slices) + TCGA GBMLGG (810 molecular/survival patients). |
-| | 6 | Eligibility criteria | ✅ Axial T1-weighted contrast-enhanced brain MRI scans and biopsy-proven clinical molecular registries. |
-| | 7 | Data de-identification & HIPAA | ✅ In-memory parsing; PHI DICOM tags stripped prior to inference. |
-| | 8 | Ground truth reference standard | ✅ Radiologist-drawn discrete border coordinates & binary masks in `.mat`; genomic sequencing for IDH/1p19q. |
-| | 9 | Data partitioning & leakage prevention | ✅ **Strict StratifiedGroupKFold by patient ID**. Zero patient slice leakage. |
-| **Methods: Model** | 10 | Detailed model architecture | ✅ DualHeadBrainTumorNet (ResNet-34 + Attention-Gated U-Net Decoder + Classifier) + MultimodalRadiogenomicsNet (Tri-Head DeepSurv). |
-| | 11 | Inputs, outputs, loss functions | ✅ Inputs: $128 \times 128 \times 3$ MRI + 48 IBSI radiomics + clinical covariates. Loss: CrossEntropy + SoftDice + FocalTversky + GroupDRO Cox. |
-| | 12 | Hardware & software environment | ✅ PyTorch 2.0+, Python 3.10-3.13, CUDA/CPU optimized, locked requirements.txt. |
-| **Methods: Evaluation** | 13 | Primary and secondary metrics | ✅ Macro F1, Balanced Accuracy, AUROC, Mean Dice, ECE, Harrell's C-index, 1p/19q F1, OOD Energy. |
-| | 14 | Uncertainty quantification | ✅ Split Conformal Prediction (finite-sample coverage guarantees at $\alpha=0.05$) & selective sign-off. |
-| | 15 | Explainability methods | ✅ High-resolution Grad-CAM on penultimate feature maps and patient-specific SHAP waterfall attributions. |
-| **Results** | 16 | Demographic & clinical characteristics | ✅ Documented per patient, sex, and age distribution with GroupDRO disparity audit. |
-| | 17 | Detailed performance reporting | ✅ Full confusion matrix, per-class precision/recall/F1, and CML 10-factor gate logged to JSON. |
-| **Discussion** | 18 | Interpretation in clinical context | ✅ Addressed in Model Card; limitations of 2D slices vs 3D multi-sequence MRI noted. |
-| | 19 | Failure analysis & OOD detection | ✅ Energy-based detector rejects non-brain images to prevent misdiagnosis; selective triage intercepts 96.88% of errors. |
+| Title / Abstract | 1 | Identified as AI in medical imaging | ✅ Research prototype for 2D brain MRI segmentation + 3-class classification. |
+| | 2 | Structured summary | ✅ README and model card. |
+| Introduction | 3 | Clinical problem and population | ⚠️ Adult brain tumours (meningioma, glioma, pituitary) on one T1-contrast slice; this is a simplified version of the real pre-operative question. |
+| | 4 | Intended role | ✅ Research only; not for clinical decisions. |
+| Data | 5 | Sources | ✅ Figshare (Cheng et al.): 233 patients, 3,064 slices, one institution. |
+| | 6 | Eligibility | ⚠️ Inherited from the public dataset; no further criteria applied. |
+| | 7 | De-identification | ✅ Public de-identified data; DICOM uploads scrubbed of PHI tags before archival. |
+| | 8 | Ground truth | ✅ Dataset-provided labels and expert tumour masks. |
+| | 9 | Partitioning and leakage | ✅ Patient-level `StratifiedGroupKFold`; 0 patients shared between train and test. |
+| Model | 10 | Architecture | ✅ ResNet-34 encoder + attention-gated U-Net decoder + classification head. |
+| | 11 | Inputs, outputs, losses | ✅ 3×128×128 slice; class + mask; cross-entropy + Dice-based losses. |
+| | 12 | Software / hardware | ✅ PyTorch 2, Python 3.10–3.13, `requirements.txt`. |
+| Evaluation | 13 | Metrics | ✅ Accuracy, balanced accuracy, macro F1, AUROC, ECE, Dice/IoU. |
+| | 14 | Uncertainty | ⚠️ Conformal sets and selective prediction implemented, but the selective threshold was tuned on the test set; confidence intervals not yet reported. |
+| | 15 | Explainability | ✅ Grad-CAM. |
+| | — | External validation | ❌ None: single institution only. |
+| Results | 16 | Demographics | ❌ The Figshare dataset has no age/sex data, so subgroup analysis is not possible. |
+| | 17 | Detailed performance | ✅ Confusion matrix and per-class metrics in `reports/metrics/benchmark_results.json`. |
+| Discussion | 18 | Limitations | ✅ Model card section 5. |
+| | 19 | Failure analysis / OOD | ⚠️ Energy-based OOD gate (−1.60) exists but has not been validated on a curated OOD set; simulated noise robustness reported. |
