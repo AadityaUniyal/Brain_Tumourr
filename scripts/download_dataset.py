@@ -39,7 +39,7 @@ DATASET_FILES = [
 def download_file(url, target_path, expected_mb):
     print(f"Downloading {os.path.basename(target_path)} (~{expected_mb:.1f} MB)...")
     start_time = time.time()
-    # Note: Do not pass custom auth/user-agent headers because Cloudflare/AWS S3 presigned URLs reject modified signatures
+    # Note: Do not pass custom auth/user-agent headers because external CDN presigned URLs reject modified signatures
     with requests.get(url, stream=True, allow_redirects=True, timeout=30) as r:
         r.raise_for_status()
         total_size = int(r.headers.get("content-length", 0))

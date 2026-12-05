@@ -119,7 +119,7 @@ def main():
 
     for tau in thresholds:
         # Selection decision: confidence >= tau AND singleton conformal set AND in-distribution energy
-        g_mask = (max_probs >= tau) & (test_conformal_sizes == 1) & (test_energies >= -6.5)
+        g_mask = (max_probs >= tau) & (test_conformal_sizes == 1) & (test_energies <= -1.60)
         accepted_count = np.sum(g_mask)
         cov = accepted_count / n_total
         coverages.append(float(cov))
@@ -166,7 +166,7 @@ def main():
     print(f"  Misdiagnosis Intercepted : {opt_err_prevented:.2%} of all baseline model errors successfully caught!")
 
     # 5. Evaluate Clinical Triage Queue Breakdown for Abstained Cases
-    opt_mask = (max_probs >= opt_tau) & (test_conformal_sizes == 1) & (test_energies >= -6.5)
+    opt_mask = (max_probs >= opt_tau) & (test_conformal_sizes == 1) & (test_energies <= -1.60)
     abstained_idx = np.where(~opt_mask)[0]
 
     stat_count = 0

@@ -1,6 +1,7 @@
 """
 Services package initialization.
+Exports AzureService and get_cloud_service without shadowing the azure_service submodule.
 """
-from src.services.aws_service import aws_service, AWSService
+from src.services.azure_service import AzureService, get_cloud_service
 
-__all__ = ["aws_service", "AWSService"]
+__all__ = ["AzureService", "get_cloud_service"]

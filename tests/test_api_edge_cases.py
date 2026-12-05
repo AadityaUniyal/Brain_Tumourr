@@ -56,30 +56,12 @@ def test_invalid_pixel_spacing_diagnose():
     assert "pixel_spacing_mm" in response.json()["detail"]
 
 
-def test_zero_byte_upload_radiogenomics():
-    """Verify empty file upload to /radiogenomics returns HTTP 400."""
-    empty_buff = io.BytesIO(b"")
-    response = client.post(
-        "/api/v1/radiogenomics",
-        files={"file": ("empty.jpg", empty_buff, "image/jpeg")}
-    )
-    assert response.status_code == 400
-    assert "empty" in response.json()["detail"].lower()
-
-
-def test_invalid_patient_age_radiogenomics():
-    """Verify negative and unrealistic patient ages return HTTP 400."""
-    img = Image.fromarray(np.random.randint(20, 200, (64, 64), dtype=np.uint8))
-    buff = io.BytesIO()
-    img.save(buff, format="JPEG")
-    buff.seek(0)
-
-    response = client.post(
-        "/api/v1/radiogenomics?patient_age=-10",
-        files={"file": ("test.jpg", buff, "image/jpeg")}
-    )
-    assert response.status_code == 400
-    assert "patient_age" in response.json()["detail"]
+def test_radiogenomics_withdrawn_returns_410_for_any_payload():
+    """The withdrawn radiogenomics endpoint answers 410 Gone regardless of input."""
+    for files in (None, {"file": ("empty.jpg", io.BytesIO(b""), "image/jpeg")}):
+        response = client.post("/api/v1/radiogenomics?patient_age=-10", files=files)
+        assert response.status_code == 410
+        assert "withdrawn" in response.json()["detail"].lower()
 
 
 def test_oversized_file_upload():

@@ -1,3 +1,5 @@
+# WITHDRAWN: this script pairs TCGA labels with imaging features from different (Figshare) patients,
+# so its results are invalid. Kept for reference only. See reports/metrics/withdrawn/README.md.
 """
 Subgroup Demographic Fairness and Disparity Audit for NeuroVision Radiogenomics.
 Evaluates:

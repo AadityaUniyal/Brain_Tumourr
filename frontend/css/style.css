@@ -1,43 +1,43 @@
 /* ==========================================================================
-   SULCUS CLINICAL AI — POLPHARMA BIOLOGICS DESIGN SYSTEM
+   SULCUS — INTERIM DESIGN SYSTEM (to be replaced in the redesign)
    Theme, Vibe, Colors, Typography, & 3D Bottle Transitions
    ========================================================================== */
 
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
 :root {
-  /* Polpharma Brand Colors */
-  --pol-deep-green: #005453;
-  --pol-deep-green-hover: #003e3d;
-  --pol-teal-vibrant: #16aba9;
-  --pol-teal-soft: #bce4e3;
-  --pol-teal-subtle: rgba(22, 171, 169, 0.1);
-  --pol-green-subtle: rgba(0, 84, 83, 0.08);
+  /* Brand colours */
+  --sx-deep-green: #005453;
+  --sx-deep-green-hover: #003e3d;
+  --sx-teal-vibrant: #16aba9;
+  --sx-teal-soft: #bce4e3;
+  --sx-teal-subtle: rgba(22, 171, 169, 0.1);
+  --sx-green-subtle: rgba(0, 84, 83, 0.08);
 
   /* Backgrounds & Clean Surfaces */
-  --pol-bg-base: #f7faf9;
-  --pol-bg-mint: #e9f2f2;
-  --pol-bg-card: #ffffff;
-  --pol-bg-card-hover: #fcfefe;
-  --pol-bg-dark: #0f1c1b;
-  --pol-bg-cockpit: #081110;
+  --sx-bg-base: #f7faf9;
+  --sx-bg-mint: #e9f2f2;
+  --sx-bg-card: #ffffff;
+  --sx-bg-card-hover: #fcfefe;
+  --sx-bg-dark: #0f1c1b;
+  --sx-bg-cockpit: #081110;
 
   /* Typography / Ink */
-  --pol-charcoal: #1c2222;
-  --pol-ink-heading: #003635;
-  --pol-ink-body: #4a5a5a;
-  --pol-ink-muted: #728484;
-  --pol-ink-light: #94a6a6;
+  --sx-charcoal: #1c2222;
+  --sx-ink-heading: #003635;
+  --sx-ink-body: #4a5a5a;
+  --sx-ink-muted: #728484;
+  --sx-ink-light: #94a6a6;
 
   /* Borders & Dividers */
-  --pol-border-subtle: #dbe7e7;
-  --pol-border-medium: #c2d7d7;
-  --pol-border-green: rgba(0, 84, 83, 0.2);
+  --sx-border-subtle: #dbe7e7;
+  --sx-border-medium: #c2d7d7;
+  --sx-border-green: rgba(0, 84, 83, 0.2);
 
   /* Accents */
-  --pol-cobalt: #4435ed;
-  --pol-coral: #f55d5d;
-  --pol-amber: #e69500;
+  --sx-cobalt: #4435ed;
+  --sx-coral: #f55d5d;
+  --sx-amber: #e69500;
 
   /* Geometry & Shadows */
   --radius-xs: 6px;
@@ -55,27 +55,27 @@
 
 /* Radiology Reading-Room Dark Theme */
 [data-theme="dark"] {
-  --pol-deep-green: #16aba9;
-  --pol-deep-green-hover: #1ec6c4;
-  --pol-teal-vibrant: #22d3ee;
-  --pol-teal-soft: #134e4a;
-  --pol-teal-subtle: rgba(22, 171, 169, 0.14);
-  --pol-green-subtle: rgba(22, 171, 169, 0.12);
+  --sx-deep-green: #16aba9;
+  --sx-deep-green-hover: #1ec6c4;
+  --sx-teal-vibrant: #22d3ee;
+  --sx-teal-soft: #134e4a;
+  --sx-teal-subtle: rgba(22, 171, 169, 0.14);
+  --sx-green-subtle: rgba(22, 171, 169, 0.12);
 
-  --pol-bg-base: #090e10;
-  --pol-bg-mint: #101b1e;
-  --pol-bg-card: #121c20;
-  --pol-bg-card-hover: #162227;
+  --sx-bg-base: #090e10;
+  --sx-bg-mint: #101b1e;
+  --sx-bg-card: #121c20;
+  --sx-bg-card-hover: #162227;
 
-  --pol-charcoal: #e6f0f0;
-  --pol-ink-heading: #f0f9f9;
-  --pol-ink-body: #a3b8b8;
-  --pol-ink-muted: #7b9393;
-  --pol-ink-light: #5c7272;
+  --sx-charcoal: #e6f0f0;
+  --sx-ink-heading: #f0f9f9;
+  --sx-ink-body: #a3b8b8;
+  --sx-ink-muted: #7b9393;
+  --sx-ink-light: #5c7272;
 
-  --pol-border-subtle: rgba(255, 255, 255, 0.08);
-  --pol-border-medium: rgba(22, 171, 169, 0.25);
-  --pol-border-green: rgba(22, 171, 169, 0.35);
+  --sx-border-subtle: rgba(255, 255, 255, 0.08);
+  --sx-border-medium: rgba(22, 171, 169, 0.25);
+  --sx-border-green: rgba(22, 171, 169, 0.35);
 
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
   --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);
@@ -106,9 +106,9 @@
 [data-theme="dark"] .site-footer,
 [data-theme="dark"] .registry-table,
 [data-theme="dark"] .btn-secondary {
-  background: var(--pol-bg-card) !important;
-  color: var(--pol-charcoal);
-  border-color: var(--pol-border-subtle);
+  background: var(--sx-bg-card) !important;
+  color: var(--sx-charcoal);
+  border-color: var(--sx-border-subtle);
 }
 
 [data-theme="dark"] .cockpit-tab-btn.is-active {
@@ -122,8 +122,8 @@
 [data-theme="dark"] input[type="password"],
 [data-theme="dark"] select {
   background: #0d1518 !important;
-  color: var(--pol-charcoal) !important;
-  border-color: var(--pol-border-subtle) !important;
+  color: var(--sx-charcoal) !important;
+  border-color: var(--sx-border-subtle) !important;
 }
 
 [data-theme="dark"] .footer-bottle-reveal {
@@ -139,8 +139,8 @@
 
 html {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  background-color: var(--pol-bg-base);
-  color: var(--pol-ink-body);
+  background-color: var(--sx-bg-base);
+  color: var(--sx-ink-body);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
@@ -162,7 +162,7 @@ html.lenis {
 body {
   min-height: 100vh;
   overflow-x: hidden;
-  background-color: var(--pol-bg-base);
+  background-color: var(--sx-bg-base);
   background-image: 
     radial-gradient(ellipse at 85% 15%, rgba(188, 228, 227, 0.45) 0%, transparent 50%),
     radial-gradient(ellipse at 10% 45%, rgba(22, 171, 169, 0.08) 0%, transparent 45%),
@@ -183,7 +183,7 @@ body {
 }
 
 /* ==========================================================================
-   THE SIGNATURE FLOATING BOTTLE MOTIVE (Polpharma 3D Scroll Motive)
+   FLOATING DECORATIVE MOTIVE (scroll parallax)
    ========================================================================== */
 .ambient-bottle-container {
   display: none;
@@ -271,7 +271,7 @@ body {
 .auth-transition-curtain {
   position: fixed;
   inset: 0;
-  background: var(--pol-deep-green);
+  background: var(--sx-deep-green);
   z-index: 3000;
   display: flex;
   flex-direction: column;
@@ -322,7 +322,7 @@ body {
 }
 
 .auth-transition-sub {
-  color: var(--pol-teal-soft);
+  color: var(--sx-teal-soft);
   font-size: 0.95rem;
   margin-top: 8px;
   opacity: 0;
@@ -362,7 +362,7 @@ body {
 .delay-5 { animation-delay: 0.40s; }
 
 /* ==========================================================================
-   POLPHARMA NAVIGATION BAR (Pill Floating Design)
+   NAVIGATION BAR (pill floating design)
    ========================================================================== */
 .site-header {
   position: fixed;
@@ -386,14 +386,14 @@ body {
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--pol-border-subtle);
+  border: 1px solid var(--sx-border-subtle);
   border-radius: var(--radius-pill);
   box-shadow: 0 8px 32px rgba(0, 84, 83, 0.08);
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .nav-bar:hover {
-  border-color: var(--pol-border-medium);
+  border-color: var(--sx-border-medium);
   box-shadow: 0 12px 40px rgba(0, 84, 83, 0.12);
 }
 
@@ -402,7 +402,7 @@ body {
   align-items: center;
   gap: 12px;
   text-decoration: none;
-  color: var(--pol-ink-heading);
+  color: var(--sx-ink-heading);
   font-weight: 800;
   font-size: 1.22rem;
   letter-spacing: -0.03em;
@@ -415,7 +415,7 @@ body {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--pol-deep-green), var(--pol-teal-vibrant));
+  background: linear-gradient(135deg, var(--sx-deep-green), var(--sx-teal-vibrant));
   color: #ffffff;
   font-size: 0.95rem;
 }
@@ -425,8 +425,8 @@ body {
   font-weight: 700;
   padding: 3px 9px;
   border-radius: var(--radius-pill);
-  background: var(--pol-bg-mint);
-  color: var(--pol-deep-green);
+  background: var(--sx-bg-mint);
+  color: var(--sx-deep-green);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -439,7 +439,7 @@ body {
 }
 
 .nav-link {
-  color: var(--pol-ink-body);
+  color: var(--sx-ink-body);
   text-decoration: none;
   font-size: 0.88rem;
   font-weight: 500;
@@ -448,7 +448,7 @@ body {
 }
 
 .nav-link:hover {
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
 }
 
 .nav-actions {
@@ -457,7 +457,7 @@ body {
   gap: 10px;
 }
 
-/* Polpharma Signature Pill Buttons */
+/* Pill buttons */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -476,13 +476,13 @@ body {
 }
 
 .btn-primary {
-  background: var(--pol-deep-green);
+  background: var(--sx-deep-green);
   color: #ffffff;
   box-shadow: 0 4px 14px rgba(0, 84, 83, 0.25);
 }
 
 .btn-primary:hover {
-  background: var(--pol-deep-green-hover);
+  background: var(--sx-deep-green-hover);
   box-shadow: 0 6px 20px rgba(0, 84, 83, 0.35);
   transform: translateY(-1px);
 }
@@ -505,23 +505,23 @@ body {
 
 .btn-ghost {
   background: transparent;
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
   font-weight: 600;
 }
 
 .btn-ghost:hover {
-  background: var(--pol-green-subtle);
+  background: var(--sx-green-subtle);
 }
 
 .btn-secondary {
   background: #ffffff;
-  color: var(--pol-deep-green);
-  border: 1px solid var(--pol-border-subtle);
+  color: var(--sx-deep-green);
+  border: 1px solid var(--sx-border-subtle);
   box-shadow: var(--shadow-sm);
 }
 
 .btn-secondary:hover {
-  border-color: var(--pol-border-medium);
+  border-color: var(--sx-border-medium);
   box-shadow: var(--shadow-card);
   transform: translateY(-1px);
 }
@@ -554,12 +554,12 @@ body {
   align-items: center;
   gap: 10px;
   padding: 7px 18px;
-  background: var(--pol-bg-mint);
+  background: var(--sx-bg-mint);
   border: 1px solid rgba(0, 84, 83, 0.15);
   border-radius: var(--radius-pill);
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
   letter-spacing: 0.02em;
 }
 
@@ -567,8 +567,8 @@ body {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--pol-teal-vibrant);
-  box-shadow: 0 0 10px var(--pol-teal-vibrant);
+  background: var(--sx-teal-vibrant);
+  box-shadow: 0 0 10px var(--sx-teal-vibrant);
   animation: pulse 2s infinite ease-in-out;
 }
 
@@ -582,18 +582,18 @@ body {
   font-weight: 800;
   line-height: 1.06;
   letter-spacing: -0.04em;
-  color: var(--pol-charcoal);
+  color: var(--sx-charcoal);
   margin-bottom: 24px;
 }
 
 .hero-headline span {
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
 }
 
 .hero-subhead {
   font-size: 1.24rem;
   line-height: 1.65;
-  color: var(--pol-ink-body);
+  color: var(--sx-ink-body);
   margin-bottom: 40px;
   font-weight: 400;
 }
@@ -629,7 +629,7 @@ body {
   gap: 20px;
   padding: 32px 36px;
   background: #ffffff;
-  border: 1px solid var(--pol-border-subtle);
+  border: 1px solid var(--sx-border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   margin-bottom: 80px;
@@ -640,7 +640,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  border-right: 1px solid var(--pol-border-subtle);
+  border-right: 1px solid var(--sx-border-subtle);
   padding-right: 20px;
 }
 
@@ -652,26 +652,26 @@ body {
 .proof-val {
   font-size: 2.3rem;
   font-weight: 800;
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
   letter-spacing: -0.03em;
   line-height: 1.1;
 }
 
-.proof-val.teal { color: var(--pol-teal-vibrant); }
+.proof-val.teal { color: var(--sx-teal-vibrant); }
 
 .proof-label {
   font-size: 0.88rem;
-  color: var(--pol-ink-muted);
+  color: var(--sx-ink-muted);
   font-weight: 500;
   margin-top: 4px;
 }
 
 /* ==========================================================================
-   INTERACTIVE MRI LENS SHOWCASE (Polpharma Aesthetic)
+   INTERACTIVE MRI LENS SHOWCASE 
    ========================================================================== */
 .lens-showcase {
   background: #ffffff;
-  border: 1px solid var(--pol-border-subtle);
+  border: 1px solid var(--sx-border-subtle);
   border-radius: var(--radius-xl);
   padding: 36px;
   box-shadow: var(--shadow-hover);
@@ -686,7 +686,7 @@ body {
   flex-wrap: wrap;
   gap: 16px;
   padding-bottom: 20px;
-  border-bottom: 1px solid var(--pol-border-subtle);
+  border-bottom: 1px solid var(--sx-border-subtle);
 }
 
 .lens-case-meta {
@@ -698,7 +698,7 @@ body {
 .lens-case-title {
   font-size: 1.3rem;
   font-weight: 800;
-  color: var(--pol-ink-heading);
+  color: var(--sx-ink-heading);
   letter-spacing: -0.02em;
 }
 
@@ -706,7 +706,7 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: var(--pol-bg-mint);
+  background: var(--sx-bg-mint);
   padding: 5px;
   border-radius: var(--radius-pill);
 }
@@ -714,7 +714,7 @@ body {
 .lens-btn {
   background: transparent;
   border: none;
-  color: var(--pol-ink-body);
+  color: var(--sx-ink-body);
   font-family: inherit;
   font-size: 0.84rem;
   font-weight: 600;
@@ -725,12 +725,12 @@ body {
 }
 
 .lens-btn:hover {
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
 }
 
 .lens-btn.is-active {
   background: #ffffff;
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
   box-shadow: 0 2px 8px rgba(0, 84, 83, 0.12);
 }
 
@@ -770,7 +770,7 @@ body {
   width: 50%;
   height: 100%;
   overflow: hidden;
-  border-right: 3px solid var(--pol-teal-vibrant);
+  border-right: 3px solid var(--sx-teal-vibrant);
   pointer-events: none;
   box-shadow: 4px 0 20px rgba(22, 171, 169, 0.4);
 }
@@ -790,7 +790,7 @@ body {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--pol-teal-vibrant);
+  background: var(--sx-teal-vibrant);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -808,7 +808,7 @@ body {
 }
 
 .telemetry-card {
-  background: var(--pol-bg-mint);
+  background: var(--sx-bg-mint);
   border: 1px solid rgba(0, 84, 83, 0.1);
   border-radius: var(--radius-md);
   padding: 22px;
@@ -824,7 +824,7 @@ body {
 .telemetry-title {
   font-size: 0.82rem;
   text-transform: uppercase;
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
   font-weight: 700;
   letter-spacing: 0.05em;
 }
@@ -839,18 +839,18 @@ body {
 .telemetry-class {
   font-size: 1.6rem;
   font-weight: 800;
-  color: var(--pol-ink-heading);
+  color: var(--sx-ink-heading);
   letter-spacing: -0.02em;
 }
 
-.telemetry-class.glioma { color: var(--pol-deep-green); }
+.telemetry-class.glioma { color: var(--sx-deep-green); }
 .telemetry-class.meningioma { color: #0d8a68; }
 .telemetry-class.pituitary { color: #b87700; }
 
 .telemetry-conf {
   font-size: 1.3rem;
   font-weight: 700;
-  color: var(--pol-teal-vibrant);
+  color: var(--sx-teal-vibrant);
 }
 
 .bar-track {
@@ -865,7 +865,7 @@ body {
 .bar-fill {
   height: 100%;
   border-radius: 4px;
-  background: linear-gradient(90deg, var(--pol-teal-vibrant), var(--pol-deep-green));
+  background: linear-gradient(90deg, var(--sx-teal-vibrant), var(--sx-deep-green));
   transition: width 0.4s ease;
 }
 
@@ -884,11 +884,11 @@ body {
 }
 
 .telemetry-data-row span:first-child {
-  color: var(--pol-ink-body);
+  color: var(--sx-ink-body);
 }
 
 .telemetry-data-row span:last-child {
-  color: var(--pol-charcoal);
+  color: var(--sx-charcoal);
   font-weight: 700;
 }
 
@@ -906,7 +906,7 @@ body {
   gap: 8px;
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   margin-bottom: 14px;
@@ -916,14 +916,14 @@ body {
   font-size: 3.2rem;
   font-weight: 800;
   letter-spacing: -0.04em;
-  color: var(--pol-charcoal);
+  color: var(--sx-charcoal);
   margin-bottom: 20px;
   line-height: 1.12;
 }
 
 .section-subhead {
   font-size: 1.2rem;
-  color: var(--pol-ink-body);
+  color: var(--sx-ink-body);
   max-width: 720px;
   margin-bottom: 56px;
   line-height: 1.65;
@@ -937,7 +937,7 @@ body {
 
 .bento-card {
   background: #ffffff;
-  border: 1px solid var(--pol-border-subtle);
+  border: 1px solid var(--sx-border-subtle);
   border-radius: var(--radius-lg);
   padding: 36px;
   transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
@@ -963,7 +963,7 @@ body {
 }
 
 .bento-card:hover {
-  border-color: var(--pol-border-medium);
+  border-color: var(--sx-border-medium);
   box-shadow: var(--shadow-hover);
   transform: translateY(-4px);
 }
@@ -980,8 +980,8 @@ body {
   width: 48px;
   height: 48px;
   border-radius: var(--radius-md);
-  background: var(--pol-bg-mint);
-  color: var(--pol-deep-green);
+  background: var(--sx-bg-mint);
+  color: var(--sx-deep-green);
   font-size: 1.25rem;
   margin-bottom: 24px;
 }
@@ -989,14 +989,14 @@ body {
 .bento-card-title {
   font-size: 1.45rem;
   font-weight: 800;
-  color: var(--pol-ink-heading);
+  color: var(--sx-ink-heading);
   letter-spacing: -0.02em;
   margin-bottom: 12px;
 }
 
 .bento-card-desc {
   font-size: 0.98rem;
-  color: var(--pol-ink-body);
+  color: var(--sx-ink-body);
   line-height: 1.65;
   margin-bottom: 24px;
 }
@@ -1006,7 +1006,7 @@ body {
   flex-direction: column;
   gap: 16px;
   margin-top: auto;
-  background: var(--pol-bg-mint);
+  background: var(--sx-bg-mint);
   padding: 20px;
   border-radius: var(--radius-md);
 }
@@ -1018,14 +1018,14 @@ body {
   margin-bottom: 6px;
 }
 
-.leakage-row-label span:first-child { color: var(--pol-charcoal); font-weight: 600; }
+.leakage-row-label span:first-child { color: var(--sx-charcoal); font-weight: 600; }
 
 /* ==========================================================================
    VIRTUAL BIOPSY & SURVIVAL SIMULATOR
    ========================================================================== */
 .biopsy-card {
   background: #ffffff;
-  border: 1px solid var(--pol-border-subtle);
+  border: 1px solid var(--sx-border-subtle);
   border-radius: var(--radius-xl);
   padding: 40px;
   box-shadow: var(--shadow-card);
@@ -1053,12 +1053,12 @@ body {
 .control-label {
   font-size: 0.9rem;
   font-weight: 700;
-  color: var(--pol-charcoal);
+  color: var(--sx-charcoal);
 }
 
 .segmented-toggle {
   display: flex;
-  background: var(--pol-bg-mint);
+  background: var(--sx-bg-mint);
   padding: 4px;
   border-radius: var(--radius-pill);
 }
@@ -1067,7 +1067,7 @@ body {
   flex: 1;
   background: transparent;
   border: none;
-  color: var(--pol-ink-body);
+  color: var(--sx-ink-body);
   font-family: inherit;
   font-size: 0.84rem;
   font-weight: 600;
@@ -1079,12 +1079,12 @@ body {
 
 .segmented-btn.is-active {
   background: #ffffff;
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
   box-shadow: 0 2px 8px rgba(0, 84, 83, 0.12);
 }
 
 .survival-viz-box {
-  background: var(--pol-bg-mint);
+  background: var(--sx-bg-mint);
   border: 1px solid rgba(0, 84, 83, 0.1);
   border-radius: var(--radius-md);
   padding: 28px;
@@ -1102,7 +1102,7 @@ body {
 .survival-stat-big {
   font-size: 2.6rem;
   font-weight: 800;
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
   letter-spacing: -0.03em;
 }
 
@@ -1114,7 +1114,7 @@ body {
   padding: 6px 14px;
   border-radius: var(--radius-pill);
   background: rgba(22, 171, 169, 0.15);
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
   font-size: 0.85rem;
   font-weight: 700;
   border: 1px solid rgba(22, 171, 169, 0.35);
@@ -1136,7 +1136,7 @@ body {
   display: flex;
   justify-content: space-between;
   font-size: 0.72rem;
-  color: var(--pol-ink-muted);
+  color: var(--sx-ink-muted);
   padding: 0 2px;
 }
 
@@ -1154,31 +1154,31 @@ body {
   padding: 7px 12px;
   border-radius: var(--radius-pill);
   background: #ffffff;
-  border: 1px solid var(--pol-border-medium);
+  border: 1px solid var(--sx-border-medium);
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--pol-ink-body);
+  color: var(--sx-ink-body);
   cursor: pointer;
   transition: all 0.2s ease;
   user-select: none;
 }
 
 .sim-adj-chip.is-active {
-  background: var(--pol-deep-green);
+  background: var(--sx-deep-green);
   color: #ffffff;
-  border-color: var(--pol-deep-green);
+  border-color: var(--sx-deep-green);
   box-shadow: 0 2px 8px rgba(0, 84, 83, 0.2);
 }
 
 .sim-verdict-card {
   background: #ffffff;
   border: 1px solid rgba(0, 84, 83, 0.15);
-  border-left: 4px solid var(--pol-deep-green);
+  border-left: 4px solid var(--sx-deep-green);
   border-radius: var(--radius-sm);
   padding: 14px 16px;
   font-size: 0.84rem;
   line-height: 1.55;
-  color: var(--pol-charcoal);
+  color: var(--sx-charcoal);
   margin-top: 10px;
 }
 
@@ -1187,7 +1187,7 @@ body {
   align-items: center;
   gap: 16px;
   font-size: 0.78rem;
-  color: var(--pol-ink-muted);
+  color: var(--sx-ink-muted);
   margin-top: 8px;
 }
 
@@ -1204,16 +1204,16 @@ body {
 }
 
 /* ==========================================================================
-   POLPHARMA BOTTLE REVEAL SHOWCASE (Before Footer)
+   FOOTER REVEAL SHOWCASE
    ========================================================================== */
 .footer-bottle-reveal {
   position: relative;
   padding: 100px 0 120px;
-  background: linear-gradient(180deg, var(--pol-bg-base) 0%, #e2eded 100%);
+  background: linear-gradient(180deg, var(--sx-bg-base) 0%, #e2eded 100%);
   text-align: center;
   overflow: hidden;
-  border-top: 1px solid var(--pol-border-subtle);
-  border-bottom: 1px solid var(--pol-border-subtle);
+  border-top: 1px solid var(--sx-border-subtle);
+  border-bottom: 1px solid var(--sx-border-subtle);
   margin-top: 80px;
 }
 
@@ -1256,7 +1256,7 @@ body {
   width: 100%;
   max-width: 480px;
   background: #ffffff;
-  border: 1px solid var(--pol-border-subtle);
+  border: 1px solid var(--sx-border-subtle);
   border-radius: var(--radius-xl);
   padding: 40px;
   box-shadow: var(--shadow-modal);
@@ -1278,14 +1278,14 @@ body {
 .auth-title {
   font-size: 1.5rem;
   font-weight: 800;
-  color: var(--pol-ink-heading);
+  color: var(--sx-ink-heading);
   letter-spacing: -0.02em;
 }
 
 .modal-close-btn {
   background: transparent;
   border: none;
-  color: var(--pol-ink-muted);
+  color: var(--sx-ink-muted);
   font-size: 1.2rem;
   cursor: pointer;
   padding: 6px;
@@ -1293,7 +1293,7 @@ body {
 }
 
 .modal-close-btn:hover {
-  color: var(--pol-charcoal);
+  color: var(--sx-charcoal);
 }
 
 .auth-input-group {
@@ -1306,16 +1306,16 @@ body {
 .auth-label {
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--pol-charcoal);
+  color: var(--sx-charcoal);
 }
 
 .auth-input {
   width: 100%;
   height: 48px;
-  background: var(--pol-bg-mint);
-  border: 1px solid var(--pol-border-subtle);
+  background: var(--sx-bg-mint);
+  border: 1px solid var(--sx-border-subtle);
   border-radius: var(--radius-sm);
-  color: var(--pol-charcoal);
+  color: var(--sx-charcoal);
   padding: 0 16px;
   font-family: inherit;
   font-size: 0.95rem;
@@ -1325,7 +1325,7 @@ body {
 
 .auth-input:focus {
   background: #ffffff;
-  border-color: var(--pol-deep-green);
+  border-color: var(--sx-deep-green);
   box-shadow: 0 0 0 3px rgba(0, 84, 83, 0.15);
 }
 
@@ -1335,7 +1335,7 @@ body {
   gap: 14px;
   margin: 24px 0;
   font-size: 0.78rem;
-  color: var(--pol-ink-muted);
+  color: var(--sx-ink-muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -1344,16 +1344,16 @@ body {
   content: '';
   flex: 1;
   height: 1px;
-  background: var(--pol-border-subtle);
+  background: var(--sx-border-subtle);
 }
 
 .quick-sandbox-btn {
   width: 100%;
   padding: 14px;
   border-radius: var(--radius-pill);
-  background: var(--pol-bg-mint);
-  border: 1px solid var(--pol-border-medium);
-  color: var(--pol-deep-green);
+  background: var(--sx-bg-mint);
+  border: 1px solid var(--sx-border-medium);
+  color: var(--sx-deep-green);
   font-size: 0.92rem;
   font-weight: 700;
   cursor: pointer;
@@ -1366,7 +1366,7 @@ body {
 
 .quick-sandbox-btn:hover {
   background: #ffffff;
-  border-color: var(--pol-deep-green);
+  border-color: var(--sx-deep-green);
   box-shadow: var(--shadow-sm);
   transform: translateY(-1px);
 }
@@ -1377,7 +1377,7 @@ body {
 #stage-workstation {
   display: none;
   min-height: 100vh;
-  background: var(--pol-bg-base);
+  background: var(--sx-bg-base);
   padding-top: 78px;
   position: relative;
   overflow-x: hidden;
@@ -1410,7 +1410,7 @@ body {
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--pol-border-subtle);
+  border-bottom: 1px solid var(--sx-border-subtle);
   position: fixed;
   top: 0;
   left: 0;
@@ -1455,7 +1455,7 @@ body {
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--pol-ink-body);
+  color: var(--sx-ink-body);
   padding: 7px 12px;
   border-radius: var(--radius-pill);
   cursor: pointer;
@@ -1469,11 +1469,11 @@ body {
 }
 
 .cockpit-tab-btn:hover {
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
 }
 
 .cockpit-tab-btn.is-active {
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
   font-weight: 700;
 }
 
@@ -1736,7 +1736,7 @@ body {
   align-items: center;
   gap: 12px;
   background: #ffffff;
-  border: 1px solid var(--pol-border-medium);
+  border: 1px solid var(--sx-border-medium);
   border-radius: var(--radius-pill);
   padding: 8px 18px;
   margin-bottom: 20px;
@@ -1749,7 +1749,7 @@ body {
   width: 100%;
   font-family: inherit;
   font-size: 0.88rem;
-  color: var(--pol-charcoal);
+  color: var(--sx-charcoal);
 }
 
 .pacs-filter-chips {
@@ -1760,21 +1760,21 @@ body {
 }
 
 .pacs-filter-chip {
-  background: var(--pol-bg-mint);
-  border: 1px solid var(--pol-border-subtle);
+  background: var(--sx-bg-mint);
+  border: 1px solid var(--sx-border-subtle);
   padding: 6px 14px;
   border-radius: var(--radius-pill);
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--pol-ink-body);
+  color: var(--sx-ink-body);
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .pacs-filter-chip.is-active, .pacs-filter-chip:hover {
-  background: var(--pol-deep-green);
+  background: var(--sx-deep-green);
   color: #ffffff;
-  border-color: var(--pol-deep-green);
+  border-color: var(--sx-deep-green);
 }
 
 .registry-table tr {
@@ -1823,13 +1823,13 @@ body {
   padding: 4px 10px;
   font-size: 0.74rem;
   font-family: inherit;
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 .btn-copy-hash:hover {
-  background: var(--pol-deep-green);
+  background: var(--sx-deep-green);
   color: #ffffff;
 }
 
@@ -1955,7 +1955,7 @@ body {
   align-items: center;
   gap: 12px;
   padding: 16px 20px;
-  border-bottom: 1px solid var(--pol-border-subtle);
+  border-bottom: 1px solid var(--sx-border-subtle);
 }
 
 .cmdk-input {
@@ -1965,7 +1965,7 @@ body {
   background: transparent;
   font-size: 0.98rem;
   font-family: inherit;
-  color: var(--pol-ink-heading);
+  color: var(--sx-ink-heading);
 }
 
 .cmdk-list {
@@ -1986,14 +1986,14 @@ body {
   cursor: pointer;
   font-family: inherit;
   font-size: 0.88rem;
-  color: var(--pol-charcoal);
+  color: var(--sx-charcoal);
   text-align: left;
   transition: background 0.15s ease;
 }
 
 .cmdk-item:hover {
-  background: var(--pol-bg-mint);
-  color: var(--pol-deep-green);
+  background: var(--sx-bg-mint);
+  color: var(--sx-deep-green);
 }
 
 .cmdk-kbd {
@@ -2002,7 +2002,7 @@ body {
   padding: 2px 7px;
   border-radius: 5px;
   background: rgba(0, 84, 83, 0.08);
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
   border: 1px solid rgba(0, 84, 83, 0.15);
 }
 
@@ -2013,9 +2013,9 @@ body {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 1px solid var(--pol-border-subtle);
-  background: var(--pol-bg-mint);
-  color: var(--pol-deep-green);
+  border: 1px solid var(--sx-border-subtle);
+  background: var(--sx-bg-mint);
+  color: var(--sx-deep-green);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2027,8 +2027,8 @@ body {
 
 .icon-action-btn:hover {
   transform: translateY(-1px) scale(1.04);
-  border-color: var(--pol-teal-vibrant);
-  background: var(--pol-teal-subtle);
+  border-color: var(--sx-teal-vibrant);
+  background: var(--sx-teal-subtle);
 }
 
 .profile-menu-wrap {
@@ -2041,9 +2041,9 @@ body {
   gap: 8px;
   padding: 4px 10px 4px 4px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--pol-border-subtle);
-  background: var(--pol-bg-mint);
-  color: var(--pol-charcoal);
+  border: 1px solid var(--sx-border-subtle);
+  background: var(--sx-bg-mint);
+  color: var(--sx-charcoal);
   cursor: pointer;
   font-family: inherit;
   font-size: 0.8rem;
@@ -2053,7 +2053,7 @@ body {
 }
 
 .profile-pill-btn:hover {
-  border-color: var(--pol-teal-vibrant);
+  border-color: var(--sx-teal-vibrant);
   box-shadow: 0 4px 14px rgba(22, 171, 169, 0.15);
 }
 
@@ -2076,8 +2076,8 @@ body {
   top: calc(100% + 10px);
   right: 0;
   width: 260px;
-  background: var(--pol-bg-card);
-  border: 1px solid var(--pol-border-subtle);
+  background: var(--sx-bg-card);
+  border: 1px solid var(--sx-border-subtle);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-modal);
   padding: 12px;
@@ -2098,7 +2098,7 @@ body {
 
 .profile-header-info {
   padding: 6px 8px 10px;
-  border-bottom: 1px solid var(--pol-border-subtle);
+  border-bottom: 1px solid var(--sx-border-subtle);
   margin-bottom: 8px;
 }
 
@@ -2111,7 +2111,7 @@ body {
   border: none;
   background: transparent;
   border-radius: var(--radius-xs);
-  color: var(--pol-charcoal);
+  color: var(--sx-charcoal);
   font-family: inherit;
   font-size: 0.84rem;
   font-weight: 500;
@@ -2121,8 +2121,8 @@ body {
 }
 
 .profile-menu-item:hover {
-  background: var(--pol-bg-mint);
-  color: var(--pol-deep-green);
+  background: var(--sx-bg-mint);
+  color: var(--sx-deep-green);
 }
 
 .profile-menu-item.is-danger:hover {
@@ -2137,7 +2137,7 @@ body {
   justify-content: space-between;
   gap: 16px;
   padding: 12px 0;
-  border-bottom: 1px solid var(--pol-border-subtle);
+  border-bottom: 1px solid var(--sx-border-subtle);
 }
 
 .settings-row:last-child {
@@ -2256,7 +2256,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--pol-deep-green);
+  color: var(--sx-deep-green);
   font-size: 1.8rem;
   box-shadow: 0 12px 32px rgba(22, 171, 169, 0.15);
 }
@@ -2276,9 +2276,9 @@ body {
 
 .toast-item {
   pointer-events: auto;
-  background: var(--pol-bg-card);
-  border: 1px solid var(--pol-border-medium);
-  border-left: 4px solid var(--pol-teal-vibrant);
+  background: var(--sx-bg-card);
+  border: 1px solid var(--sx-border-medium);
+  border-left: 4px solid var(--sx-teal-vibrant);
   border-radius: var(--radius-sm);
   padding: 12px 16px;
   box-shadow: var(--shadow-modal);
@@ -2287,7 +2287,7 @@ body {
   gap: 10px;
   animation: toastSlideIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   font-size: 0.84rem;
-  color: var(--pol-charcoal);
+  color: var(--sx-charcoal);
 }
 
 .toast-item.is-error { border-left-color: #ef4444; }
@@ -2332,7 +2332,7 @@ body {
 .skeleton-line {
   height: 14px;
   border-radius: 6px;
-  background: linear-gradient(90deg, var(--pol-bg-mint) 25%, rgba(22, 171, 169, 0.14) 50%, var(--pol-bg-mint) 75%);
+  background: linear-gradient(90deg, var(--sx-bg-mint) 25%, rgba(22, 171, 169, 0.14) 50%, var(--sx-bg-mint) 75%);
   background-size: 200% 100%;
   animation: shimmerLoad 1.4s infinite linear;
 }
@@ -2347,26 +2347,26 @@ body {
   width: 100%;
   min-height: 62px;
   resize: vertical;
-  border: 1px solid var(--pol-border-subtle);
+  border: 1px solid var(--sx-border-subtle);
   border-radius: var(--radius-xs);
   padding: 8px 10px;
   font-family: inherit;
   font-size: 0.78rem;
-  color: var(--pol-charcoal);
-  background: var(--pol-bg-base);
+  color: var(--sx-charcoal);
+  background: var(--sx-bg-base);
   outline: none;
   transition: border-color 0.2s ease;
 }
 
 .case-notes-input:focus {
-  border-color: var(--pol-teal-vibrant);
+  border-color: var(--sx-teal-vibrant);
 }
 
 /* ==========================================================================
    SITE FOOTER
    ========================================================================== */
 .site-footer {
-  border-top: 1px solid var(--pol-border-subtle);
+  border-top: 1px solid var(--sx-border-subtle);
   padding: 80px 0 50px;
   background: #ffffff;
 }
@@ -2382,7 +2382,7 @@ body {
 
 .footer-copy {
   font-size: 0.9rem;
-  color: var(--pol-ink-muted);
+  color: var(--sx-ink-muted);
 }
 
 /* ==========================================================================

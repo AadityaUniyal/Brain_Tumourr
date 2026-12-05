@@ -1,4 +1,4 @@
-# Production container for NeuroVision Elite (sized for a 512 MB instance)
+# Production container for Sulcus (Azure Container Apps; image published to ghcr.io)
 FROM python:3.11-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -28,7 +28,7 @@ RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 
 COPY requirements.txt setup.py ./
 RUN pip install --no-cache-dir -r requirements.txt && pip install --no-cache-dir -e .
 
-# Copy source code, runtime model artefacts (git-tracked ones only on Render) and frontend
+# Copy source code, runtime model artefacts (git-tracked checkpoints) and frontend
 COPY src/ ./src/
 COPY api/ ./api/
 COPY scripts/ ./scripts/
@@ -38,7 +38,7 @@ COPY frontend/ ./frontend/
 
 # Refuse to build an image that would serve an untrained or unregistered model: the checkpoint must
 # exist and match the sha256 recorded in models/model_registry.json.
-RUN python -c "import hashlib, json; reg = json.load(open('models/model_registry.json'))['active_production_models'][0]; p = reg['checkpoint_relpath']; h = hashlib.sha256(open(p, 'rb').read()).hexdigest(); assert h == reg['sha256'], (p, h, reg['sha256']); print('checkpoint verified', p, h[:12])"
+RUN python -c "import hashlib, json; [print('checkpoint verified', m['checkpoint_relpath'], (lambda h, exp, p: h[:12] if h == exp else (_ for _ in ()).throw(AssertionError((p, h, exp))))(hashlib.sha256(open(m['checkpoint_relpath'], 'rb').read()).hexdigest(), m['sha256'], m['checkpoint_relpath'])) for m in json.load(open('models/model_registry.json'))['active_production_models']]"
 
 EXPOSE 8000
 

@@ -1,8 +1,8 @@
 """
-Locust load test suite for Sulcus Clinical AI live endpoints.
-Run headless:
+Locust load test suite for Sulcus Clinical AI endpoints.
+Run headless against local server (or replace --host with your Azure Container Apps FQDN):
     python -m locust -f tests/locustfile.py --headless -u 10 -r 2 -t 15s \
-        --host https://d2j24vbx45dlcs.cloudfront.net --csv benchmarks/locust
+        --host http://localhost:8000 --csv benchmarks/locust
 """
 from locust import HttpUser, between, task
 

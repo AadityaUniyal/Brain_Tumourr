@@ -8,34 +8,67 @@ Performs:
    - 1p/19q Co-deletion prediction & molecular glioma subtype.
    - DeepSurv Hazard Score & Dynamic Patient Survival Curve S(t) = S_0(t)^exp(g(x)).
 """
-import io
+import json
 import torch
 import numpy as np
 import cv2
-import h5py
 from pathlib import Path
-from PIL import Image
 
 from scripts.extract_radiomics import extract_slice_radiomics
 from scripts.train_multimodal_survival import MultimodalRadiogenomicsNet
+from src.data.preprocessor import MedicalImagePreprocessor
 
 MODEL_WEIGHTS = Path("models/multimodal_radiogenomics_net.pt")
+
+RADIOMIC_FEATURE_KEYS = [
+    "intensity_mean",
+    "intensity_std",
+    "intensity_variance",
+    "intensity_skewness",
+    "intensity_kurtosis",
+    "intensity_median",
+    "intensity_p10",
+    "intensity_p90",
+    "intensity_iqr",
+    "intensity_entropy",
+    "shape_area",
+    "shape_perimeter",
+    "shape_compactness",
+    "shape_eccentricity",
+    "shape_solidity",
+    "shape_extent",
+    "shape_equiv_diameter",
+    "shape_elongation",
+    "glcm_contrast",
+    "glcm_dissimilarity",
+    "glcm_homogeneity",
+    "glcm_energy",
+    "glcm_correlation",
+    "glcm_ASM",
+]
+
 
 class RadiogenomicsPredictor:
     def __init__(self, weights_path: Path = MODEL_WEIGHTS):
         self.device = torch.device("cpu")
+        self.preprocessor = MedicalImagePreprocessor(target_size=(128, 128))
         self.model = MultimodalRadiogenomicsNet(radiomic_dim=48, clinical_dim=3, hidden_dim=64)
         if weights_path.exists():
-            self.model.load_state_dict(torch.load(weights_path, map_location=self.device))
-            self.model.eval()
+            try:
+                state = torch.load(weights_path, map_location=self.device, weights_only=True)
+            except TypeError:
+                state = torch.load(weights_path, map_location=self.device)
+            self.model.load_state_dict(state)
             print(f"Loaded Radiogenomics weights from {weights_path}")
         else:
             print("Warning: Radiogenomics weights not found. Running initialized network.")
+        self.model.eval()
+        for param in self.model.parameters():
+            param.requires_grad_(False)
 
         self.scalers = None
         scaler_path = Path("models/multimodal_radiogenomics_scalers.json")
         if scaler_path.exists():
-            import json
             with open(scaler_path) as f:
                 self.scalers = json.load(f)
 
@@ -44,70 +77,142 @@ class RadiogenomicsPredictor:
         # S_0(t) baseline survival probabilities
         self.base_survival = np.array([1.0, 0.88, 0.72, 0.58, 0.46, 0.32, 0.24, 0.18], dtype=float)
 
-    def extract_features_from_source(self, file_source: bytes, filename: str, mask: np.ndarray = None):
-        """Extracts 2D MRI slice and computes mask using neural attention segmentation if not provided."""
-        img = None
-        lower = filename.lower()
+    @staticmethod
+    def _otsu_mask(img: np.ndarray) -> np.ndarray:
+        """Automatic Otsu threshold fallback yielding the largest foreground contour."""
+        img_min, img_max = float(np.min(img)), float(np.max(img))
+        if img_max <= img_min + 1e-6:
+            return np.zeros(img.shape[:2], dtype=np.uint8)
+        norm = ((img - img_min) / (img_max - img_min) * 255.0).astype(np.uint8)
+        _, thresh = cv2.threshold(norm, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        clean_mask = np.zeros_like(thresh, dtype=np.uint8)
+        if contours:
+            c = max(contours, key=cv2.contourArea)
+            cv2.drawContours(clean_mask, [c], -1, 1, -1)
+        return clean_mask
 
+    def _resolve_mask_for_slice(
+        self,
+        img: np.ndarray,
+        mask: np.ndarray = None,
+        file_source: bytes = None,
+        filename: str = None,
+        allow_neural: bool = True,
+    ) -> np.ndarray:
+        """Resolves a binary segmentation mask at img.shape with Otsu fallback when empty (< 10 px)."""
+        if mask is not None:
+            cand = mask.astype(np.float32)
+            if cand.shape != img.shape:
+                cand = cv2.resize(cand, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_NEAREST)
+            bin_mask = (cand > 0.5).astype(np.uint8)
+            if int(np.sum(bin_mask)) >= 10:
+                return bin_mask
+
+        if allow_neural and file_source is not None and filename is not None:
+            try:
+                from src.inference.predictor import get_shared_predictor
+                cli_pred = get_shared_predictor()
+                diag = cli_pred.predict(file_source, filename)
+                p_mask = diag.get("visualizations", {}).get("seg_mask")
+                if p_mask is not None and int(np.sum(p_mask > 0.5)) >= 10:
+                    resized = cv2.resize(
+                        p_mask.astype(np.float32),
+                        (img.shape[1], img.shape[0]),
+                        interpolation=cv2.INTER_NEAREST,
+                    )
+                    bin_mask = (resized > 0.5).astype(np.uint8)
+                    if int(np.sum(bin_mask)) >= 10:
+                        return bin_mask
+            except Exception:
+                pass
+
+        return self._otsu_mask(img)
+
+    def _extract_features_and_slices(
+        self, file_source: bytes, filename: str, mask: np.ndarray = None
+    ):
+        """Extracts native-intensity 2D/3D slices and slice-level radiomics (capped at <= 16 slices)."""
+        if isinstance(file_source, bytes) and len(file_source) == 0:
+            raise ValueError("Uploaded scan buffer is empty (0 bytes).")
+
+        lower = (filename or "scan.jpg").lower()
         if lower.endswith(".mat"):
-            with h5py.File(io.BytesIO(file_source), 'r') as f:
-                cj = f['cjdata']
-                img = np.array(cj['image'], dtype=np.float32)
-                if mask is None:
-                    mask = np.array(cj['tumorMask'], dtype=np.uint8)
-        else:
-            # Standard image or DICOM fallback
-            pil_img = Image.open(io.BytesIO(file_source)).convert("L")
-            img = np.array(pil_img, dtype=np.float32)
-            if mask is not None:
-                if mask.shape != img.shape:
-                    mask = cv2.resize(mask.astype(np.float32), (img.shape[1], img.shape[0]), interpolation=cv2.INTER_NEAREST)
-                mask = (mask > 0.5).astype(np.uint8)
+            img, mat_mask, _, _ = self.preprocessor.load_mat(file_source)
+            resolved_mask = self._resolve_mask_for_slice(
+                img,
+                mask=mask if mask is not None else mat_mask,
+                allow_neural=False,
+            )
+            feats = extract_slice_radiomics(img, resolved_mask)
+            if feats is None:
+                feats = {k: 0.0 for k in RADIOMIC_FEATURE_KEYS}
+            return img, resolved_mask, feats, [feats]
+
+        # Raw native-intensity / native-resolution slice loading (never call preprocessor.preprocess())
+        raw_slices = self.preprocessor.load_raw_slices(file_source, filename=filename, max_slices=16)
+        mid_idx = len(raw_slices) // 2
+        img = raw_slices[mid_idx]
+        primary_mask = self._resolve_mask_for_slice(
+            img,
+            mask=mask,
+            file_source=file_source,
+            filename=filename,
+            allow_neural=True,
+        )
+        primary_feats = extract_slice_radiomics(img, primary_mask)
+
+        if len(raw_slices) == 1:
+            feats = primary_feats or {k: 0.0 for k in RADIOMIC_FEATURE_KEYS}
+            return img, primary_mask, feats, [feats]
+
+        slice_feats_list = []
+        for idx, sl in enumerate(raw_slices):
+            if idx == mid_idx:
+                sl_feats = primary_feats
             else:
-                # Use neural segmentation from ClinicalPredictor to extract lesion contours
-                try:
-                    from src.inference.predictor import get_shared_predictor
-                    cli_pred = get_shared_predictor()
-                    diag = cli_pred.predict(file_source, filename)
-                    p_mask = diag.get("visualizations", {}).get("seg_mask")
-                    if p_mask is not None and p_mask.max() > 0:
-                        mask = cv2.resize(p_mask.astype(np.float32), (img.shape[1], img.shape[0]), interpolation=cv2.INTER_NEAREST)
-                        mask = (mask > 0.5).astype(np.uint8)
-                except Exception:
-                    mask = None
+                sl_mask = self._resolve_mask_for_slice(sl, mask=mask, allow_neural=False)
+                sl_feats = extract_slice_radiomics(sl, sl_mask)
+            if sl_feats is not None:
+                slice_feats_list.append(sl_feats)
 
-            if mask is None:
-                # Automatic Otsu threshold fallback if neural prediction unavailable
-                norm = ((img - img.min()) / (img.max() - img.min() + 1e-6) * 255).astype(np.uint8)
-                _, mask = cv2.threshold(norm, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-                contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-                clean_mask = np.zeros_like(mask)
-                if contours:
-                    c = max(contours, key=cv2.contourArea)
-                    cv2.drawContours(clean_mask, [c], -1, 1, -1)
-                mask = clean_mask
+        if not slice_feats_list:
+            zero_feats = {k: 0.0 for k in RADIOMIC_FEATURE_KEYS}
+            return img, primary_mask, zero_feats, [zero_feats]
 
-        feats = extract_slice_radiomics(img, mask)
-        if feats is None:
-            # Fallback zero-vector if mask is empty
-            feats = {k: 0.0 for k in [
-                "intensity_mean", "intensity_std", "intensity_variance", "intensity_skewness", "intensity_kurtosis",
-                "intensity_median", "intensity_p10", "intensity_p90", "intensity_iqr", "intensity_entropy",
-                "shape_area", "shape_perimeter", "shape_compactness", "shape_eccentricity", "shape_solidity",
-                "shape_extent", "shape_equiv_diameter", "shape_elongation",
-                "glcm_contrast", "glcm_dissimilarity", "glcm_homogeneity", "glcm_energy", "glcm_correlation", "glcm_ASM"
-            ]}
-        return img, mask, feats
+        mean_feats = {
+            k: float(np.mean([sf[k] for sf in slice_feats_list]))
+            for k in RADIOMIC_FEATURE_KEYS
+        }
+        return img, primary_mask, mean_feats, slice_feats_list
+
+    def extract_features_from_source(self, file_source: bytes, filename: str, mask: np.ndarray = None):
+        """Extracts native-intensity MRI slice and computes mask using neural segmentation or Otsu fallback."""
+        img, resolved_mask, feats, _ = self._extract_features_and_slices(file_source, filename, mask=mask)
+        return img, resolved_mask, feats
+
+    @staticmethod
+    def _build_interleaved_rad_vector(slice_feats_list) -> np.ndarray:
+        """Builds 48-dim [mean_0, std_0, ..., mean_23, std_23] aligned with scalers.json."""
+        rad_vals = []
+        if len(slice_feats_list) > 1:
+            for key in RADIOMIC_FEATURE_KEYS:
+                vals = [float(sf.get(key, 0.0)) for sf in slice_feats_list]
+                rad_vals.append(float(np.mean(vals)))
+                rad_vals.append(float(np.std(vals, ddof=1)))
+        else:
+            sf = slice_feats_list[0] if slice_feats_list else {}
+            for key in RADIOMIC_FEATURE_KEYS:
+                v = float(sf.get(key, 0.0))
+                rad_vals.append(v)
+                rad_vals.append(abs(v) * 0.1)
+        return np.nan_to_num(np.array(rad_vals, dtype=np.float32), nan=0.0, posinf=0.0, neginf=0.0)
 
     def predict(self, file_source: bytes, filename: str, age: float = 52.0, sex: str = "MALE", is_gbm: bool = False, mask: np.ndarray = None):
-        _, _, raw_feats = self.extract_features_from_source(file_source, filename, mask=mask)
+        _, _, raw_feats, slice_feats_list = self._extract_features_and_slices(file_source, filename, mask=mask)
 
-        # Build feature vectors
-        # Mean and variance proxy (48 features)
-        feature_vals = list(raw_feats.values())[:24]
-        # Duplicate to match the 48-dim radiomic vector (representing slice-level mean and std)
-        rad_vector = np.array(feature_vals + [v * 0.1 for v in feature_vals], dtype=np.float32)
-        rad_vector = np.nan_to_num(rad_vector)
+        # Exact interleaved 48-dim vector: [mean_0, std_0, ..., mean_23, std_23]
+        rad_vector = self._build_interleaved_rad_vector(slice_feats_list)
 
         # Standardize using cohort scaler if available, else per-sample fallback
         if self.scalers is not None:
@@ -116,7 +221,7 @@ class RadiogenomicsPredictor:
             rad_norm = (rad_vector - rad_mean) / (rad_scale + 1e-6)
         else:
             rad_norm = (rad_vector - np.mean(rad_vector)) / (np.std(rad_vector) + 1e-6)
-        x_rad_t = torch.tensor(rad_norm, dtype=torch.float32).unsqueeze(0)
+        x_rad_t = torch.tensor(rad_norm, dtype=torch.float32, device=self.device).unsqueeze(0)
 
         # Clinical covariates: [age, is_male, is_gbm]
         is_male_val = 1.0 if sex.upper().startswith("M") else 0.0
@@ -126,16 +231,39 @@ class RadiogenomicsPredictor:
             clin_mean = np.array(self.scalers["clin_mean"], dtype=np.float32)
             clin_scale = np.array(self.scalers["clin_scale"], dtype=np.float32)
             clin_norm = (clin_raw - clin_mean) / (clin_scale + 1e-6)
-            x_clin_t = torch.tensor(clin_norm, dtype=torch.float32).unsqueeze(0)
+            x_clin_t = torch.tensor(clin_norm, dtype=torch.float32, device=self.device).unsqueeze(0)
         else:
             age_norm = (age - 50.0) / 15.0
-            x_clin_t = torch.tensor([[age_norm, is_male_val, is_gbm_val]], dtype=torch.float32)
+            x_clin_t = torch.tensor([[age_norm, is_male_val, is_gbm_val]], dtype=torch.float32, device=self.device)
 
-        with torch.no_grad():
-            logit_idh, logit_1p19q, log_hazard = self.model(x_rad_t, x_clin_t)
-            prob_idh = float(torch.sigmoid(logit_idh).item())
-            prob_1p19q = float(torch.sigmoid(logit_1p19q).item())
-            hazard_score = float(log_hazard.item())
+        # Thread-safe model-grounded Input x Gradient attribution (immune to outer torch.no_grad())
+        with torch.enable_grad():
+            x_rad_in = x_rad_t.detach().clone().requires_grad_(True)
+            x_clin_in = x_clin_t.detach().clone().requires_grad_(True)
+            logit_idh, logit_1p19q, log_hazard = self.model(x_rad_in, x_clin_in)
+            grad_rad, grad_clin = torch.autograd.grad(
+                log_hazard.sum(),
+                [x_rad_in, x_clin_in],
+                retain_graph=False,
+                create_graph=False,
+            )
+
+        prob_idh = float(torch.sigmoid(logit_idh).detach().item())
+        prob_1p19q = float(torch.sigmoid(logit_1p19q).detach().item())
+        hazard_score = float(log_hazard.detach().item())
+
+        attr_rad = np.nan_to_num(
+            (x_rad_in * grad_rad).squeeze(0).detach().cpu().numpy(),
+            nan=0.0,
+            posinf=0.0,
+            neginf=0.0,
+        )
+        attr_clin = np.nan_to_num(
+            (x_clin_in * grad_clin).squeeze(0).detach().cpu().numpy(),
+            nan=0.0,
+            posinf=0.0,
+            neginf=0.0,
+        )
 
         # Interpretations
         # IDH
@@ -163,7 +291,7 @@ class RadiogenomicsPredictor:
         risk_tier = "High Risk" if hazard_score >= 0.0 else "Low Risk"
         hazard_ratio = float(np.exp(np.clip(hazard_score, -8.0, 8.0)))
         hazard_ratio = max(0.02, min(50.0, hazard_ratio))
-        
+
         # S(t) = S_0(t) ^ exp(g(x))
         survival_curve = []
         for t, s0 in zip(self.time_points, self.base_survival):
@@ -171,39 +299,25 @@ class RadiogenomicsPredictor:
             survival_curve.append({"month": float(t), "survival_prob": round(st, 3)})
 
         # Estimate median survival in months
-        # Find where S(t) crosses 0.5
         median_os = (14.5 if is_gbm else 38.0) / hazard_ratio
         median_os = max(4.0, min(120.0, median_os))
 
-        # Patient-Level SHAP Waterfall Attributions
-        age_shap = 0.035 * (age - 50.0)
-        gbm_shap = 0.85 if is_gbm else -0.45
-        sex_shap = 0.15 if is_male_val > 0 else -0.15
-        
-        contrast_val = raw_feats.get("glcm_contrast", 0.0)
-        contrast_shap = 0.12 * (contrast_val - 1.5)
-        
-        compact_val = raw_feats.get("shape_compactness", 1.0)
-        compact_shap = -0.18 * (compact_val - 1.2)
-        
-        entropy_val = raw_feats.get("intensity_entropy", 3.0)
-        entropy_shap = 0.08 * (entropy_val - 3.2)
-
+        # Model-grounded Input x Gradient attributions grouped by clinical & radiomic semantics
         raw_shap_list = [
-            ("Patient Age", age_shap),
-            ("Tumor Histological Grade", gbm_shap),
-            ("GLCM Texture Heterogeneity", contrast_shap),
-            ("Sphericity / Compactness", compact_shap),
-            ("Biological Sex", sex_shap),
-            ("Intensity Entropy", entropy_shap),
+            ("Patient Age", float(attr_clin[0])),
+            ("Biological Sex", float(attr_clin[1])),
+            ("Tumor Histological Grade", float(attr_clin[2])),
+            ("Intensity Distribution", float(np.sum(attr_rad[0:18]))),
+            ("Intensity Entropy", float(np.sum(attr_rad[18:20]))),
+            ("Sphericity / Morphology", float(np.sum(attr_rad[20:36]))),
+            ("GLCM Texture Heterogeneity", float(np.sum(attr_rad[36:48]))),
         ]
-        # Sort by absolute impact
         raw_shap_list.sort(key=lambda x: abs(x[1]), reverse=True)
         shap_attributions = [
             {
                 "feature_name": name,
-                "shap_value": round(val, 3),
-                "effect": "risk_increasing" if val > 0 else "protective"
+                "shap_value": round(val, 4),
+                "effect": "risk_increasing" if val > 0 else "protective",
             }
             for name, val in raw_shap_list
         ]
@@ -229,7 +343,7 @@ class RadiogenomicsPredictor:
                 "texture_heterogeneity_glcm": round(raw_feats.get("glcm_contrast", 0.0), 3),
                 "texture_homogeneity_glcm": round(raw_feats.get("glcm_homogeneity", 0.0), 3),
                 "morphological_area_px": round(raw_feats.get("shape_area", 0.0), 1),
-                "elongation_ratio": round(raw_feats.get("shape_elongation", 1.0), 2)
+                "elongation_ratio": round(raw_feats.get("shape_elongation", 1.0), 2),
             },
-            "shap_attributions": shap_attributions
+            "shap_attributions": shap_attributions,
         }

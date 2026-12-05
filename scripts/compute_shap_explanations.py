@@ -1,3 +1,5 @@
+# WITHDRAWN: this script pairs TCGA labels with imaging features from different (Figshare) patients,
+# so its results are invalid. Kept for reference only. See reports/metrics/withdrawn/README.md.
 """
 Compute Global and Local SHAP (SHapley Additive exPlanations) for Multimodal Radiogenomics & DeepSurv.
 Explains:

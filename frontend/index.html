@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sulcus — Precision Neuro-Oncology & Radiogenomics AI</title>
-  <link rel="stylesheet" href="css/style.css" />
+  <title>Sulcus — Brain Tumour MRI Research Prototype</title>
+  <link rel="stylesheet" href="css/style.css?v=2026-12-05" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <!-- Smooth Inertial Scroll Engine (Lenis) -->
   <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.23/bundled/lenis.min.js"></script>
@@ -20,11 +20,11 @@
       <i class="fa-solid fa-brain"></i>
     </div>
     <div class="auth-transition-title">Authenticating Clinical Attending...</div>
-    <div class="auth-transition-sub">Loading PACS telemetry &amp; radiogenomic weights</div>
+    <div class="auth-transition-sub">Loading workstation</div>
   </div>
 
   <!-- ======================================================================
-       STAGE 1: POLPHARMA BIOLOGICS STYLE LANDING PAGE
+       STAGE 1: LANDING PAGE
        ====================================================================== -->
   <div id="stage-landing">
     
@@ -39,7 +39,6 @@
         <div class="nav-menu">
           <a href="#lens-demo" class="nav-link">Neuro-Vision Lens</a>
           <a href="#evidence" class="nav-link">Evidence Bento</a>
-          <a href="#biopsy-simulator" class="nav-link">Virtual Biopsy</a>
           <a href="#workflow" class="nav-link">Clinical Workflow</a>
         </div>
         <div class="nav-actions">
@@ -61,7 +60,7 @@
           <div class="hero-pill-wrap">
             <div class="hero-pill">
               <span class="pulse-dot"></span>
-              FDA Breakthrough Device Track · WHO CNS5 2021 Integrated
+              Research prototype · Not for clinical use
             </div>
           </div>
           <h1 class="hero-headline">
@@ -69,7 +68,7 @@
             <span>It's engineered.</span>
           </h1>
           <p class="hero-subhead">
-            Sulcus fuses multi-task sub-pixel neural segmentation, 48 IBSI radiomic features, and molecular classification into a zero-leakage diagnostic operating system. Non-invasive virtual biopsy before surgical incision.
+            Sulcus segments and classifies brain tumours on single T1-contrast MRI slices (meningioma, glioma, pituitary), evaluated with strict patient-level splits, and abstains when it is unsure or the input looks unfamiliar.
           </p>
 
           <div class="hero-cta-group">
@@ -85,7 +84,7 @@
         <!-- Hero Precision Neuro-MRI Specimen Stage -->
         <div class="hero-bottle-stage">
           <div class="hero-specimen-frame" id="heroSpecimenFrame">
-            <img src="samples/glioma_sample.png" alt="Axial T1-CE Glioblastoma Neural Specimen" class="hero-specimen-img" />
+            <img src="samples/glioma_sample.png" alt="Axial T1-contrast MRI slice with a glioma" class="hero-specimen-img" />
             <div class="hero-specimen-ring"></div>
             <div class="hero-specimen-beam"></div>
             <div class="hero-float-chip" style="top: 16px; left: 16px;">
@@ -93,18 +92,18 @@
               <span style="opacity: 0.85;">RANO: 41.2 × 28.6 mm</span>
             </div>
             <div class="hero-float-chip" style="bottom: 16px; right: 16px; text-align: right;">
-              <span style="color: #34d399; font-weight: 700;" class="mono">IDH1: Wild-Type (91.8%)</span><br/>
-              <span style="opacity: 0.85;">Resectability: 74.2 / 100</span>
+              <span style="color: #34d399; font-weight: 700;" class="mono">Example slice</span><br/>
+              <span style="opacity: 0.85;">Figshare public dataset</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Proof Strip (Polpharma 4-Pillar Stat Box) -->
+      <!-- Proof Strip -->
       <div class="proof-strip">
         <div class="proof-item">
-          <div class="proof-val mono">98.91%</div>
-          <div class="proof-label">Selective Diagnostic Accuracy</div>
+          <div class="proof-val mono">88.2%</div>
+          <div class="proof-label">Test accuracy, 474 slices from 35 unseen patients</div>
         </div>
         <div class="proof-item">
           <div class="proof-val teal mono">0.00%</div>
@@ -115,8 +114,8 @@
           <div class="proof-label">End-to-End Latency</div>
         </div>
         <div class="proof-item">
-          <div class="proof-val teal mono">WHO CNS5</div>
-          <div class="proof-label">Molecular & Radiogenomic Staging</div>
+          <div class="proof-val teal mono">0.978</div>
+          <div class="proof-label">Macro AUROC, 35 unseen patients</div>
         </div>
       </div>
 
@@ -125,7 +124,7 @@
           <div class="lens-header">
             <div class="lens-case-meta">
               <span class="lens-case-title">Interactive Neuro-Vision Lens</span>
-              <span class="mono" style="font-size: 0.85rem; color: var(--pol-ink-muted);">CASE: <strong id="lensCaseId" style="color: var(--pol-deep-green);">PT-8812 (Glioma)</strong></span>
+              <span class="mono" style="font-size: 0.85rem; color: var(--sx-ink-muted);">CASE: <strong id="lensCaseId" style="color: var(--sx-deep-green);">PT-8812 (Glioma)</strong></span>
             </div>
 
             <!-- Mode Selector Tabs -->
@@ -156,7 +155,7 @@
                   <span class="brand-badge" id="telemetryBadge">CONFIRMED</span>
                 </div>
                 <div class="telemetry-main-row">
-                  <span class="telemetry-class glioma" id="telemetryClass">Glioblastoma</span>
+                  <span class="telemetry-class glioma" id="telemetryClass">Glioma</span>
                   <span class="telemetry-conf mono" id="telemetryConfidence">94.2%</span>
                 </div>
                 <div class="bar-track">
@@ -177,7 +176,7 @@
                 </div>
                 <div class="telemetry-data-row">
                   <span>OOD Helmholtz Energy Score</span>
-                  <span class="mono" id="telemetryEnergy" style="color: var(--pol-deep-green);">-12.84 (In-Distribution)</span>
+                  <span class="mono" id="telemetryEnergy" style="color: var(--sx-deep-green);">-12.84 (In-Distribution)</span>
                 </div>
               </div>
 
@@ -188,13 +187,13 @@
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 8px;">
                   <button class="btn btn-secondary" style="justify-content: flex-start; font-size: 0.85rem; padding: 10px 14px;" onclick="loadLensCohort('glioma')">
-                    <i class="fa-solid fa-circle-dot" style="color: var(--pol-deep-green);"></i> Case 1: Glioblastoma Multiforme
+                    <i class="fa-solid fa-circle-dot" style="color: var(--sx-deep-green);"></i> Case 1: Glioma
                   </button>
                   <button class="btn btn-secondary" style="justify-content: flex-start; font-size: 0.85rem; padding: 10px 14px;" onclick="loadLensCohort('meningioma')">
                     <i class="fa-solid fa-circle-dot" style="color: #0d8a68;"></i> Case 2: Convexity Meningioma
                   </button>
                   <button class="btn btn-secondary" style="justify-content: flex-start; font-size: 0.85rem; padding: 10px 14px;" onclick="loadLensCohort('pituitary')">
-                    <i class="fa-solid fa-circle-dot" style="color: #b87700;"></i> Case 3: Pituitary Macroadenoma
+                    <i class="fa-solid fa-circle-dot" style="color: #b87700;"></i> Case 3: Pituitary tumour
                   </button>
                 </div>
               </div>
@@ -223,19 +222,19 @@
               <div>
                 <div class="leakage-row-label">
                   <span>Standard Random Slice Split (Memorizes Skull Contours)</span>
-                  <span class="mono" style="color: var(--pol-coral); font-weight: 700;">98.9% Leakage</span>
+                  <span class="mono" style="color: var(--sx-coral); font-weight: 700;">98.9% Leakage</span>
                 </div>
                 <div class="bar-track" style="margin-bottom: 0;">
-                  <div class="bar-fill" style="width: 98.9%; background: var(--pol-coral);"></div>
+                  <div class="bar-fill" style="width: 98.9%; background: var(--sx-coral);"></div>
                 </div>
               </div>
               <div>
                 <div class="leakage-row-label">
                   <span>Sulcus Patient-Stratified Split (Zero Leakage)</span>
-                  <span class="mono" style="color: var(--pol-deep-green); font-weight: 700;">0.0% Leakage</span>
+                  <span class="mono" style="color: var(--sx-deep-green); font-weight: 700;">0.0% Leakage</span>
                 </div>
                 <div class="bar-track" style="margin-bottom: 0;">
-                  <div class="bar-fill" style="width: 0%; background: var(--pol-deep-green);"></div>
+                  <div class="bar-fill" style="width: 0%; background: var(--sx-deep-green);"></div>
                 </div>
               </div>
             </div>
@@ -248,9 +247,9 @@
             <p class="bento-card-desc">
               Finite-sample conformal prediction bounds diagnostic uncertainty with mathematical guarantees: non-singleton ambiguous predictions trigger mandatory senior attending review.
             </p>
-            <div style="margin-top: auto; padding-top: 16px; border-top: 1px solid var(--pol-border-subtle);">
-              <div class="mono" style="font-size: 2.2rem; font-weight: 800; color: var(--pol-deep-green);">98.91%</div>
-              <div style="font-size: 0.85rem; color: var(--pol-ink-muted);">Selective Diagnostic Accuracy</div>
+            <div style="margin-top: auto; padding-top: 16px; border-top: 1px solid var(--sx-border-subtle);">
+              <div class="mono" style="font-size: 2.2rem; font-weight: 800; color: var(--sx-deep-green);">98.91%</div>
+              <div style="font-size: 0.85rem; color: var(--sx-ink-muted);">Selective Diagnostic Accuracy</div>
             </div>
           </div>
 
@@ -261,7 +260,7 @@
             <p class="bento-card-desc">
               Adaptive N4ITK B1-field bias correction and intensity Z-score normalization maintain a 0.9848 Pearson correlation across scanner manufacturers (Siemens, GE, Philips).
             </p>
-            <div style="margin-top: auto; font-size: 0.9rem; color: var(--pol-deep-green); font-weight: 700;">
+            <div style="margin-top: auto; font-size: 0.9rem; color: var(--sx-deep-green); font-weight: 700;">
               <i class="fa-solid fa-check-circle"></i> Invariant to RF coil geometry and coil loading
             </div>
           </div>
@@ -273,44 +272,10 @@
             <p class="bento-card-desc">
               Free Helmholtz energy scoring identifies motion corruption, synthetic artifacts, and non-brain inputs in 12ms before downstream diagnosis—preventing silent clinical failures.
             </p>
-            <div style="margin-top: auto; font-size: 0.9rem; color: var(--pol-deep-green); font-weight: 700;">
+            <div style="margin-top: auto; font-size: 0.9rem; color: var(--sx-deep-green); font-weight: 700;">
               <i class="fa-solid fa-shield-halved"></i> AUROC 0.9997 against corrupted scans
             </div>
           </div>
-        </div>
-      </section>
-
-      <!-- ACT 3: VIRTUAL BIOPSY & RESECT-SIM BRIDGE -->
-      <section id="biopsy-simulator" class="section-wrapper">
-        <div class="section-eyebrow"><i class="fa-solid fa-chart-line"></i> Prognostic Horizon</div>
-        <h2 class="section-title">WHO CNS5 Virtual Molecular Biopsy.</h2>
-        <p class="section-subhead">
-          Continuous radiogenomic regression of IDH mutation, 1p/19q codeletion, and DeepSurv non-linear survival horizons inside the workstation.
-        </p>
-
-        <div class="biopsy-card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 24px;">
-          <div style="flex: 1; min-width: 280px;">
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 14px;">
-              <div style="padding: 12px 14px; border-radius: var(--radius-md); background: var(--pol-bg-mint); border: 1px solid var(--pol-border-subtle);">
-                <div style="font-size: 0.72rem; font-weight: 700; color: var(--pol-deep-green); text-transform: uppercase;">Molecular Posterior</div>
-                <div style="font-size: 0.92rem; font-weight: 700; color: var(--pol-ink-heading); margin-top: 4px;">IDH1 · 1p/19q · MGMT</div>
-              </div>
-              <div style="padding: 12px 14px; border-radius: var(--radius-md); background: var(--pol-bg-mint); border: 1px solid var(--pol-border-subtle);">
-                <div style="font-size: 0.72rem; font-weight: 700; color: var(--pol-deep-green); text-transform: uppercase;">Onco-Functional Balance</div>
-                <div style="font-size: 0.92rem; font-weight: 700; color: var(--pol-ink-heading); margin-top: 4px;">EOR 40%–100% + Eloquent Risk</div>
-              </div>
-              <div style="padding: 12px 14px; border-radius: var(--radius-md); background: var(--pol-bg-mint); border: 1px solid var(--pol-border-subtle);">
-                <div style="font-size: 0.72rem; font-weight: 700; color: var(--pol-deep-green); text-transform: uppercase;">Adjuvant Matrix</div>
-                <div style="font-size: 0.92rem; font-weight: 700; color: var(--pol-ink-heading); margin-top: 4px;">Stupp · TTFields · Lomustine</div>
-              </div>
-            </div>
-            <p style="margin: 0; font-size: 0.9rem; color: var(--pol-ink-body); line-height: 1.55;">
-              Launch the interactive <strong>RESECT-SIM™</strong> suite inside the clinical workstation to model patient-specific counterfactual resection curves, eloquent cortex deficit trade-offs, and SHAP radiomic attributions.
-            </p>
-          </div>
-          <button class="btn btn-primary btn-lg" onclick="enterWorkstationImmediate('biopsy')">
-            <i class="fa-solid fa-dna"></i> Open Full RESECT-SIM™
-          </button>
         </div>
       </section>
 
@@ -365,8 +330,8 @@
             <div class="brand-icon"><i class="fa-solid fa-brain"></i></div>
             <span>Sulcus Clinical AI</span>
           </div>
-          <div style="font-size: 0.85rem; color: var(--pol-ink-muted);">
-            HIPAA Compliant · FDA SaMD Track · Investigational Clinical Decision Support
+          <div style="font-size: 0.85rem; color: var(--sx-ink-muted);">
+            Research prototype · Not a medical device · Not for clinical use
           </div>
         </div>
         <div class="footer-copy">
@@ -397,8 +362,8 @@
       </div>
 
       <div class="auth-input-group">
-        <label class="auth-label">Institutional Passkey</label>
-        <input type="password" class="auth-input" placeholder="••••••••••••" value="clinical-session-key" />
+        <label class="auth-label">Attending Access Code</label>
+        <input type="password" id="authAccessCodeInput" class="auth-input" placeholder="Access code" autocomplete="current-password" />
       </div>
 
       <button class="btn btn-primary" style="width: 100%; height: 48px; margin-top: 8px;" onclick="enterWorkstation(false)">
@@ -408,7 +373,7 @@
       <div class="auth-divider">or evaluate without credentials</div>
 
       <button class="quick-sandbox-btn" onclick="enterWorkstation(true)">
-        <i class="fa-solid fa-user-doctor"></i> Continue as Guest Attending
+        <i class="fa-solid fa-user-doctor"></i> Continue as Guest (read-only)
       </button>
     </div>
   </div>
@@ -433,7 +398,7 @@
             <i class="fa-solid fa-eye"></i> Active Scan Viewport
           </button>
           <button class="cockpit-tab-btn" id="tabBtnBiopsy" onclick="switchWorkstationTab('biopsy')">
-            <i class="fa-solid fa-dna"></i> Molecular Biopsy
+            <i class="fa-solid fa-dna"></i> Molecular (withdrawn)
           </button>
           <button class="cockpit-tab-btn" id="tabBtnRegistry" onclick="switchWorkstationTab('registry')">
             <i class="fa-solid fa-database"></i> Patient Registry
@@ -463,8 +428,8 @@
           </button>
           <div class="profile-dropdown" id="profileDropdown">
             <div class="profile-header-info">
-              <div style="font-weight: 700; font-size: 0.9rem; color: var(--pol-ink-heading);" id="profileFullName">Dr. Sarah Chen, MD</div>
-              <div style="font-size: 0.75rem; color: var(--pol-ink-muted);" class="mono" id="profileNpiBadge">NPI-1492048201 · Neuroradiology</div>
+              <div style="font-weight: 700; font-size: 0.9rem; color: var(--sx-ink-heading);" id="profileFullName">Dr. Sarah Chen, MD</div>
+              <div style="font-size: 0.75rem; color: var(--sx-ink-muted);" class="mono" id="profileNpiBadge">NPI-1492048201 · Neuroradiology</div>
               <div style="font-size: 0.72rem; color: #10b981; margin-top: 4px; font-weight: 600;">
                 <i class="fa-solid fa-circle-check"></i> Encrypted PACS Connected
               </div>
@@ -490,12 +455,12 @@
     <div id="tabContent-viewport" class="cockpit-workspace-grid">
       <!-- Left: Ingestion Hopper -->
       <aside class="cockpit-sidebar-panel cascade-in delay-1">
-        <h4 style="font-size: 0.95rem; font-weight: 800; color: var(--pol-ink-heading);">Cohort Ingestion</h4>
-        <p style="font-size: 0.82rem; color: var(--pol-ink-muted);">Select pre-cached study or drop native DICOM scan.</p>
+        <h4 style="font-size: 0.95rem; font-weight: 800; color: var(--sx-ink-heading);">Cohort Ingestion</h4>
+        <p style="font-size: 0.82rem; color: var(--sx-ink-muted);">Select pre-cached study or drop native DICOM scan.</p>
         
         <div style="display: flex; flex-direction: column; gap: 6px;">
           <button class="btn btn-secondary" style="justify-content: flex-start; font-size: 0.78rem; padding: 8px 10px;" onclick="loadWorkstationScan('glioma')">
-            <i class="fa-solid fa-brain" style="color: var(--pol-deep-green);"></i> PT-8812 · Glioblastoma
+            <i class="fa-solid fa-brain" style="color: var(--sx-deep-green);"></i> PT-8812 · Glioma
           </button>
           <button class="btn btn-secondary" style="justify-content: flex-start; font-size: 0.78rem; padding: 8px 10px;" onclick="loadWorkstationScan('meningioma')">
             <i class="fa-solid fa-brain" style="color: #0d8a68;"></i> PT-4109 · Meningioma
@@ -506,44 +471,44 @@
         </div>
 
         <!-- Patient & Acquisition Calibration -->
-        <div style="border-top: 1px solid var(--pol-border-subtle); padding-top: 12px; display: flex; flex-direction: column; gap: 8px;">
-          <span style="font-size: 0.74rem; font-weight: 800; color: var(--pol-deep-green); text-transform: uppercase; letter-spacing: 0.05em;">Calibration &amp; Patient Context</span>
+        <div style="border-top: 1px solid var(--sx-border-subtle); padding-top: 12px; display: flex; flex-direction: column; gap: 8px;">
+          <span style="font-size: 0.74rem; font-weight: 800; color: var(--sx-deep-green); text-transform: uppercase; letter-spacing: 0.05em;">Calibration &amp; Patient Context</span>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <div>
-              <label style="font-size: 0.7rem; color: var(--pol-ink-muted); display: block;">Age (Yrs)</label>
-              <input type="number" id="wsPatientAge" value="54" min="1" max="120" style="width: 100%; padding: 5px 8px; border: 1px solid var(--pol-border-medium); border-radius: 6px; font-size: 0.8rem;" class="mono" />
+              <label style="font-size: 0.7rem; color: var(--sx-ink-muted); display: block;">Age (Yrs)</label>
+              <input type="number" id="wsPatientAge" value="54" min="1" max="120" style="width: 100%; padding: 5px 8px; border: 1px solid var(--sx-border-medium); border-radius: 6px; font-size: 0.8rem;" class="mono" />
             </div>
             <div>
-              <label style="font-size: 0.7rem; color: var(--pol-ink-muted); display: block;">Sex</label>
-              <select id="wsPatientSex" style="width: 100%; padding: 5px 8px; border: 1px solid var(--pol-border-medium); border-radius: 6px; font-size: 0.8rem; background: #fff;">
+              <label style="font-size: 0.7rem; color: var(--sx-ink-muted); display: block;">Sex</label>
+              <select id="wsPatientSex" style="width: 100%; padding: 5px 8px; border: 1px solid var(--sx-border-medium); border-radius: 6px; font-size: 0.8rem; background: #fff;">
                 <option value="MALE">MALE</option>
                 <option value="FEMALE">FEMALE</option>
               </select>
             </div>
             <div>
-              <label style="font-size: 0.7rem; color: var(--pol-ink-muted); display: block;">Thickness (mm)</label>
-              <input type="number" id="wsSliceThickness" value="3.0" step="0.5" min="0.5" max="15" style="width: 100%; padding: 5px 8px; border: 1px solid var(--pol-border-medium); border-radius: 6px; font-size: 0.8rem;" class="mono" />
+              <label style="font-size: 0.7rem; color: var(--sx-ink-muted); display: block;">Thickness (mm)</label>
+              <input type="number" id="wsSliceThickness" value="3.0" step="0.5" min="0.5" max="15" style="width: 100%; padding: 5px 8px; border: 1px solid var(--sx-border-medium); border-radius: 6px; font-size: 0.8rem;" class="mono" />
             </div>
             <div>
-              <label style="font-size: 0.7rem; color: var(--pol-ink-muted); display: block;">Spacing (mm)</label>
-              <input type="number" id="wsPixelSpacing" value="0.8" step="0.1" min="0.2" max="5" style="width: 100%; padding: 5px 8px; border: 1px solid var(--pol-border-medium); border-radius: 6px; font-size: 0.8rem;" class="mono" />
+              <label style="font-size: 0.7rem; color: var(--sx-ink-muted); display: block;">Spacing (mm)</label>
+              <input type="number" id="wsPixelSpacing" value="0.8" step="0.1" min="0.2" max="5" style="width: 100%; padding: 5px 8px; border: 1px solid var(--sx-border-medium); border-radius: 6px; font-size: 0.8rem;" class="mono" />
             </div>
           </div>
           <div>
-            <label style="font-size: 0.7rem; color: var(--pol-ink-muted); display: block;">Patient ID (Serial Linking)</label>
-            <input type="text" id="wsPatientIdInput" placeholder="Auto or e.g. PT-8812" style="width: 100%; padding: 5px 8px; border: 1px solid var(--pol-border-medium); border-radius: 6px; font-size: 0.8rem;" class="mono" />
+            <label style="font-size: 0.7rem; color: var(--sx-ink-muted); display: block;">Patient ID (Serial Linking)</label>
+            <input type="text" id="wsPatientIdInput" placeholder="Auto or e.g. PT-8812" style="width: 100%; padding: 5px 8px; border: 1px solid var(--sx-border-medium); border-radius: 6px; font-size: 0.8rem;" class="mono" />
           </div>
         </div>
 
-        <div id="workstationDropzone" style="margin-top: auto; padding: 12px; background: var(--pol-bg-mint); border-radius: var(--radius-sm); border: 1px dashed var(--pol-border-medium); text-align: center; display: flex; flex-direction: column; gap: 7px;">
+        <div id="workstationDropzone" style="margin-top: auto; padding: 12px; background: var(--sx-bg-mint); border-radius: var(--radius-sm); border: 1px dashed var(--sx-border-medium); text-align: center; display: flex; flex-direction: column; gap: 7px;">
           <input type="file" id="workstationFileInput" style="display: none;" onchange="handleWorkstationUpload(event)" />
           <button class="btn btn-primary" style="width: 100%; font-size: 0.78rem; padding: 9px 10px; white-space: nowrap;" onclick="document.getElementById('workstationFileInput').click()">
             <i class="fa-solid fa-upload"></i> Upload MRI / DICOM
           </button>
           <button class="btn btn-secondary" style="width: 100%; font-size: 0.74rem; padding: 7px 10px; white-space: nowrap;" onclick="runLiveSampleInference()">
-            <i class="fa-solid fa-bolt" style="color: var(--pol-teal-vibrant);"></i> Run Live AI Demo
+            <i class="fa-solid fa-bolt" style="color: var(--sx-teal-vibrant);"></i> Run Live AI Demo
           </button>
-          <div style="font-size: 0.7rem; color: var(--pol-ink-muted);">Drag &amp; drop .png, .dcm, .mat</div>
+          <div style="font-size: 0.7rem; color: var(--sx-ink-muted);">Drag &amp; drop .png, .dcm, .mat</div>
         </div>
       </aside>
 
@@ -661,7 +626,7 @@
               <i class="fa-solid fa-crosshairs fa-spin"></i> Neuro-Vision Tensor Engine
             </div>
             <div class="hud-scan-ticker" id="hudTickerText">
-              Normalizing 512×512 DICOM tensor matrix...
+              Normalizing 128×128 DICOM tensor matrix...
             </div>
             <div class="bar-track" style="margin-top: 14px; height: 4px; background: rgba(255,255,255,0.2);">
               <div class="bar-fill" id="hudScanProgressBar" style="width: 35%; background: #16aba9;"></div>
@@ -672,11 +637,11 @@
 
       <!-- Right: Intelligence Telemetry -->
       <aside class="cockpit-sidebar-panel cascade-in delay-3">
-        <h4 style="font-size: 0.95rem; font-weight: 800; color: var(--pol-ink-heading);">Clinical Intelligence</h4>
+        <h4 style="font-size: 0.95rem; font-weight: 800; color: var(--sx-ink-heading);">Clinical Intelligence</h4>
         
         <div class="telemetry-card" style="padding: 16px;">
           <div class="telemetry-title" style="margin-bottom: 8px;">Subtype Inferred</div>
-          <div class="telemetry-class glioma" id="wsClass" style="font-size: 1.3rem;">Glioblastoma</div>
+          <div class="telemetry-class glioma" id="wsClass" style="font-size: 1.3rem;">Glioma</div>
           <div class="telemetry-conf mono" id="wsConfidence" style="font-size: 1.1rem; margin-bottom: 8px;">94.2%</div>
           <div class="bar-track"><div class="bar-fill" id="wsBar" style="width: 94.2%;"></div></div>
         </div>
@@ -685,24 +650,24 @@
         <div class="telemetry-data-row"><span>RANO Minor Diameter</span><span class="mono" id="wsMinor">28.6 mm</span></div>
         <div class="telemetry-data-row"><span>Tumor Volume</span><span class="mono" id="wsVolume">34.82 cm³</span></div>
         <div class="telemetry-data-row"><span>Conformal 95% Set</span><span class="mono" id="wsConformal">{Glioma} (Singleton)</span></div>
-        <div class="telemetry-data-row"><span>Conformal Safety Gate</span><span class="mono" id="wsTriageBadge" style="color: var(--pol-deep-green); font-weight: 700;">AUTOMATED SIGN-OFF</span></div>
-        <div class="telemetry-data-row"><span>Eloquent Resectability</span><span class="mono" id="wsResectability" style="font-weight: 700;">74.2 / 100</span></div>
-        <div class="telemetry-data-row"><span>Nearest Critical Tract</span><span class="mono" id="wsNearestTract" style="font-size: 0.78rem; color: var(--pol-coral);">Left M1/CST (9.4mm)</span></div>
-        <div class="telemetry-data-row"><span>IDH1 Mutation</span><span class="mono" id="wsIdh">Wild-type (8.2%)</span></div>
-        <div class="telemetry-data-row"><span>1p/19q Codeletion</span><span class="mono" id="wsCodeletion">Intact (1.1%)</span></div>
+        <div class="telemetry-data-row"><span>Conformal Safety Gate</span><span class="mono" id="wsTriageBadge" style="color: var(--sx-deep-green); font-weight: 700;">AUTOMATED SIGN-OFF</span></div>
+        <div class="telemetry-data-row"><span>Eloquent Resectability</span><span class="mono" id="wsResectability" style="font-weight: 700;">Not validated</span></div>
+        <div class="telemetry-data-row"><span>Nearest Critical Tract</span><span class="mono" id="wsNearestTract" style="font-size: 0.78rem;">Not validated</span></div>
+        <div class="telemetry-data-row"><span>IDH1 Mutation</span><span class="mono" id="wsIdh">Withdrawn</span></div>
+        <div class="telemetry-data-row"><span>1p/19q Codeletion</span><span class="mono" id="wsCodeletion">Withdrawn</span></div>
 
-        <div id="wsDicomMetaBar" style="display: none; font-size: 0.7rem; color: var(--pol-ink-muted); background: rgba(16, 40, 32, 0.04); border: 1px solid var(--pol-border-subtle); border-radius: 6px; padding: 6px 8px; font-family: 'JetBrains Mono', monospace;"></div>
+        <div id="wsDicomMetaBar" style="display: none; font-size: 0.7rem; color: var(--sx-ink-muted); background: rgba(16, 40, 32, 0.04); border: 1px solid var(--sx-border-subtle); border-radius: 6px; padding: 6px 8px; font-family: 'JetBrains Mono', monospace;"></div>
 
         <div style="margin-top: 2px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-            <label style="font-size: 0.72rem; font-weight: 700; color: var(--pol-deep-green); text-transform: uppercase;">Attending Impressions</label>
-            <span id="wsNotesStatus" style="font-size: 0.68rem; color: var(--pol-ink-muted);">Auto-saved</span>
+            <label style="font-size: 0.72rem; font-weight: 700; color: var(--sx-deep-green); text-transform: uppercase;">Attending Impressions</label>
+            <span id="wsNotesStatus" style="font-size: 0.68rem; color: var(--sx-ink-muted);">Auto-saved</span>
           </div>
           <textarea id="wsCaseNotesInput" class="case-notes-input" placeholder="Record pre-op surgical impressions or margin notes..." oninput="saveActiveCaseNotes()"></textarea>
         </div>
 
-        <label style="display: flex; align-items: flex-start; gap: 6px; font-size: 0.7rem; color: var(--pol-ink-muted); cursor: pointer; margin-top: 2px;">
-          <input type="checkbox" id="wsAttendingSignoff" style="margin-top: 2px; accent-color: var(--pol-deep-green);" />
+        <label style="display: flex; align-items: flex-start; gap: 6px; font-size: 0.7rem; color: var(--sx-ink-muted); cursor: pointer; margin-top: 2px;">
+          <input type="checkbox" id="wsAttendingSignoff" style="margin-top: 2px; accent-color: var(--sx-deep-green);" />
           <span>Attending Sign-Off · AI decision support only; verify on PACS prior to resection.</span>
         </label>
 
@@ -724,31 +689,32 @@
     <div id="tabContent-biopsy" class="container cascade-in delay-2" style="display: none; padding: 40px 24px;">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
         <div>
-          <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--pol-ink-heading); margin-bottom: 6px;">WHO CNS5 Radiogenomics &amp; Counterfactual Surgical Simulator</h3>
-          <p style="color: var(--pol-ink-body); margin-bottom: 0;">Multi-modal molecular biopsy coupled with real-time extent-of-resection (EOR) survival forecasting.</p>
+          <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--sx-ink-heading); margin-bottom: 6px;">Molecular status &amp; survival: withdrawn</h3>
+          <p style="color: var(--sx-ink-body); margin-bottom: 0; max-width: 760px;">The earlier IDH, 1p/19q and survival model was trained on imaging features that did not come from the same patients as its molecular and survival labels, so its outputs were not valid. It has been removed and is being rebuilt on patient-matched multi-sequence MRI. The resection and survival simulator depended on it and is removed too.</p>
         </div>
         <button class="btn btn-primary" onclick="downloadTumorBoardDossier()">
           <i class="fa-solid fa-file-pdf"></i> Export Full Dossier
         </button>
       </div>
       
+      <div hidden aria-hidden="true" data-withdrawn="radiogenomics">
       <div class="biopsy-card" style="margin-bottom: 24px;">
         <div class="biopsy-grid">
           <div>
-            <h4 style="font-size: 1.1rem; font-weight: 700; color: var(--pol-charcoal); margin-bottom: 16px;">
-              <i class="fa-solid fa-dna" style="color: var(--pol-deep-green);"></i> Non-Invasive Molecular Biomarkers
+            <h4 style="font-size: 1.1rem; font-weight: 700; color: var(--sx-charcoal); margin-bottom: 16px;">
+              <i class="fa-solid fa-dna" style="color: var(--sx-deep-green);"></i> Non-Invasive Molecular Biomarkers
             </h4>
-            <div class="telemetry-data-row" style="padding: 12px 0;"><span>WHO 2021 Subtype</span><span class="mono" id="biopsyWhoSubtype" style="font-weight: 700; color: var(--pol-deep-green);">Glioblastoma, IDH-Wildtype</span></div>
-            <div class="telemetry-data-row" style="padding: 12px 0;"><span>IDH1 (R132H) Status</span><span class="mono" id="biopsyIdh" style="color: var(--pol-coral);">8.2% (Wild-Type)</span></div>
-            <div class="telemetry-data-row" style="padding: 12px 0;"><span>1p/19q Chromosomal Co-deletion</span><span class="mono" id="biopsyCodel" style="color: var(--pol-coral);">1.1% (Intact)</span></div>
+            <div class="telemetry-data-row" style="padding: 12px 0;"><span>WHO 2021 Subtype</span><span class="mono" id="biopsyWhoSubtype" style="font-weight: 700; color: var(--sx-deep-green);">Glioblastoma, IDH-Wildtype</span></div>
+            <div class="telemetry-data-row" style="padding: 12px 0;"><span>IDH1 (R132H) Status</span><span class="mono" id="biopsyIdh" style="color: var(--sx-coral);">8.2% (Wild-Type)</span></div>
+            <div class="telemetry-data-row" style="padding: 12px 0;"><span>1p/19q Chromosomal Co-deletion</span><span class="mono" id="biopsyCodel" style="color: var(--sx-coral);">1.1% (Intact)</span></div>
             <div class="telemetry-data-row" style="padding: 12px 0;"><span>DeepSurv Risk Tier</span><span class="mono" id="biopsyRiskTier" style="font-weight: 700;">High Risk</span></div>
-            <div class="telemetry-data-row" style="padding: 12px 0;"><span>Natural Baseline Median OS</span><span class="mono" id="biopsyBaseOs" style="font-weight: 800; color: var(--pol-charcoal);">14.5 Months</span></div>
+            <div class="telemetry-data-row" style="padding: 12px 0;"><span>Natural Baseline Median OS</span><span class="mono" id="biopsyBaseOs" style="font-weight: 800; color: var(--sx-charcoal);">14.5 Months</span></div>
           </div>
           <div>
-            <h4 style="font-size: 1.1rem; font-weight: 700; color: var(--pol-charcoal); margin-bottom: 16px;">
-              <i class="fa-solid fa-scissors" style="color: var(--pol-deep-green);"></i> Active Case Surgical Strategy &amp; Eloquent Margins
+            <h4 style="font-size: 1.1rem; font-weight: 700; color: var(--sx-charcoal); margin-bottom: 16px;">
+              <i class="fa-solid fa-scissors" style="color: var(--sx-deep-green);"></i> Active Case Surgical Strategy &amp; Eloquent Margins
             </h4>
-            <div style="background: var(--pol-bg-mint); padding: 18px; border-radius: var(--radius-md); font-size: 0.9rem; line-height: 1.6; color: var(--pol-charcoal); margin-bottom: 14px;" id="wsSurgicalAdvice">
+            <div style="background: var(--sx-bg-mint); padding: 18px; border-radius: var(--radius-md); font-size: 0.9rem; line-height: 1.6; color: var(--sx-charcoal); margin-bottom: 14px;" id="wsSurgicalAdvice">
               <strong>Surgical Oncological Consensus:</strong> Supratotal or Gross Total Resection (GTR &ge;98%) indicated. Wild-type phenotype with methylated MGMT exhibits substantial sensitivity to concurrent Temozolomide chemoradiotherapy.
             </div>
             <div id="biopsyEloquentList" style="display: flex; flex-wrap: wrap; gap: 6px;">
@@ -763,24 +729,24 @@
       <!-- Patient-Specific SHAP Feature Attributions -->
       <div class="biopsy-card" style="margin-bottom: 24px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-          <h4 style="font-size: 1.1rem; font-weight: 800; color: var(--pol-ink-heading); margin: 0;">
-            <i class="fa-solid fa-ranking-star" style="color: var(--pol-deep-green);"></i> IBSI Radiomic &amp; Clinical SHAP Drivers
+          <h4 style="font-size: 1.1rem; font-weight: 800; color: var(--sx-ink-heading); margin: 0;">
+            <i class="fa-solid fa-ranking-star" style="color: var(--sx-deep-green);"></i> IBSI Radiomic &amp; Clinical SHAP Drivers
           </h4>
-          <span style="font-size: 0.78rem; color: var(--pol-ink-muted);">Cohort-calibrated DeepSurv hazard attribution</span>
+          <span style="font-size: 0.78rem; color: var(--sx-ink-muted);">Cohort-calibrated DeepSurv hazard attribution</span>
         </div>
         <div id="biopsyShapList">
           <div class="shap-bar-row">
-            <span class="mono" style="color: var(--pol-charcoal);">GLCM Contrast Heterogeneity</span>
+            <span class="mono" style="color: var(--sx-charcoal);">GLCM Contrast Heterogeneity</span>
             <div class="shap-track"><div class="shap-fill" style="width: 72%; background: #ef4444;"></div></div>
             <span class="mono" style="color: #ef4444; text-align: right;">+0.34</span>
           </div>
           <div class="shap-bar-row">
-            <span class="mono" style="color: var(--pol-charcoal);">Patient Age at Presentation</span>
+            <span class="mono" style="color: var(--sx-charcoal);">Patient Age at Presentation</span>
             <div class="shap-track"><div class="shap-fill" style="width: 48%; background: #ef4444;"></div></div>
             <span class="mono" style="color: #ef4444; text-align: right;">+0.21</span>
           </div>
           <div class="shap-bar-row">
-            <span class="mono" style="color: var(--pol-charcoal);">Shape Solidity Margin</span>
+            <span class="mono" style="color: var(--sx-charcoal);">Shape Solidity Margin</span>
             <div class="shap-track"><div class="shap-fill" style="width: 34%; background: #10b981;"></div></div>
             <span class="mono" style="color: #10b981; text-align: right;">-0.15</span>
           </div>
@@ -789,36 +755,36 @@
 
       <!-- Live Counterfactual Resection Sandbox for Current Patient -->
       <div class="biopsy-card">
-        <h4 style="font-size: 1.25rem; font-weight: 800; color: var(--pol-ink-heading); margin-bottom: 16px;">
-          <i class="fa-solid fa-sliders" style="color: var(--pol-deep-green);"></i> Case-Specific Surgical &amp; Adjuvant Resection Simulator
+        <h4 style="font-size: 1.25rem; font-weight: 800; color: var(--sx-ink-heading); margin-bottom: 16px;">
+          <i class="fa-solid fa-sliders" style="color: var(--sx-deep-green);"></i> Case-Specific Surgical &amp; Adjuvant Resection Simulator
         </h4>
         <div class="biopsy-grid">
           <div class="biopsy-controls-group">
             <div class="control-item">
               <div style="display: flex; justify-content: space-between; align-items: baseline;">
                 <label class="control-label">Target Extent of Resection (EOR)</label>
-                <span id="wsSimEorVal" class="mono" style="font-weight: 800; color: var(--pol-deep-green); font-size: 1rem;">98% (GTR Benchmark)</span>
+                <span id="wsSimEorVal" class="mono" style="font-weight: 800; color: var(--sx-deep-green); font-size: 1rem;">98% (GTR Benchmark)</span>
               </div>
               <div class="sim-slider-container">
-                <input type="range" id="wsSimEorRange" min="40" max="100" value="98" step="1" style="width: 100%; accent-color: var(--pol-deep-green);" oninput="updateWorkstationSimulator()" />
+                <input type="range" id="wsSimEorRange" min="40" max="100" value="98" step="1" style="width: 100%; accent-color: var(--sx-deep-green);" oninput="updateWorkstationSimulator()" />
                 <div class="sim-ticks">
                   <span>40% (Biopsy)</span>
-                  <span style="color: var(--pol-deep-green); font-weight: 600;">78% (Lacroix)</span>
+                  <span style="color: var(--sx-deep-green); font-weight: 600;">78% (Lacroix)</span>
                   <span>90% (STR)</span>
-                  <span style="color: var(--pol-deep-green); font-weight: 700;">98% (GTR)</span>
+                  <span style="color: var(--sx-deep-green); font-weight: 700;">98% (GTR)</span>
                   <span>100% (Supratotal)</span>
                 </div>
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: var(--pol-bg-mint); padding: 14px 18px; border-radius: var(--radius-md);">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: var(--sx-bg-mint); padding: 14px 18px; border-radius: var(--radius-md);">
               <div>
-                <span style="font-size: 0.78rem; color: var(--pol-ink-muted); display: block;">Inferred Initial Volume</span>
-                <strong class="mono" id="wsSimInitialVol" style="font-size: 1.15rem; color: var(--pol-ink-heading);">34.82 cm³</strong>
+                <span style="font-size: 0.78rem; color: var(--sx-ink-muted); display: block;">Inferred Initial Volume</span>
+                <strong class="mono" id="wsSimInitialVol" style="font-size: 1.15rem; color: var(--sx-ink-heading);">34.82 cm³</strong>
               </div>
               <div>
-                <span style="font-size: 0.78rem; color: var(--pol-ink-muted); display: block;">Simulated Residual Burden</span>
-                <strong class="mono" id="wsSimResidualVol" style="font-size: 1.15rem; color: var(--pol-coral);">0.70 cm³</strong>
+                <span style="font-size: 0.78rem; color: var(--sx-ink-muted); display: block;">Simulated Residual Burden</span>
+                <strong class="mono" id="wsSimResidualVol" style="font-size: 1.15rem; color: var(--sx-coral);">0.70 cm³</strong>
               </div>
             </div>
 
@@ -842,10 +808,10 @@
             <div class="survival-meta-row">
               <div>
                 <div class="telemetry-title" style="margin-bottom: 2px;">Simulated Median OS Horizon</div>
-                <div style="font-size: 0.8rem; color: var(--pol-ink-muted);">Baseline: <span id="wsSimBaseVal" class="mono">14.5 mo</span></div>
+                <div style="font-size: 0.8rem; color: var(--sx-ink-muted);">Baseline: <span id="wsSimBaseVal" class="mono">14.5 mo</span></div>
               </div>
               <div style="text-align: right;">
-                <div class="survival-stat-big mono" id="wsSimMedianVal" style="color: var(--pol-deep-green);">24.2 mo</div>
+                <div class="survival-stat-big mono" id="wsSimMedianVal" style="color: var(--sx-deep-green);">24.2 mo</div>
                 <span class="sim-gain-badge" id="wsSimGainBadge">
                   <i class="fa-solid fa-arrow-trend-up"></i> +9.7 mo (+67%)
                 </span>
@@ -854,11 +820,11 @@
 
             <div class="telemetry-data-row" style="padding: 10px 0;">
               <span>12-Month Recurrence-Free Probability (PFS)</span>
-              <span class="mono" id="wsSimPfs" style="font-weight: 700; color: var(--pol-deep-green);">64.8%</span>
+              <span class="mono" id="wsSimPfs" style="font-weight: 700; color: var(--sx-deep-green);">64.8%</span>
             </div>
             <div class="telemetry-data-row" style="padding: 10px 0;">
               <span>24-Month Overall Survival Probability</span>
-              <span class="mono" id="wsSim24m" style="font-weight: 700; color: var(--pol-deep-green);">51.2%</span>
+              <span class="mono" id="wsSim24m" style="font-weight: 700; color: var(--sx-deep-green);">51.2%</span>
             </div>
 
             <div class="sim-verdict-card" id="wsSimVerdict">
@@ -868,12 +834,12 @@
             <!-- Onco-Functional Balance Indicator -->
             <div class="onco-balance-box" id="wsOncoBalanceBox">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <span style="font-size: 0.78rem; font-weight: 800; color: var(--pol-deep-green); text-transform: uppercase;">
+                <span style="font-size: 0.78rem; font-weight: 800; color: var(--sx-deep-green); text-transform: uppercase;">
                   <i class="fa-solid fa-scale-balanced"></i> Onco-Functional Morbidity Trade-off
                 </span>
                 <span class="mono" id="wsOncoSweetSpot" style="font-size: 0.78rem; font-weight: 800; color: #059669;">Optimal Margin: 92% (Awake Mapping)</span>
               </div>
-              <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--pol-ink-body); margin-bottom: 4px;">
+              <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--sx-ink-body); margin-bottom: 4px;">
                 <span>Eloquent Deficit Risk at Target EOR:</span>
                 <strong class="mono" id="wsDeficitRiskPct" style="color: #d97706;">14.2% (Moderate)</strong>
               </div>
@@ -884,14 +850,15 @@
           </div>
         </div>
       </div>
+      </div>
     </div>
 
     <!-- TAB 3: LONGITUDINAL CASE REGISTRY & RANO 2.0 -->
     <div id="tabContent-registry" class="container tab-pane-animated" style="display: none; padding: 40px 24px;">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
         <div>
-          <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--pol-ink-heading); margin-bottom: 6px;">Longitudinal Case Registry &amp; RANO 2.0</h3>
-          <p style="color: var(--pol-ink-body); margin-bottom: 0;">Synchronized neuro-oncology cohort studies and serial response tracking.</p>
+          <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--sx-ink-heading); margin-bottom: 6px;">Longitudinal Case Registry &amp; RANO 2.0</h3>
+          <p style="color: var(--sx-ink-body); margin-bottom: 0;">Synchronized neuro-oncology cohort studies and serial response tracking.</p>
         </div>
         <div style="display: flex; align-items: center; gap: 10px;">
           <button class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.82rem;" onclick="fetchLiveRegistry()">
@@ -904,8 +871,8 @@
       <!-- RANO 2.0 Serial Scan Comparator (Pseudoprogression vs True Progression) -->
       <div class="biopsy-card" style="margin-bottom: 24px;" id="ranoSerialCard">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
-          <h4 style="font-size: 1.15rem; font-weight: 800; color: var(--pol-ink-heading); margin: 0;">
-            <i class="fa-solid fa-timeline" style="color: var(--pol-deep-green);"></i> RANO 2.0 Longitudinal Delta &amp; Pseudoprogression Engine
+          <h4 style="font-size: 1.15rem; font-weight: 800; color: var(--sx-ink-heading); margin: 0;">
+            <i class="fa-solid fa-timeline" style="color: var(--sx-deep-green);"></i> RANO 2.0 Longitudinal Delta &amp; Pseudoprogression Engine
           </h4>
           <button class="btn btn-primary" style="padding: 6px 14px; font-size: 0.8rem;" onclick="evaluateRanoSerial()">
             <i class="fa-solid fa-calculator"></i> Evaluate Serial Delta
@@ -913,17 +880,17 @@
         </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 12px;">
           <div>
-            <label style="font-size: 0.72rem; color: var(--pol-deep-green); font-weight: 700; display: block;">T₀ Baseline Scan (from Registry)</label>
-            <select id="ranoBaseCaseSelect" onchange="applyRanoCaseSelection('base')" style="width: 100%; padding: 6px 10px; border: 1px solid var(--pol-border-medium); border-radius: 6px; background: var(--pol-surface-card); color: var(--pol-ink-heading); font-size: 0.82rem;">
-              <option value="glioma">PT-8812 · Glioblastoma (38.5 × 26.2 mm)</option>
+            <label style="font-size: 0.72rem; color: var(--sx-deep-green); font-weight: 700; display: block;">T₀ Baseline Scan (from Registry)</label>
+            <select id="ranoBaseCaseSelect" onchange="applyRanoCaseSelection('base')" style="width: 100%; padding: 6px 10px; border: 1px solid var(--sx-border-medium); border-radius: 6px; background: var(--sx-surface-card); color: var(--sx-ink-heading); font-size: 0.82rem;">
+              <option value="glioma">PT-8812 · Glioma (38.5 × 26.2 mm)</option>
               <option value="meningioma">PT-4109 · Meningioma (28.4 × 24.1 mm)</option>
               <option value="pituitary">PT-2291 · Pituitary (16.2 × 13.8 mm)</option>
             </select>
           </div>
           <div>
-            <label style="font-size: 0.72rem; color: var(--pol-coral); font-weight: 700; display: block;">T₁ Follow-Up Scan (from Registry)</label>
-            <select id="ranoFollowCaseSelect" onchange="applyRanoCaseSelection('follow')" style="width: 100%; padding: 6px 10px; border: 1px solid var(--pol-border-medium); border-radius: 6px; background: var(--pol-surface-card); color: var(--pol-ink-heading); font-size: 0.82rem;">
-              <option value="glioma">PT-8812 · Glioblastoma (38.5 × 26.2 mm)</option>
+            <label style="font-size: 0.72rem; color: var(--sx-coral); font-weight: 700; display: block;">T₁ Follow-Up Scan (from Registry)</label>
+            <select id="ranoFollowCaseSelect" onchange="applyRanoCaseSelection('follow')" style="width: 100%; padding: 6px 10px; border: 1px solid var(--sx-border-medium); border-radius: 6px; background: var(--sx-surface-card); color: var(--sx-ink-heading); font-size: 0.82rem;">
+              <option value="glioma">PT-8812 · Glioma (38.5 × 26.2 mm)</option>
               <option value="meningioma">PT-4109 · Meningioma (28.4 × 24.1 mm)</option>
               <option value="pituitary">PT-2291 · Pituitary (16.2 × 13.8 mm)</option>
             </select>
@@ -931,49 +898,49 @@
         </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px;">
           <div>
-            <label style="font-size: 0.72rem; color: var(--pol-ink-muted); display: block;">T₀ Baseline Major (mm)</label>
-            <input type="number" id="ranoBaseMaj" value="32.0" step="0.5" class="mono" style="width: 100%; padding: 6px 10px; border: 1px solid var(--pol-border-medium); border-radius: 6px;" />
+            <label style="font-size: 0.72rem; color: var(--sx-ink-muted); display: block;">T₀ Baseline Major (mm)</label>
+            <input type="number" id="ranoBaseMaj" value="32.0" step="0.5" class="mono" style="width: 100%; padding: 6px 10px; border: 1px solid var(--sx-border-medium); border-radius: 6px;" />
           </div>
           <div>
-            <label style="font-size: 0.72rem; color: var(--pol-ink-muted); display: block;">T₀ Baseline Minor (mm)</label>
-            <input type="number" id="ranoBaseMin" value="22.0" step="0.5" class="mono" style="width: 100%; padding: 6px 10px; border: 1px solid var(--pol-border-medium); border-radius: 6px;" />
+            <label style="font-size: 0.72rem; color: var(--sx-ink-muted); display: block;">T₀ Baseline Minor (mm)</label>
+            <input type="number" id="ranoBaseMin" value="22.0" step="0.5" class="mono" style="width: 100%; padding: 6px 10px; border: 1px solid var(--sx-border-medium); border-radius: 6px;" />
           </div>
           <div>
-            <label style="font-size: 0.72rem; color: var(--pol-ink-muted); display: block;">T₁ Follow-up Major (mm)</label>
-            <input type="number" id="ranoFollowMaj" value="38.5" step="0.5" class="mono" style="width: 100%; padding: 6px 10px; border: 1px solid var(--pol-border-medium); border-radius: 6px;" />
+            <label style="font-size: 0.72rem; color: var(--sx-ink-muted); display: block;">T₁ Follow-up Major (mm)</label>
+            <input type="number" id="ranoFollowMaj" value="38.5" step="0.5" class="mono" style="width: 100%; padding: 6px 10px; border: 1px solid var(--sx-border-medium); border-radius: 6px;" />
           </div>
           <div>
-            <label style="font-size: 0.72rem; color: var(--pol-ink-muted); display: block;">T₁ Follow-up Minor (mm)</label>
-            <input type="number" id="ranoFollowMin" value="26.0" step="0.5" class="mono" style="width: 100%; padding: 6px 10px; border: 1px solid var(--pol-border-medium); border-radius: 6px;" />
+            <label style="font-size: 0.72rem; color: var(--sx-ink-muted); display: block;">T₁ Follow-up Minor (mm)</label>
+            <input type="number" id="ranoFollowMin" value="26.0" step="0.5" class="mono" style="width: 100%; padding: 6px 10px; border: 1px solid var(--sx-border-medium); border-radius: 6px;" />
           </div>
           <div>
-            <label style="font-size: 0.72rem; color: var(--pol-ink-muted); display: block;">Post-RT Interval (Weeks)</label>
-            <input type="number" id="ranoWeeks" value="10" step="1" class="mono" style="width: 100%; padding: 6px 10px; border: 1px solid var(--pol-border-medium); border-radius: 6px;" />
+            <label style="font-size: 0.72rem; color: var(--sx-ink-muted); display: block;">Post-RT Interval (Weeks)</label>
+            <input type="number" id="ranoWeeks" value="10" step="1" class="mono" style="width: 100%; padding: 6px 10px; border: 1px solid var(--sx-border-medium); border-radius: 6px;" />
           </div>
           <div style="display: flex; flex-direction: column; justify-content: flex-end;">
-            <label style="font-size: 0.76rem; color: var(--pol-charcoal); display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <label style="font-size: 0.76rem; color: var(--sx-charcoal); display: flex; align-items: center; gap: 6px; cursor: pointer;">
               <input type="checkbox" id="ranoPostRt" checked /> Post-Chemoradiation
             </label>
           </div>
         </div>
-        <div id="ranoSerialResultBox" style="background: var(--pol-bg-mint); border: 1px solid var(--pol-border-medium); border-radius: var(--radius-md); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <div id="ranoSerialResultBox" style="background: var(--sx-bg-mint); border: 1px solid var(--sx-border-medium); border-radius: var(--radius-md); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
           <div>
             <span class="eloquent-pill is-mod" id="ranoStatusBadge">PD + PSEUDOPROGRESSION WATCH</span>
-            <p id="ranoRationaleText" style="margin: 6px 0 0; font-size: 0.85rem; color: var(--pol-charcoal);">
+            <p id="ranoRationaleText" style="margin: 6px 0 0; font-size: 0.85rem; color: var(--sx-charcoal);">
               Click Evaluate Serial Delta to compute RANO 2.0 bidirectional % change and volumetric growth velocity.
             </p>
           </div>
           <div style="text-align: right;">
-            <div class="mono" id="ranoDeltaMetric" style="font-size: 1.25rem; font-weight: 800; color: var(--pol-deep-green);">+42.2% Product</div>
-            <div class="mono" id="ranoVelocityMetric" style="font-size: 0.78rem; color: var(--pol-ink-muted);">+2.61 cm³/mo</div>
+            <div class="mono" id="ranoDeltaMetric" style="font-size: 1.25rem; font-weight: 800; color: var(--sx-deep-green);">+42.2% Product</div>
+            <div class="mono" id="ranoVelocityMetric" style="font-size: 0.78rem; color: var(--sx-ink-muted);">+2.61 cm³/mo</div>
           </div>
         </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 14px;">
-          <div style="background: #0a1410; border: 1px solid var(--pol-border-subtle); border-radius: var(--radius-md); padding: 10px; text-align: center;">
+          <div style="background: #0a1410; border: 1px solid var(--sx-border-subtle); border-radius: var(--radius-md); padding: 10px; text-align: center;">
             <div style="font-size: 0.72rem; color: #8ad6b5; font-weight: 700; margin-bottom: 6px; text-transform: uppercase;">T₀ Baseline Lesion</div>
             <canvas id="ranoBaseCanvas" width="220" height="150" style="width: 100%; max-width: 220px; height: auto; border-radius: 6px;"></canvas>
           </div>
-          <div style="background: #0a1410; border: 1px solid var(--pol-border-subtle); border-radius: var(--radius-md); padding: 10px; text-align: center;">
+          <div style="background: #0a1410; border: 1px solid var(--sx-border-subtle); border-radius: var(--radius-md); padding: 10px; text-align: center;">
             <div style="font-size: 0.72rem; color: #f6b978; font-weight: 700; margin-bottom: 6px; text-transform: uppercase;">T₁ Follow-Up Lesion</div>
             <canvas id="ranoFollowCanvas" width="220" height="150" style="width: 100%; max-width: 220px; height: auto; border-radius: 6px;"></canvas>
           </div>
@@ -982,35 +949,35 @@
 
       <!-- PACS Search & Cohort Filter Strip -->
       <div class="pacs-search-bar">
-        <i class="fa-solid fa-magnifying-glass" style="color: var(--pol-ink-muted);"></i>
+        <i class="fa-solid fa-magnifying-glass" style="color: var(--sx-ink-muted);"></i>
         <input type="text" id="pacsSearchInput" class="pacs-search-input" placeholder="Search by Patient ID (e.g. PT-8812), tumor classification, or scan source..." oninput="filterRegistryTable()" />
       </div>
 
       <div class="pacs-filter-chips">
         <button class="pacs-filter-chip is-active" id="filterAll" onclick="filterRegistryCohort('all')">All Cohort Studies</button>
-        <button class="pacs-filter-chip" id="filterGlioma" onclick="filterRegistryCohort('Glioma')">Glioblastoma</button>
+        <button class="pacs-filter-chip" id="filterGlioma" onclick="filterRegistryCohort('Glioma')">Glioma</button>
         <button class="pacs-filter-chip" id="filterMeningioma" onclick="filterRegistryCohort('Meningioma')">Meningioma</button>
         <button class="pacs-filter-chip" id="filterPituitary" onclick="filterRegistryCohort('Pituitary')">Pituitary Adenoma</button>
       </div>
 
-      <div style="background: #ffffff; border: 1px solid var(--pol-border-subtle); border-radius: var(--radius-lg); overflow-x: auto; box-shadow: var(--shadow-card);">
+      <div style="background: #ffffff; border: 1px solid var(--sx-border-subtle); border-radius: var(--radius-lg); overflow-x: auto; box-shadow: var(--shadow-card);">
         <table class="registry-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.84rem;">
           <thead>
-            <tr style="background: var(--pol-bg-mint); border-bottom: 1px solid var(--pol-border-subtle);">
-              <th style="padding: 12px 14px; color: var(--pol-deep-green);">Patient ID</th>
-              <th style="padding: 12px 14px; color: var(--pol-deep-green);">Scan Source</th>
-              <th style="padding: 12px 14px; color: var(--pol-deep-green);">Predicted Subtype</th>
-              <th style="padding: 12px 14px; color: var(--pol-deep-green);">Confidence</th>
-              <th style="padding: 12px 14px; color: var(--pol-deep-green);">RANO Axes</th>
-              <th style="padding: 12px 14px; color: var(--pol-deep-green);">Vault Status</th>
-              <th style="padding: 12px 14px; color: var(--pol-deep-green); text-align: right;">Action</th>
+            <tr style="background: var(--sx-bg-mint); border-bottom: 1px solid var(--sx-border-subtle);">
+              <th style="padding: 12px 14px; color: var(--sx-deep-green);">Patient ID</th>
+              <th style="padding: 12px 14px; color: var(--sx-deep-green);">Scan Source</th>
+              <th style="padding: 12px 14px; color: var(--sx-deep-green);">Predicted Subtype</th>
+              <th style="padding: 12px 14px; color: var(--sx-deep-green);">Confidence</th>
+              <th style="padding: 12px 14px; color: var(--sx-deep-green);">RANO Axes</th>
+              <th style="padding: 12px 14px; color: var(--sx-deep-green);">Vault Status</th>
+              <th style="padding: 12px 14px; color: var(--sx-deep-green); text-align: right;">Action</th>
             </tr>
           </thead>
           <tbody id="registryTableBody">
-            <tr style="border-bottom: 1px solid var(--pol-border-subtle);">
+            <tr style="border-bottom: 1px solid var(--sx-border-subtle);">
               <td style="padding: 14px 20px;" class="mono">PT-8812</td>
               <td style="padding: 14px 20px;">glioma_sample.png</td>
-              <td style="padding: 14px 20px; font-weight: 700; color: var(--pol-deep-green);">Glioma</td>
+              <td style="padding: 14px 20px; font-weight: 700; color: var(--sx-deep-green);">Glioma</td>
               <td style="padding: 14px 20px;" class="mono">94.2%</td>
               <td style="padding: 14px 20px;" class="mono">41.2 × 28.6 mm</td>
               <td style="padding: 14px 20px;"><span class="brand-badge"><span class="pulse-dot"></span> Encrypted Archive</span></td>
@@ -1020,7 +987,7 @@
                 </button>
               </td>
             </tr>
-            <tr style="border-bottom: 1px solid var(--pol-border-subtle);">
+            <tr style="border-bottom: 1px solid var(--sx-border-subtle);">
               <td style="padding: 14px 20px;" class="mono">PT-4109</td>
               <td style="padding: 14px 20px;">meningioma_sample.png</td>
               <td style="padding: 14px 20px; font-weight: 700; color: #0d8a68;">Meningioma</td>
@@ -1053,33 +1020,33 @@
 
     <!-- TAB 4: COMPLIANCE & EXPORT PANE -->
     <div id="tabContent-audit" class="container tab-pane-animated" style="display: none; padding: 40px 24px;">
-      <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--pol-ink-heading); margin-bottom: 12px;">Clinical Provenance &amp; Compliance Audit</h3>
-      <p style="color: var(--pol-ink-body); margin-bottom: 24px;">FDA Good Machine Learning Practice (GMLP) verifiable audit trail for clinical quality assurance.</p>
+      <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--sx-ink-heading); margin-bottom: 12px;">Clinical Provenance &amp; Compliance Audit</h3>
+      <p style="color: var(--sx-ink-body); margin-bottom: 24px;">Audit trail of sign-ins, inferences and exports (attending sign-in required).</p>
 
       <div class="bento-grid">
         <!-- Card 1: Checkpoint Provenance -->
         <div class="bento-card col-6">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-            <h4 style="font-size: 1.15rem; font-weight: 700; color: var(--pol-charcoal); margin: 0;">
-              <i class="fa-solid fa-fingerprint" style="color: var(--pol-deep-green);"></i> Checkpoint SHA-256 Provenance
+            <h4 style="font-size: 1.15rem; font-weight: 700; color: var(--sx-charcoal); margin: 0;">
+              <i class="fa-solid fa-fingerprint" style="color: var(--sx-deep-green);"></i> Checkpoint SHA-256 Provenance
             </h4>
             <button class="btn-copy-hash" id="btnCopyHash" onclick="copyModelHash(this)">
               <i class="fa-regular fa-copy"></i> Copy Hash
             </button>
           </div>
           <div class="telemetry-data-row"><span>MultiTask Net Hash</span><span class="mono" id="modelHashVal" style="font-size: 0.8rem;">728e97161aabc3b49d9...9e94bd</span></div>
-          <div class="telemetry-data-row"><span>Architecture</span><span class="mono">DenseNet-121 + DualHead UNet</span></div>
-          <div class="telemetry-data-row"><span>Validation Macro AUROC</span><span class="mono" style="color: var(--pol-deep-green); font-weight: 700;">0.9775 (Cross-Fold Mean)</span></div>
-          <div class="telemetry-data-row"><span>Conformal Singleton Rate</span><span class="mono" style="color: var(--pol-deep-green); font-weight: 700;">94.2% Coverage (&alpha;=0.10)</span></div>
+          <div class="telemetry-data-row"><span>Architecture</span><span class="mono">ResNet-34 + Attention-Gated DualHead UNet</span></div>
+          <div class="telemetry-data-row"><span>Validation Macro AUROC</span><span class="mono" style="color: var(--sx-deep-green); font-weight: 700;">0.9775 (Cross-Fold Mean)</span></div>
+          <div class="telemetry-data-row"><span>Conformal Coverage</span><span class="mono" style="color: var(--sx-deep-green); font-weight: 700;">95% Conformal Coverage (&alpha;=0.05)</span></div>
         </div>
 
         <!-- Card 2: Calibration & Safety -->
         <div class="bento-card col-6">
-          <h4 style="font-size: 1.15rem; font-weight: 700; color: var(--pol-charcoal); margin-bottom: 14px;">
-            <i class="fa-solid fa-chart-line" style="color: var(--pol-deep-green);"></i> Temperature Calibration &amp; ECE
+          <h4 style="font-size: 1.15rem; font-weight: 700; color: var(--sx-charcoal); margin-bottom: 14px;">
+            <i class="fa-solid fa-chart-line" style="color: var(--sx-deep-green);"></i> Calibration &amp; OOD Safety
           </h4>
-          <div class="telemetry-data-row"><span>Expected Calibration Error (ECE)</span><span class="mono" style="color: var(--pol-deep-green); font-weight: 700;">0.024 (Temperature T=1.42)</span></div>
-          <div class="telemetry-data-row"><span>OOD Energy Threshold</span><span class="mono">-12.50 (95% True In-Dist TNR)</span></div>
+          <div class="telemetry-data-row"><span>Expected Calibration Error</span><span class="mono" style="color: var(--sx-deep-green); font-weight: 700;">ECE 0.0390</span></div>
+          <div class="telemetry-data-row"><span>OOD Energy Threshold</span><span class="mono">OOD Threshold -1.60</span></div>
           <div class="telemetry-data-row"><span>IBSI Radiomic Descriptors</span><span class="mono">48 Standardized Features</span></div>
           <div class="telemetry-data-row"><span>Clinical Cloud Architecture</span><span class="mono">Encrypted HIPAA PACS Node</span></div>
         </div>
@@ -1087,18 +1054,18 @@
         <!-- Card 3: Verifiable Clinical Audit Log -->
         <div class="bento-card col-12">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
-            <h4 style="font-size: 1.15rem; font-weight: 800; color: var(--pol-charcoal); margin: 0;">
-              <i class="fa-solid fa-shield-check" style="color: var(--pol-deep-green);"></i> Clinical Event &amp; Compliance Log
+            <h4 style="font-size: 1.15rem; font-weight: 800; color: var(--sx-charcoal); margin: 0;">
+              <i class="fa-solid fa-shield-check" style="color: var(--sx-deep-green);"></i> Clinical Event &amp; Compliance Log
             </h4>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <select id="auditFilterSelect" onchange="filterAuditEvents()" style="padding: 6px 10px; font-size: 0.8rem; border: 1px solid var(--pol-border-medium); border-radius: 6px; background: var(--pol-surface-card); color: var(--pol-ink-heading);">
+              <select id="auditFilterSelect" onchange="filterAuditEvents()" style="padding: 6px 10px; font-size: 0.8rem; border: 1px solid var(--sx-border-medium); border-radius: 6px; background: var(--sx-surface-card); color: var(--sx-ink-heading);">
                 <option value="all">All Event Types</option>
                 <option value="DIAGNOSTIC_INFERENCE">Diagnosis Runs</option>
                 <option value="CLINICAL_NOTE_SAVED">Attending Notes</option>
                 <option value="CASE_ARCHIVED_OR_DELETED">Record Deletions</option>
                 <option value="PDF_DOSSIER_GENERATED">PDF Exports</option>
               </select>
-              <input type="text" id="auditSearchInput" placeholder="Filter by attending or summary..." oninput="filterAuditEvents()" style="padding: 6px 10px; font-size: 0.8rem; border: 1px solid var(--pol-border-medium); border-radius: 6px; min-width: 190px; background: var(--pol-surface-card); color: var(--pol-ink-heading);" />
+              <input type="text" id="auditSearchInput" placeholder="Filter by attending or summary..." oninput="filterAuditEvents()" style="padding: 6px 10px; font-size: 0.8rem; border: 1px solid var(--sx-border-medium); border-radius: 6px; min-width: 190px; background: var(--sx-surface-card); color: var(--sx-ink-heading);" />
               <button class="btn-copy-hash" onclick="fetchLiveAuditEvents()">
                 <i class="fa-solid fa-arrows-rotate"></i> Refresh Log
               </button>
@@ -1107,29 +1074,29 @@
           <div style="overflow-x: auto;">
             <table class="registry-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.84rem;">
               <thead>
-                <tr style="background: var(--pol-bg-mint); border-bottom: 1px solid var(--pol-border-subtle);">
-                  <th style="padding: 10px 14px; color: var(--pol-deep-green);">Timestamp (UTC)</th>
-                  <th style="padding: 10px 14px; color: var(--pol-deep-green);">Clinical Action</th>
-                  <th style="padding: 10px 14px; color: var(--pol-deep-green);">Attending</th>
-                  <th style="padding: 10px 14px; color: var(--pol-deep-green);">Summary</th>
+                <tr style="background: var(--sx-bg-mint); border-bottom: 1px solid var(--sx-border-subtle);">
+                  <th style="padding: 10px 14px; color: var(--sx-deep-green);">Timestamp (UTC)</th>
+                  <th style="padding: 10px 14px; color: var(--sx-deep-green);">Clinical Action</th>
+                  <th style="padding: 10px 14px; color: var(--sx-deep-green);">Attending</th>
+                  <th style="padding: 10px 14px; color: var(--sx-deep-green);">Summary</th>
                 </tr>
               </thead>
               <tbody id="auditEventsBody">
-                <tr><td colspan="4" style="padding: 14px; color: var(--pol-ink-muted); text-align: center;">Loading compliance events...</td></tr>
+                <tr><td colspan="4" style="padding: 14px; color: var(--sx-ink-muted); text-align: center;">Loading compliance events...</td></tr>
               </tbody>
             </table>
           </div>
         </div>
 
         <!-- Card 4: Real-Time Consultation PDF Generator -->
-        <div class="bento-card col-12" style="background: linear-gradient(135deg, #ffffff 0%, var(--pol-bg-mint) 100%);">
+        <div class="bento-card col-12" style="background: linear-gradient(135deg, #ffffff 0%, var(--sx-bg-mint) 100%);">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
             <div style="max-width: 650px;">
-              <h4 style="font-size: 1.3rem; font-weight: 800; color: var(--pol-ink-heading); margin-bottom: 8px;">
-                <i class="fa-solid fa-file-pdf" style="color: var(--pol-deep-green);"></i> Clinical Multidisciplinary Consultation Dossier
+              <h4 style="font-size: 1.3rem; font-weight: 800; color: var(--sx-ink-heading); margin-bottom: 8px;">
+                <i class="fa-solid fa-file-pdf" style="color: var(--sx-deep-green);"></i> Clinical Multidisciplinary Consultation Dossier
               </h4>
-              <p style="font-size: 0.92rem; color: var(--pol-ink-body); margin: 0; line-height: 1.6;">
-                Generates a cryptographically signed consultation PDF incorporating tri-modal visual plates, WHO 2021 molecular biopsy, DeepSurv dynamic prognosis, and interactive counterfactual surgical resection plans.
+              <p style="font-size: 0.92rem; color: var(--sx-ink-body); margin: 0; line-height: 1.6;">
+                Generates a PDF with the slice, segmentation and Grad-CAM plates, the predicted class, the model safety checks (abstention, conformal set, OOD score) and the model checksum.
               </p>
             </div>
             <button class="btn btn-primary btn-lg" onclick="downloadTumorBoardDossier()">
@@ -1145,14 +1112,14 @@
   <div id="settingsModalBackdrop" class="modal-backdrop" onclick="if(event.target.id==='settingsModalBackdrop') closeSettingsModal()">
     <div class="auth-modal" style="max-width: 480px;">
       <div class="auth-head">
-        <div class="auth-title"><i class="fa-solid fa-sliders" style="color: var(--pol-deep-green);"></i> Clinical Preferences</div>
+        <div class="auth-title"><i class="fa-solid fa-sliders" style="color: var(--sx-deep-green);"></i> Clinical Preferences</div>
         <button class="modal-close-btn" onclick="closeSettingsModal()"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
       <div class="settings-row">
         <div>
-          <div style="font-weight: 700; font-size: 0.9rem; color: var(--pol-ink-heading);">Reading-Room Dark Theme</div>
-          <div style="font-size: 0.78rem; color: var(--pol-ink-muted);">Low-glare obsidian mode for PACS reading rooms</div>
+          <div style="font-weight: 700; font-size: 0.9rem; color: var(--sx-ink-heading);">Reading-Room Dark Theme</div>
+          <div style="font-size: 0.78rem; color: var(--sx-ink-muted);">Low-glare obsidian mode for PACS reading rooms</div>
         </div>
         <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;" id="settingsThemeBtn" onclick="toggleTheme()">
           <i class="fa-solid fa-circle-half-stroke"></i> Toggle Theme
@@ -1161,26 +1128,26 @@
 
       <div class="settings-row">
         <div>
-          <div style="font-weight: 700; font-size: 0.9rem; color: var(--pol-ink-heading);">Default Slice Calibration (mm)</div>
-          <div style="font-size: 0.78rem; color: var(--pol-ink-muted);">Fallback thickness when DICOM header omits tag</div>
+          <div style="font-weight: 700; font-size: 0.9rem; color: var(--sx-ink-heading);">Default Slice Calibration (mm)</div>
+          <div style="font-size: 0.78rem; color: var(--sx-ink-muted);">Fallback thickness when DICOM header omits tag</div>
         </div>
-        <input type="number" id="prefSliceThickness" value="3.0" step="0.5" min="0.5" max="15" class="mono" style="width: 80px; padding: 6px 8px; border: 1px solid var(--pol-border-medium); border-radius: 6px;" onchange="saveClinicalSettings()" />
+        <input type="number" id="prefSliceThickness" value="3.0" step="0.5" min="0.5" max="15" class="mono" style="width: 80px; padding: 6px 8px; border: 1px solid var(--sx-border-medium); border-radius: 6px;" onchange="saveClinicalSettings()" />
       </div>
 
       <div class="settings-row">
         <div>
-          <div style="font-weight: 700; font-size: 0.9rem; color: var(--pol-ink-heading);">Auto-Display RANO Callipers</div>
-          <div style="font-size: 0.78rem; color: var(--pol-ink-muted);">Render orthogonal diameters on scan load</div>
+          <div style="font-weight: 700; font-size: 0.9rem; color: var(--sx-ink-heading);">Auto-Display RANO Callipers</div>
+          <div style="font-size: 0.78rem; color: var(--sx-ink-muted);">Render orthogonal diameters on scan load</div>
         </div>
-        <input type="checkbox" id="prefAutoRano" checked onchange="saveClinicalSettings()" style="width: 18px; height: 18px; accent-color: var(--pol-deep-green);" />
+        <input type="checkbox" id="prefAutoRano" checked onchange="saveClinicalSettings()" style="width: 18px; height: 18px; accent-color: var(--sx-deep-green);" />
       </div>
 
       <div class="settings-row">
         <div>
-          <div style="font-weight: 700; font-size: 0.9rem; color: var(--pol-ink-heading);">Reduced Motion</div>
-          <div style="font-size: 0.78rem; color: var(--pol-ink-muted);">Disable scroll reveal &amp; curtain transitions</div>
+          <div style="font-weight: 700; font-size: 0.9rem; color: var(--sx-ink-heading);">Reduced Motion</div>
+          <div style="font-size: 0.78rem; color: var(--sx-ink-muted);">Disable scroll reveal &amp; curtain transitions</div>
         </div>
-        <input type="checkbox" id="prefReducedMotion" onchange="saveClinicalSettings()" style="width: 18px; height: 18px; accent-color: var(--pol-deep-green);" />
+        <input type="checkbox" id="prefReducedMotion" onchange="saveClinicalSettings()" style="width: 18px; height: 18px; accent-color: var(--sx-deep-green);" />
       </div>
 
       <button class="btn btn-primary" style="width: 100%; margin-top: 16px;" onclick="closeSettingsModal()">
@@ -1193,7 +1160,7 @@
   <div id="cmdkBackdrop" class="cmdk-backdrop" onclick="closeCommandPaletteOnBackdrop(event)">
     <div class="cmdk-modal">
       <div class="cmdk-input-wrap">
-        <i class="fa-solid fa-terminal" style="color: var(--pol-deep-green);"></i>
+        <i class="fa-solid fa-terminal" style="color: var(--sx-deep-green);"></i>
         <input type="text" id="cmdkInput" class="cmdk-input" placeholder="Type command (e.g., 3D Brain, Grad-CAM, RANO, Export PDF, Glioma)..." oninput="filterCommandPalette()" />
         <span class="cmdk-kbd">ESC</span>
       </div>
@@ -1217,7 +1184,7 @@
           <span><i class="fa-solid fa-ruler-combined"></i> Toggle RANO 2D Orthogonal Callipers</span><span class="cmdk-kbd">RANO</span>
         </button>
         <button class="cmdk-item" onclick="execCmd(() => { switchWorkstationTab('biopsy'); })">
-          <span><i class="fa-solid fa-dna"></i> Open WHO CNS5 Virtual Biopsy &amp; RESECT-SIM</span><span class="cmdk-kbd">TAB 2</span>
+          <span><i class="fa-solid fa-dna"></i> Molecular model status (withdrawn)</span><span class="cmdk-kbd">TAB 2</span>
         </button>
         <button class="cmdk-item" onclick="execCmd(() => { switchWorkstationTab('registry'); })">
           <span><i class="fa-solid fa-database"></i> Open Patient Registry &amp; RANO 2.0 Serial</span><span class="cmdk-kbd">TAB 3</span>
@@ -1226,7 +1193,7 @@
           <span><i class="fa-solid fa-certificate"></i> Open Cryptographic Audit &amp; Provenance</span><span class="cmdk-kbd">TAB 4</span>
         </button>
         <button class="cmdk-item" onclick="execCmd(() => { loadWorkstationScan('glioma'); })">
-          <span><i class="fa-solid fa-brain"></i> Load Cohort: PT-8812 (Glioblastoma)</span><span class="cmdk-kbd">CASE 1</span>
+          <span><i class="fa-solid fa-brain"></i> Load Cohort: PT-8812 (Glioma)</span><span class="cmdk-kbd">CASE 1</span>
         </button>
         <button class="cmdk-item" onclick="execCmd(() => { loadWorkstationScan('meningioma'); })">
           <span><i class="fa-solid fa-brain"></i> Load Cohort: PT-4109 (Meningioma)</span><span class="cmdk-kbd">CASE 2</span>
@@ -1242,7 +1209,7 @@
   <div id="pdfPreviewModalBackdrop" class="modal-backdrop" onclick="if(event.target.id==='pdfPreviewModalBackdrop') closePdfPreviewModal()">
     <div class="auth-modal" style="max-width: 820px; width: 92vw; padding: 20px;">
       <div class="auth-head" style="margin-bottom: 12px;">
-        <div class="auth-title"><i class="fa-solid fa-file-pdf" style="color: var(--pol-deep-green);"></i> Tumor Board Consultation Dossier Preview</div>
+        <div class="auth-title"><i class="fa-solid fa-file-pdf" style="color: var(--sx-deep-green);"></i> Tumor Board Consultation Dossier Preview</div>
         <div style="display: flex; align-items: center; gap: 8px;">
           <button class="btn btn-primary" style="padding: 6px 14px; font-size: 0.8rem;" onclick="downloadTumorBoardDossier()">
             <i class="fa-solid fa-download"></i> Download Signed PDF
@@ -1250,13 +1217,13 @@
           <button class="modal-close-btn" onclick="closePdfPreviewModal()"><i class="fa-solid fa-xmark"></i></button>
         </div>
       </div>
-      <iframe id="pdfPreviewFrame" title="Tumor Board Dossier Preview" style="width: 100%; height: 68vh; border: 1px solid var(--pol-border-subtle); border-radius: 8px; background: #141b18;"></iframe>
+      <iframe id="pdfPreviewFrame" title="Tumor Board Dossier Preview" style="width: 100%; height: 68vh; border: 1px solid var(--sx-border-subtle); border-radius: 8px; background: #141b18;"></iframe>
     </div>
   </div>
 
   <!-- NON-BLOCKING TOAST NOTIFICATION STACK -->
   <div id="toastStack" class="toast-stack"></div>
 
-  <script src="js/app.js"></script>
+  <script src="js/app.js?v=2026-12-05"></script>
 </body>
 </html>

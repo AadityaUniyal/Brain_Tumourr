@@ -7,22 +7,40 @@
       "version": "2.0.0",
       "model_class": "DualHeadBrainTumorNet",
       "task": "Semantic Segmentation + Multi-class Classification",
-      "input_modalities": ["T1-CE Axial Brain MRI (DICOM / NIfTI / MAT / PNG)"],
-      "input_resolution": [3, 128, 128],
-      "output_classes": ["Meningioma", "Glioma", "Pituitary"],
+      "input_modalities": [
+        "T1-CE Axial Brain MRI (DICOM / NIfTI / MAT / PNG)"
+      ],
+      "input_resolution": [
+        3,
+        128,
+        128
+      ],
+      "output_classes": [
+        "Meningioma",
+        "Glioma",
+        "Pituitary"
+      ],
       "checkpoint_relpath": "models/checkpoints/neurovision_dualhead_best.pt",
       "sha256": "728e97161aabc3b49d9a571d85cf5b47e17a157557e25b67f5a0ad40b29e94bd",
       "status": "Production-Active",
       "benchmark_metrics": {
-        "macro_auroc": 0.9631,
-        "accuracy": 0.8629,
-        "balanced_accuracy": 0.8628,
-        "macro_f1": 0.8559,
-        "expected_calibration_error": 0.0187,
-        "mean_dice_score": 0.4108,
+        "macro_auroc": 0.9775,
+        "accuracy": 0.8819,
+        "balanced_accuracy": 0.8688,
+        "macro_f1": 0.8729,
+        "expected_calibration_error": 0.039,
+        "mean_dice_score": 0.5276,
         "patient_leakage_rate": 0.0
       }
-    },
+    }
+  ],
+  "governance": {
+    "zero_leakage_enforced": true,
+    "conformal_risk_controlled": true,
+    "clinical_guideline_alignment": "Research prototype; not a medical device",
+    "last_audit_timestamp": "2026-12-05T00:00:00Z"
+  },
+  "withdrawn_models": [
     {
       "model_id": "neurovision-radiogenomics-deepsurv-v3",
       "version": "3.1.0",
@@ -38,25 +56,10 @@
         "DeepSurv Log-Hazard Risk Score g(x) (Cox Partial Likelihood)"
       ],
       "checkpoint_relpath": "models/multimodal_radiogenomics_net.pt",
-      "sha256": "b9284f0bd78a34c56ad4a47998910cf507d78ab38cf36283810ba92ebc4971c5",
-      "status": "Production-Active",
-      "benchmark_metrics": {
-        "harrell_concordance_index": 0.8151,
-        "c_index_std": 0.0133,
-        "kaplan_meier_logrank_p_value": 1.54e-61,
-        "idh_mutation_auroc": 0.9256,
-        "idh_mutation_f1": 0.8662,
-        "codeletion_1p19q_auroc": 0.7265,
-        "gender_parity_disparity_gap": 0.0011,
-        "selective_accuracy": 0.9686,
-        "error_interception_efficiency": 0.8971
-      }
+      "sha256": "3f5fea0b12fc9268f6075d1a7ed5b870062f342a1a0b49de45534372954b32f5",
+      "status": "Withdrawn",
+      "withdrawn_reason": "Trained on imaging features from different patients (Figshare) than the TCGA molecular and survival labels, with the GBM cohort label as an input. Metrics are invalid. See reports/metrics/withdrawn/README.md.",
+      "withdrawn_date": "2026-12-05"
     }
-  ],
-  "governance": {
-    "zero_leakage_enforced": true,
-    "conformal_risk_controlled": true,
-    "clinical_guideline_alignment": "WHO CNS5 2021 / CLAIM Medical AI Guidelines",
-    "last_audit_timestamp": "2026-11-27T22:30:00Z"
-  }
+  ]
 }

@@ -26,7 +26,11 @@ def test_model_registry_integrity():
     with open(registry_file) as f:
         registry = json.load(f)
     assert "active_production_models" in registry
-    assert len(registry["active_production_models"]) >= 2
+    assert len(registry["active_production_models"]) >= 1
+    assert all(
+        not m["model_id"].startswith("neurovision-radiogenomics") for m in registry["active_production_models"]
+    ), "withdrawn radiogenomics model must not be active"
+    assert any(m["status"] == "Withdrawn" for m in registry.get("withdrawn_models", []))
     for model in registry["active_production_models"]:
         assert "model_id" in model
         assert "version" in model
