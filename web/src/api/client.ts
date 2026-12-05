@@ -1,6 +1,7 @@
 // The single place that talks HTTP: base path, auth header, error normalisation.
 import { readSession, writeSession } from './session';
 import type {
+  Explorer,
   AuditLog,
   CaseDetail,
   CaseList,
@@ -158,6 +159,8 @@ export const api = {
       query: { pixel_spacing_mm: pixelSpacingMm, slice_thickness_mm: sliceThicknessMm },
     });
   },
+  explorer: (signal?: AbortSignal) => request<Explorer>(`${API_BASE}/explorer`, { signal }),
+  analyzeExplorerSlice: (id: number) => request<SliceAnalysis>(`${API_BASE}/explorer/${id}/analyze`, { method: 'POST' }),
   cases: (signal?: AbortSignal) => request<CaseList>(`${API_BASE}/cases`, { signal }),
   caseDetail: (id: string, signal?: AbortSignal) =>
     request<CaseDetail>(`${API_BASE}/cases/${encodeURIComponent(id)}`, { signal }),

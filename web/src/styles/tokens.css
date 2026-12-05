@@ -1,147 +1,132 @@
-/* Sulcus design tokens. Light is the default; dark applies via prefers-color-scheme unless the user
-   picked a theme (data-theme on <html>). Text/background pairs are chosen for WCAG AA (>= 4.5:1). */
+/* Sulcus design tokens: "reading room".
+   Radiologists read in dark rooms on calibrated monitors, so dark is the default; light is opt-in via
+   data-theme="light" on <html>. Text/background pairs meet WCAG AA (>= 4.5:1) in both themes.
+   Class colours are the validated categorical slots 1-3 (blue, orange, aqua), checked all-pairs for CVD on both
+   surfaces; the accent (signal lime) is a UI colour, never a data series. */
+@import '@fontsource-variable/inter-tight';
+@import '@fontsource-variable/jetbrains-mono';
+
 :root {
+  color-scheme: dark;
+  --font-sans: 'Inter Tight Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /* surfaces */
+  --bg: #07090d;
+  --bg-glow: rgba(198, 243, 107, 0.07);
+  --surface: #0c1016;
+  --surface-2: #121821;
+  --surface-3: #18202b;
+  --viewport: #000000;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --hairline: rgba(255, 255, 255, 0.05);
+
+  /* text */
+  --text: #e9edf2;
+  --text-muted: #9aa5b3;
+  --text-faint: #6b7684;
+
+  /* accent: signal lime */
+  --accent: #c6f36b;
+  --accent-hover: #d6f88f;
+  --accent-contrast: #0b0f05;
+  --accent-soft: rgba(198, 243, 107, 0.1);
+  --accent-line: rgba(198, 243, 107, 0.35);
+  --focus: #c6f36b;
+
+  /* states (status colours ship with a label/icon, never colour alone) */
+  --accept-bg: rgba(198, 243, 107, 0.08);
+  --accept-fg: #d6f88f;
+  --accept-border: rgba(198, 243, 107, 0.45);
+  --abstain-bg: rgba(245, 184, 75, 0.09);
+  --abstain-fg: #f5c26b;
+  --abstain-border: rgba(245, 184, 75, 0.5);
+  --abstain-stripe: rgba(245, 184, 75, 0.08);
+  --danger-bg: rgba(255, 107, 107, 0.09);
+  --danger-fg: #ff8a8a;
+  --danger-border: rgba(255, 107, 107, 0.5);
+  --mock-bg: rgba(167, 139, 250, 0.1);
+  --mock-fg: #c4b5fd;
+  --mock-border: rgba(167, 139, 250, 0.5);
+
+  /* data */
+  --class-meningioma: #338ced;
+  --class-glioma: #e76624;
+  --class-pituitary: #00a888;
+  --seg-1: #ff6b6b; /* necrotic core */
+  --seg-2: #f5b84b; /* oedema */
+  --seg-3: #c6f36b; /* enhancing tumour / predicted mask */
+  --truth: #4cc9f0; /* expert (ground-truth) contour */
+  --chart-model: #c6f36b;
+  --chart-band: rgba(198, 243, 107, 0.16);
+  --chart-baseline: #8a96a5;
+  --chart-grid: rgba(255, 255, 255, 0.07);
+  --heat-0: #0f151d;
+  --heat-1: #c6f36b;
+
+  /* shape */
+  --radius-sm: 6px;
+  --radius: 12px;
+  --radius-lg: 20px;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 20px 50px -20px rgba(0, 0, 0, 0.7);
+  --glow: 0 0 0 1px var(--accent-line), 0 0 40px -8px rgba(198, 243, 107, 0.35);
+  --max-width: 1240px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 80px;
+  --space-9: 128px;
+  --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --transition: 180ms var(--ease);
+}
+
+:root[data-theme='light'] {
   color-scheme: light;
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-
-  --bg: #f5f6f8;
+  --bg: #f4f5f1;
+  --bg-glow: rgba(74, 110, 0, 0.06);
   --surface: #ffffff;
-  --surface-2: #edf0f3;
-  --border: #d3d9e0;
-  --border-strong: #9aa6b2;
-  --text: #16202a;
-  --text-muted: #4b5866;
-  --accent: #1c5a8a;
-  --accent-hover: #164a72;
+  --surface-2: #f0f2ee;
+  --surface-3: #e6e9e3;
+  --viewport: #05070a;
+  --border: rgba(10, 20, 10, 0.1);
+  --border-strong: rgba(10, 20, 10, 0.24);
+  --hairline: rgba(10, 20, 10, 0.06);
+  --text: #11160f;
+  --text-muted: #4d5749;
+  --text-faint: #6c7568;
+  --accent: #3f6b00;
+  --accent-hover: #345a00;
   --accent-contrast: #ffffff;
-  --accent-soft: #e5eef6;
-  --focus: #b4530a;
-
-  --accept-bg: #e7eff7;
-  --accept-fg: #143e60;
-  --accept-border: #1c5a8a;
+  --accent-soft: rgba(63, 107, 0, 0.08);
+  --accent-line: rgba(63, 107, 0, 0.35);
+  --focus: #3f6b00;
+  --accept-bg: rgba(63, 107, 0, 0.07);
+  --accept-fg: #2f5000;
+  --accept-border: rgba(63, 107, 0, 0.45);
   --abstain-bg: #fcf1dd;
   --abstain-fg: #6e4400;
-  --abstain-border: #b97b10;
-  --abstain-stripe: rgba(185, 123, 16, 0.14);
+  --abstain-border: #c48a1e;
+  --abstain-stripe: rgba(185, 123, 16, 0.1);
   --danger-bg: #fbe9e7;
   --danger-fg: #9f1f14;
   --danger-border: #c7372a;
   --mock-bg: #f1ebfa;
   --mock-fg: #5a2f8f;
   --mock-border: #8a5cc4;
-
-  --seg-1: #d0453f; /* necrotic core */
-  --seg-2: #d49a1c; /* oedema */
-  --seg-3: #2a8f86; /* enhancing tumour */
-  --chart-model: #1c5a8a;
-  --chart-band: rgba(28, 90, 138, 0.18);
+  --class-meningioma: #257de0;
+  --class-glioma: #f47230;
+  --class-pituitary: #00b894;
+  --chart-model: #3f6b00;
+  --chart-band: rgba(63, 107, 0, 0.14);
   --chart-baseline: #6b7684;
-  --chart-grid: #e1e6eb;
-
-  --radius: 8px;
-  --radius-sm: 5px;
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.5rem;
-  --space-6: 2rem;
-  --space-7: 3rem;
-  --shadow: 0 1px 2px rgba(16, 24, 32, 0.06), 0 1px 1px rgba(16, 24, 32, 0.04);
-  --max-width: 72rem;
-  --transition: 140ms ease;
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #0e1318;
-  --surface: #151c23;
-  --surface-2: #1c252e;
-  --border: #2b3742;
-  --border-strong: #4d5d6c;
-  --text: #e4e9ee;
-  --text-muted: #a2afbb;
-  --accent: #7db6e6;
-  --accent-hover: #a2cbef;
-  --accent-contrast: #0a141d;
-  --accent-soft: #19293a;
-  --focus: #f0a35e;
-
-  --accept-bg: #142536;
-  --accept-fg: #bcdaf4;
-  --accept-border: #5d9fd6;
-  --abstain-bg: #2c2210;
-  --abstain-fg: #f1c672;
-  --abstain-border: #b9852a;
-  --abstain-stripe: rgba(241, 198, 114, 0.09);
-  --danger-bg: #351714;
-  --danger-fg: #ffb0a8;
-  --danger-border: #d0584c;
-  --mock-bg: #261d36;
-  --mock-fg: #d3b8f7;
-  --mock-border: #8c64c6;
-
-  --seg-1: #f0706a;
-  --seg-2: #f0bf4c;
-  --seg-3: #4cc2b6;
-  --chart-model: #7db6e6;
-  --chart-band: rgba(125, 182, 230, 0.2);
-  --chart-baseline: #9aa6b2;
-  --chart-grid: #26313b;
-  --shadow: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #0e1318;
-    --surface: #151c23;
-    --surface-2: #1c252e;
-    --border: #2b3742;
-    --border-strong: #4d5d6c;
-    --text: #e4e9ee;
-    --text-muted: #a2afbb;
-    --accent: #7db6e6;
-    --accent-hover: #a2cbef;
-    --accent-contrast: #0a141d;
-    --accent-soft: #19293a;
-    --focus: #f0a35e;
-    --accept-bg: #142536;
-    --accept-fg: #bcdaf4;
-    --accept-border: #5d9fd6;
-    --abstain-bg: #2c2210;
-    --abstain-fg: #f1c672;
-    --abstain-border: #b9852a;
-    --abstain-stripe: rgba(241, 198, 114, 0.09);
-    --danger-bg: #351714;
-    --danger-fg: #ffb0a8;
-    --danger-border: #d0584c;
-    --mock-bg: #261d36;
-    --mock-fg: #d3b8f7;
-    --mock-border: #8c64c6;
-    --seg-1: #f0706a;
-    --seg-2: #f0bf4c;
-    --seg-3: #4cc2b6;
-    --chart-model: #7db6e6;
-    --chart-band: rgba(125, 182, 230, 0.2);
-    --chart-baseline: #9aa6b2;
-    --chart-grid: #26313b;
-    --shadow: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --transition: 0ms;
-  }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+  --chart-grid: rgba(10, 20, 10, 0.08);
+  --heat-0: #f0f2ee;
+  --heat-1: #3f6b00;
+  --shadow: 0 1px 2px rgba(10, 20, 10, 0.05), 0 16px 40px -24px rgba(10, 20, 10, 0.25);
+  --glow: 0 0 0 1px var(--accent-line), 0 10px 30px -12px rgba(63, 107, 0, 0.3);
 }

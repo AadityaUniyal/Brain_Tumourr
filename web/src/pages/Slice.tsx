@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { api } from '../api/client';
 import type { SliceAnalysis } from '../api/types';
 import { SliceResult } from '../components/SliceResult';
@@ -12,6 +12,7 @@ const SAMPLES = [
   { file: 'corrupted_ood_sample.png', label: 'Corrupted (OOD test)' },
 ] as const;
 
+const ACCEPT = '.png,.jpg,.jpeg,.dcm,.nii,.nii.gz,.mat,image/png,image/jpeg,application/dicom';
 const sampleUrl = (f: string) => `${import.meta.env.BASE_URL}samples/${f}`;
 
 interface Selected {
@@ -26,8 +27,10 @@ export default function Slice() {
   const [selected, setSelected] = useState<Selected | null>(null);
   const [spacing, setSpacing] = useState('');
   const [busy, setBusy] = useState(false);
+  const [over, setOver] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [result, setResult] = useState<SliceAnalysis | null>(null);
+  const [elapsed, setElapsed] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const spacingId = useId();
@@ -59,6 +62,12 @@ export default function Slice() {
     choose({ blob: f, name: f.name, previewUrl: previewable ? URL.createObjectURL(f) : null, source: 'upload' });
   };
 
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setOver(false);
+    onFile(e.dataTransfer.files?.[0]);
+  };
+
   const spacingNum = spacing.trim() === '' ? undefined : Number(spacing);
   const spacingInvalid = spacingNum !== undefined && !(Number.isFinite(spacingNum) && spacingNum > 0 && spacingNum < 5);
 
@@ -68,8 +77,10 @@ export default function Slice() {
     setBusy(true);
     setError(null);
     setResult(null);
+    const t0 = performance.now();
     try {
       const r = await api.analyzeSlice(selected.blob, selected.name, spacingNum);
+      setElapsed(performance.now() - t0);
       setResult(r);
       requestAnimationFrame(() => resultRef.current?.focus());
     } catch (err) {
@@ -81,92 +92,132 @@ export default function Slice() {
 
   return (
     <div className="page">
-      <header className="page-head">
-        <h1>Slice analysis</h1>
-        <p className="lede">
-          One 2D contrast-enhanced T1 slice in, a three-class estimate (meningioma, glioma, pituitary) out, with a tumour mask,
-          diameters and an explicit decision to answer or abstain.
-        </p>
+      <header className="page-head page-head--row">
+        <div>
+          <p className="eyebrow">Workbench</p>
+          <h1>Slice analysis</h1>
+          <p className="lede" style={{ margin: 0 }}>
+            One 2D contrast-enhanced T1 slice in. A three-class estimate, a tumour mask, RANO diameters and an explicit decision to answer or
+            abstain out.
+          </p>
+        </div>
       </header>
 
-      <form className="slice-form panel" onSubmit={analyze}>
-        <fieldset className="samples">
-          <legend>1. Choose an image</legend>
-          <div className="sample-grid">
-            {SAMPLES.map((s) => {
-              const active = selected?.source === 'sample' && selected.name === s.file;
-              return (
-                <button
-                  key={s.file}
-                  type="button"
-                  className={`sample ${active ? 'is-active' : ''}`}
-                  aria-pressed={active}
-                  onClick={() => void pickSample(s.file)}
-                >
-                  <img src={sampleUrl(s.file)} alt="" width={96} height={96} loading="lazy" />
-                  <span>{s.label}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="upload-row">
-            <span className="muted">or</span>
-            <label className="btn btn--small file-btn">
-              Upload a slice…
-              <input
-                ref={fileRef}
-                className="visually-hidden"
-                type="file"
-                accept=".png,.jpg,.jpeg,.dcm,.nii,.nii.gz,.mat,image/png,image/jpeg,application/dicom"
-                onChange={(e) => onFile(e.target.files?.[0])}
-              />
-            </label>
-            <span className="small muted">PNG, JPG, DICOM, NIfTI slice or MAT. Use anonymised images only.</span>
-          </div>
-        </fieldset>
+      <div className="workbench">
+        <aside className="workbench__side">
+          <form className="slice-form panel" onSubmit={analyze}>
+            <fieldset className="samples">
+              <legend>1 · Choose an image</legend>
+              <label
+                className={`dropzone ${over ? 'is-over' : ''}`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setOver(true);
+                }}
+                onDragLeave={() => setOver(false)}
+                onDrop={onDrop}
+              >
+                <svg className="dropzone__icon" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+                  <path d="M14 18V5m0 0-5 5m5-5 5 5M5 19v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span>
+                  <strong>Drop a slice</strong> or browse
+                </span>
+                <span className="small faint">PNG · JPG · DICOM · NIfTI · MAT</span>
+                <input ref={fileRef} className="visually-hidden" type="file" accept={ACCEPT} onChange={(e) => onFile(e.target.files?.[0])} aria-label="Upload a slice" />
+              </label>
+              <div className="upload-row">
+                <span className="small faint">or try a sample</span>
+              </div>
+              <div className="sample-grid" style={{ marginTop: 8 }}>
+                {SAMPLES.map((s) => {
+                  const active = selected?.source === 'sample' && selected.name === s.file;
+                  return (
+                    <button
+                      key={s.file}
+                      type="button"
+                      className={`sample ${active ? 'is-active' : ''}`}
+                      aria-pressed={active}
+                      onClick={() => void pickSample(s.file)}
+                      title={s.label}
+                    >
+                      <img src={sampleUrl(s.file)} alt="" width={72} height={72} loading="lazy" />
+                      <span>{s.label.replace(' (OOD test)', '')}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="small faint" style={{ margin: '10px 0 0' }}>
+                Use anonymised images only. The corrupted sample is there to show the model refusing.
+              </p>
+            </fieldset>
 
-        <fieldset>
-          <legend>2. Options</legend>
-          <div className="field field--inline">
-            <label htmlFor={spacingId}>Pixel spacing (mm)</label>
-            <input
-              id={spacingId}
-              type="number"
-              inputMode="decimal"
-              min={0.05}
-              max={5}
-              step={0.01}
-              placeholder="0.8 (default)"
-              value={spacing}
-              onChange={(e) => setSpacing(e.target.value)}
-              aria-invalid={spacingInvalid}
-              aria-describedby={`${spacingId}-hint`}
-            />
-            <span id={`${spacingId}-hint`} className="small muted">
-              {spacingInvalid ? 'Enter a value between 0.05 and 5 mm.' : 'Used for mm measurements. DICOM files supply their own spacing.'}
-            </span>
-          </div>
-        </fieldset>
+            <fieldset>
+              <legend>2 · Options</legend>
+              <div className="field field--inline">
+                <label htmlFor={spacingId}>Pixel spacing (mm)</label>
+                <input
+                  id={spacingId}
+                  type="number"
+                  inputMode="decimal"
+                  min={0.05}
+                  max={5}
+                  step={0.01}
+                  placeholder="0.8"
+                  value={spacing}
+                  onChange={(e) => setSpacing(e.target.value)}
+                  aria-invalid={spacingInvalid}
+                  aria-describedby={`${spacingId}-hint`}
+                />
+                <span id={`${spacingId}-hint`} className="small faint">
+                  {spacingInvalid ? 'Enter a value between 0.05 and 5 mm.' : 'Used for mm measurements. DICOM files supply their own spacing.'}
+                </span>
+              </div>
+            </fieldset>
 
-        <div className="slice-form__submit">
-          {selected && (
-            <div className="selected">
-              {selected.previewUrl ? <img src={selected.previewUrl} alt="" width={48} height={48} /> : <span className="selected__ph" aria-hidden="true">?</span>}
-              <span>
-                Selected: <strong>{selected.name}</strong>
-              </span>
+            <div className="slice-form__submit">
+              {selected && (
+                <div className="selected">
+                  {selected.previewUrl ? <img src={selected.previewUrl} alt="" width={40} height={40} /> : <span className="selected__ph" aria-hidden="true">?</span>}
+                  <span>
+                    Selected: <strong>{selected.name}</strong>
+                  </span>
+                </div>
+              )}
+              <button type="submit" className="btn btn--primary btn--large" disabled={!selected || busy || spacingInvalid}>
+                {busy ? 'Analysing…' : 'Analyse slice'}
+              </button>
+            </div>
+          </form>
+        </aside>
+
+        <div ref={resultRef} tabIndex={-1} className="result-region" aria-live="polite">
+          {error != null && <ErrorBlock error={error} />}
+          {result ? (
+            <>
+              <SliceResult result={result} />
+              {elapsed != null && (
+                <p className="small faint mono" style={{ marginTop: 12 }}>
+                  Round trip {Math.round(elapsed)} ms (network + inference + Grad-CAM). The first request after an idle period includes a cold start.
+                </p>
+              )}
+            </>
+          ) : (
+            <div className="result-placeholder">
+              {busy ? (
+                <div>
+                  <span className="crosshair" aria-hidden="true" />
+                  <Loading label="Running the slice model…" />
+                </div>
+              ) : (
+                <div>
+                  <span className="crosshair" aria-hidden="true" />
+                  <p>{selected ? 'Ready. Press “Analyse slice” to run the model.' : 'Choose a sample or drop a slice to begin. The viewport, decision and measurements appear here.'}</p>
+                </div>
+              )}
             </div>
           )}
-          <button type="submit" className="btn btn--primary" disabled={!selected || busy || spacingInvalid}>
-            {busy ? 'Analysing…' : '3. Analyse slice'}
-          </button>
         </div>
-      </form>
-
-      <div ref={resultRef} tabIndex={-1} className="result-region" aria-live="polite">
-        {busy && <Loading label="Running the slice model…" />}
-        {error != null && <ErrorBlock error={error} />}
-        {result && <SliceResult result={result} />}
       </div>
     </div>
   );

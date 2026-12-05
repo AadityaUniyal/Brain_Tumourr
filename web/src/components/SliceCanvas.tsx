@@ -19,7 +19,7 @@ function cssVar(name: string, fallback: string) {
 
 function hexToRgb(hex: string): [number, number, number] {
   const m = hex.replace('#', '').match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
-  return m ? [parseInt(m[1] ?? '0', 16), parseInt(m[2] ?? '0', 16), parseInt(m[3] ?? '0', 16)] : [42, 143, 134];
+  return m ? [parseInt(m[1] ?? '0', 16), parseInt(m[2] ?? '0', 16), parseInt(m[3] ?? '0', 16)] : [198, 243, 107];
 }
 
 // Perceptually ordered blue→yellow→red ramp used when the CAM arrives as a grayscale image.
@@ -41,8 +41,7 @@ function ramp(t: number): [number, number, number] {
 }
 
 /**
- * ASSUMPTION: mask_png is a single-channel or RGB(A) image where non-zero (bright) pixels are tumour;
- * cam_png may be an already colour-mapped heatmap or a grayscale map (we colour-map grayscale ourselves).
+ * mask_png is single-channel (255 = tumour); cam_png may be colour-mapped already or grayscale (we colour-map grayscale).
  */
 function prepareOverlays(mask: HTMLImageElement, cam: HTMLImageElement, w: number, h: number, maskHex: string) {
   const c = document.createElement('canvas');
@@ -92,37 +91,68 @@ function prepareOverlays(mask: HTMLImageElement, cam: HTMLImageElement, w: numbe
   return { maskCanvas, camCanvas };
 }
 
-interface Props {
-  result: SliceAnalysis;
+/** Outline (edge pixels) of a binary mask image, coloured; used for the expert (ground-truth) contour. */
+function outline(mask: HTMLImageElement, w: number, h: number, hex: string) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(mask, 0, 0, w, h);
+  const src = ctx.getImageData(0, 0, w, h);
+  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && src.data[(y * w + x) * 4]! > 127;
+  const out = ctx.createImageData(w, h);
+  const [r, g, b] = hexToRgb(hex);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if (on(x, y) && (!on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1))) out.data.set([r, g, b, 255], (y * w + x) * 4);
+  ctx.putImageData(out, 0, 0);
+  return c;
 }
 
-export function SliceCanvas({ result }: Props) {
+interface Props {
+  result: SliceAnalysis;
+  /** Optional expert segmentation (white = tumour) on the same grid, drawn as an outline. */
+  truthMaskUrl?: string;
+}
+
+type Layers = { slice: HTMLImageElement; mask: HTMLCanvasElement; cam: HTMLCanvasElement; truth: HTMLCanvasElement | null };
+
+export function SliceCanvas({ result, truthMaskUrl }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [showMask, setShowMask] = useState(true);
   const [showCam, setShowCam] = useState(false);
   const [showRano, setShowRano] = useState(true);
+  const [showTruth, setShowTruth] = useState(true);
   const [maskOpacity, setMaskOpacity] = useState(0.45);
   const [camOpacity, setCamOpacity] = useState(0.5);
-  const [layers, setLayers] = useState<{ slice: HTMLImageElement; mask: HTMLCanvasElement; cam: HTMLCanvasElement } | null>(null);
+  const [layers, setLayers] = useState<Layers | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [w, h] = result.images.size;
-  const rano = result.measurements.rano;
+  const { decision, prediction, measurements: m } = result;
+  const rano = m.rano;
 
   useEffect(() => {
     let cancelled = false;
     setLayers(null);
     setLoadError(false);
-    Promise.all([loadImage(result.images.slice_png), loadImage(result.images.mask_png), loadImage(result.images.cam_png)])
-      .then(([slice, mask, cam]) => {
+    Promise.all([
+      loadImage(result.images.slice_png),
+      loadImage(result.images.mask_png),
+      loadImage(result.images.cam_png),
+      truthMaskUrl ? loadImage(truthMaskUrl).catch(() => null) : Promise.resolve(null),
+    ])
+      .then(([slice, mask, cam, truth]) => {
         if (cancelled) return;
-        const prepared = prepareOverlays(mask, cam, w, h, cssVar('--seg-3', '#2a8f86'));
-        if (prepared) setLayers({ slice, mask: prepared.maskCanvas, cam: prepared.camCanvas });
+        const prepared = prepareOverlays(mask, cam, w, h, cssVar('--seg-3', '#c6f36b'));
+        const truthLayer = truth ? outline(truth, w, h, cssVar('--truth', '#4cc9f0')) : null;
+        if (prepared) setLayers({ slice, mask: prepared.maskCanvas, cam: prepared.camCanvas, truth: truthLayer });
       })
       .catch(() => !cancelled && setLoadError(true));
     return () => {
       cancelled = true;
     };
-  }, [result, w, h]);
+  }, [result, w, h, truthMaskUrl]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -141,6 +171,11 @@ export function SliceCanvas({ result }: Props) {
       ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha = maskOpacity;
       ctx.drawImage(layers.mask, 0, 0, RENDER, RENDER);
+    }
+    if (showTruth && layers.truth) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalAlpha = 1;
+      ctx.drawImage(layers.truth, 0, 0, RENDER, RENDER);
     }
     ctx.globalAlpha = 1;
     if (showRano && rano) {
@@ -168,11 +203,12 @@ export function SliceCanvas({ result }: Props) {
       line(rano.major_line, '#ffffff', []);
       line(rano.minor_line, '#ffd166', [6, 4]);
     }
-  }, [layers, showMask, showCam, showRano, maskOpacity, camOpacity, rano, w, h]);
+  }, [layers, showMask, showCam, showRano, showTruth, maskOpacity, camOpacity, rano, w, h]);
 
   const desc = `MRI slice${showMask ? ', tumour mask shown' : ''}${showCam ? ', class-activation map shown' : ''}${
-    showRano && rano ? `, RANO calliper ${rano.major_mm} by ${rano.minor_mm} mm` : ''
-  }.`;
+    showTruth && layers?.truth ? ', expert outline shown' : ''
+  }${showRano && rano ? `, RANO calliper ${rano.major_mm} by ${rano.minor_mm} mm` : ''}.`;
+  const active = [showMask && 'MASK', showCam && 'CAM', showTruth && layers?.truth && 'TRUTH', showRano && rano && 'RANO'].filter(Boolean);
 
   return (
     <div className="slice-view">
@@ -182,19 +218,73 @@ export function SliceCanvas({ result }: Props) {
         ) : (
           <canvas ref={ref} width={RENDER} height={RENDER} role="img" aria-label={desc} className="slice-view__canvas" />
         )}
+        <div className="hud" aria-hidden="true">
+          <span className="hud__corner hud__corner--tl" />
+          <span className="hud__corner hud__corner--tr" />
+          <span className="hud__corner hud__corner--bl" />
+          <span className="hud__corner hud__corner--br" />
+          <div className="hud__tl">
+            SULCUS · 2D SLICE
+            <br />
+            {w} × {h} MODEL GRID
+            {m.native_size && (
+              <>
+                <br />
+                SOURCE {m.native_size[0]} × {m.native_size[1]}
+              </>
+            )}
+          </div>
+          <div className="hud__tr">
+            {decision.accepted ? (
+              <>
+                PRED <b>{prediction.label.toUpperCase()}</b>
+              </>
+            ) : (
+              <span className="warn">NO PREDICTION</span>
+            )}
+            <br />
+            SET {'{'}
+            {prediction.conformal_set.join(', ')}
+            {'}'}
+            <br />
+            OOD {decision.ood.score.toFixed(0)} / {decision.ood.threshold.toFixed(0)}
+          </div>
+          <div className="hud__bl">
+            AREA <b>{m.area_mm2.toFixed(0)} mm²</b>
+            {rano && (
+              <>
+                <br />
+                RANO {rano.major_mm.toFixed(1)} × {rano.minor_mm.toFixed(1)}
+              </>
+            )}
+          </div>
+          <div className="hud__br">
+            PX {m.pixel_spacing_mm} MM{m.spacing_from_dicom ? ' (DICOM)' : ''}
+            <br />
+            {active.length ? active.join(' · ') : 'NO OVERLAYS'}
+          </div>
+        </div>
       </div>
       <fieldset className="overlay-controls">
         <legend>Overlays</legend>
         <div className="overlay-row">
           <label className="check">
             <input type="checkbox" checked={showMask} onChange={(e) => setShowMask(e.target.checked)} />
-            <span className="swatch" style={{ background: 'var(--seg-3)' }} aria-hidden="true" /> Tumour mask
+            <span className="swatch" style={{ background: 'var(--seg-3)' }} aria-hidden="true" /> Predicted tumour mask
           </label>
           <label className="range">
             <span className="visually-hidden">Mask opacity</span>
             <input type="range" min={0.1} max={1} step={0.05} value={maskOpacity} disabled={!showMask} onChange={(e) => setMaskOpacity(Number(e.target.value))} aria-label="Mask opacity" />
           </label>
         </div>
+        {truthMaskUrl && (
+          <div className="overlay-row">
+            <label className="check">
+              <input type="checkbox" checked={showTruth} onChange={(e) => setShowTruth(e.target.checked)} />
+              <span className="swatch swatch--truth" aria-hidden="true" /> Expert outline (ground truth)
+            </label>
+          </div>
+        )}
         <div className="overlay-row">
           <label className="check">
             <input type="checkbox" checked={showCam} onChange={(e) => setShowCam(e.target.checked)} />
@@ -211,9 +301,9 @@ export function SliceCanvas({ result }: Props) {
             <span className="swatch swatch--line" aria-hidden="true" /> RANO calliper lines {rano ? '' : '(no lesion measured)'}
           </label>
         </div>
-        <p className="small muted">
-          Solid line: longest diameter. Dashed: perpendicular diameter. The class-activation map shows where the classifier
-          looked; it is not a localisation of disease.
+        <p className="small faint" style={{ margin: 0 }}>
+          Solid line: longest diameter. Dashed: perpendicular diameter. The class-activation map shows where the classifier looked; it is not a
+          localisation of disease.
         </p>
       </fieldset>
     </div>

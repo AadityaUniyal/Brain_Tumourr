@@ -1,6 +1,7 @@
 import { api } from '../api/client';
 import type { Evidence as EvidenceT, Pipeline3dRow } from '../api/types';
 import { ConfusionMatrix, HBar } from '../components/Charts';
+import { Dumbbell, ForestPlot } from '../components/Viz';
 import { ErrorBlock, Loading } from '../components/Status';
 import { normalisePipeline3d, num, pct, withCI } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
@@ -61,8 +62,36 @@ function Pipeline3d({ data }: { data: EvidenceT['pipeline_3d'] }) {
 
 export function EvidenceView({ e }: { e: EvidenceT }) {
   const sm = e.slice_model;
+  const u = sm.uncertainty;
   return (
-    <>
+    <div className="report">
+      <nav className="toc" aria-label="On this page">
+        <ol>
+          <li><a href="#slice-ev">Test-set results</a></li>
+          <li><a href="#sel-ev">Uncertainty &amp; abstention</a></li>
+          {sm.leakage && <li><a href="#leak-ev">Leakage check</a></li>}
+          {sm.ood && <li><a href="#ood-ev">Out-of-distribution</a></li>}
+          <li><a href="#p3d-ev">3D glioma pipeline</a></li>
+          <li><a href="#lim-ev">Limitations</a></li>
+          <li><a href="#wd-ev">Withdrawn models</a></li>
+        </ol>
+      </nav>
+      <div className="report__body">
+      <section className="panel" aria-labelledby="forest-ev">
+        <h2 id="forest-ev">At a glance</h2>
+        <ForestPlot
+          rows={[
+            { label: 'Accuracy', m: sm.overall.accuracy },
+            { label: 'Balanced accuracy', m: sm.overall.balanced_accuracy },
+            { label: 'Accuracy when answered', m: u.selective_accuracy, target: u.selective_target_accuracy },
+            { label: 'Share answered', m: u.selective_coverage },
+            { label: 'Conformal coverage', m: u.conformal_coverage, target: u.conformal_target_coverage },
+            ...(sm.ood ? [{ label: 'OOD false rejection', m: sm.ood.test_false_rejection }] : []),
+          ]}
+          lo={0}
+          hi={1}
+        />
+      </section>
       <section className="panel" aria-labelledby="slice-ev">
         <h2 id="slice-ev">2D slice model (held-out test set)</h2>
         <p>
@@ -181,6 +210,7 @@ export function EvidenceView({ e }: { e: EvidenceT }) {
       {sm.ood && (
         <section className="panel" aria-labelledby="ood-ev" data-testid="ood-evidence">
           <h2 id="ood-ev">Out-of-distribution check</h2>
+          <Dumbbell rows={sm.ood.proxy_sets.map((r) => ({ name: r.name, n: r.n, before: r.previous_energy_detection_rate, after: r.detection_rate }))} />
           <p className="small">
             {sm.ood.method}. It wrongly rejects {withCI(sm.ood.test_false_rejection)} of genuine test slices. Detection on proxy
             images the model should refuse, compared with the earlier logit-energy check at the same validation threshold:
@@ -254,7 +284,8 @@ export function EvidenceView({ e }: { e: EvidenceT }) {
         )}
         <p className="small muted">Numbers from withdrawn models are not shown here and should not be cited.</p>
       </section>
-    </>
+      </div>
+    </div>
   );
 }
 
@@ -264,6 +295,7 @@ export default function Evidence() {
   return (
     <div className="page">
       <header className="page-head">
+        <p className="eyebrow">Evaluation report</p>
         <h1>Evidence</h1>
         <p className="lede">Valid evaluation results only, with their caveats. If a number is not here, it has not been measured properly yet.</p>
       </header>

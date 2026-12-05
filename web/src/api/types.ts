@@ -63,6 +63,8 @@ export interface SliceModelEvidence {
     selective_accuracy: MetricCI;
     fitted_on: string;
     note: string;
+    /** Validation-fitted decision parameters (absent in older API builds). */
+    calibration?: { temperature: number; conformal_q_hat: number; confidence_threshold: number; ood_threshold: number };
   };
   ood: {
     method: string;
@@ -124,6 +126,10 @@ export interface SliceAnalysis {
     pixel_spacing_mm: number;
     spacing_from_dicom: boolean;
     area_mm2: number;
+    model_grid_spacing_mm?: number;
+    slice_thickness_mm?: number;
+    native_size?: [number, number];
+    volume_estimate_cm3?: number;
     // ASSUMPTION: rano may be null when no tumour is segmented (contract shows only the populated case).
     rano: {
       major_mm: number;
@@ -246,4 +252,60 @@ export interface AuditEvent {
 }
 export interface AuditLog {
   events: AuditEvent[];
+}
+
+// GET /api/v2/explorer (scripts/build_test_explorer.py)
+export interface ExplorerRecord {
+  id: number;
+  patient: string;
+  truth: string;
+  pred: string;
+  probs: Record<string, number>;
+  confidence: number;
+  conformal_set: string[];
+  accepted: boolean;
+  reasons: string[];
+  ood_score: number;
+  is_ood: boolean;
+  correct: boolean;
+  covered: boolean;
+  dice: number;
+  native_size: [number, number];
+}
+export interface ExplorerPerClass {
+  n: number;
+  conformal_coverage: number;
+  recall: number;
+  answered: number;
+  accuracy_when_answered: number | null;
+  mean_dice: number;
+}
+export interface Histogram {
+  edges: number[];
+  counts: number[];
+}
+export interface Explorer {
+  description: string;
+  source: string;
+  model: { model_id: string; sha256: string };
+  classes: string[];
+  thresholds: { confidence: number; ood: number; coverage_target: number };
+  summary: {
+    n: number;
+    patients: number;
+    accuracy: number;
+    conformal_coverage: number;
+    answered: number;
+    accuracy_when_answered: number | null;
+    mean_dice: number;
+    png_roundtrip_agreement: number;
+  };
+  analysis: {
+    reliability: { lo: number; hi: number; n: number; confidence: number; accuracy: number }[];
+    risk_coverage: { curve: { coverage: number; accuracy: number; threshold: number }[]; operating_point: { coverage: number; accuracy: number | null } };
+    per_class: Record<string, ExplorerPerClass>;
+    dice_histogram: Histogram;
+    ood_histogram: Histogram;
+  };
+  records: ExplorerRecord[];
 }

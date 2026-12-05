@@ -26,5 +26,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Page tests render the full app shell; under parallel load on small CI runners 5 s is too tight.
+    testTimeout: 20000,
   },
 });

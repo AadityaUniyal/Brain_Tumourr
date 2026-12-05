@@ -8,6 +8,7 @@ import Home from './pages/Home';
 
 // Everything except Home is code-split; CaseViewer (Niivue, ~1 MB) only loads on /cases/:id.
 const Slice = lazy(() => import('./pages/Slice'));
+const Explorer = lazy(() => import('./pages/Explorer'));
 const Cases = lazy(() => import('./pages/Cases'));
 const CaseViewer = lazy(() => import('./pages/CaseViewer'));
 const Evidence = lazy(() => import('./pages/Evidence'));
@@ -35,6 +36,7 @@ export const routes: RouteObject[] = [
         children: [
       { index: true, element: <Home /> },
       { path: 'slice', element: <Slice /> },
+      { path: 'explorer', element: <Explorer /> },
       { path: 'cases', element: <Cases /> },
       { path: 'cases/:id', element: <CaseViewer /> },
       { path: 'evidence', element: <Evidence /> },

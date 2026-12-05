@@ -1,4 +1,5 @@
 import type { SliceAnalysis } from '../api/types';
+import { classColor } from '../lib/classes';
 import { pct, shortHash } from '../lib/format';
 import { SliceCanvas } from './SliceCanvas';
 
@@ -15,6 +16,10 @@ export function DecisionBanner({ result }: { result: SliceAnalysis }) {
           The conformal set holds a single class and the input looks in-distribution. This is still a research model estimate,
           not a diagnosis.
         </p>
+        <div className="decision__conf">
+          <strong>{pct(prediction.probabilities[prediction.label] ?? 0)}</strong>
+          <span>calibrated confidence</span>
+        </div>
       </section>
     );
   }
@@ -43,6 +48,10 @@ export function DecisionBanner({ result }: { result: SliceAnalysis }) {
       <p className="decision__note small">
         Highest-scoring class (not endorsed): <strong>{prediction.label}</strong>. Treat the scores below as uninformative.
       </p>
+      <div className="decision__conf">
+        <strong>{prediction.conformal_set.length}</strong>
+        <span>plausible {prediction.conformal_set.length === 1 ? 'class' : 'classes'}</span>
+      </div>
     </section>
   );
 }
@@ -57,7 +66,8 @@ export function ProbabilityBars({ prediction }: { prediction: SliceAnalysis['pre
         {entries.map(([label, p]) => (
           <li key={label} className={inSet.has(label) ? 'prob prob--in-set' : 'prob'}>
             <div className="prob__head">
-              <span>
+              <span className="prob__name">
+                <span className="class-dot" style={{ background: classColor(label) }} aria-hidden="true" />
                 {label}
                 {inSet.has(label) && <span className="tag tag--outline">in set</span>}
               </span>
@@ -107,13 +117,13 @@ export function OodGauge({ ood }: { ood: SliceAnalysis['decision']['ood'] }) {
   );
 }
 
-export function SliceResult({ result }: { result: SliceAnalysis }) {
+export function SliceResult({ result, truthMaskUrl }: { result: SliceAnalysis; truthMaskUrl?: string }) {
   const m = result.measurements;
   return (
     <div className={`slice-result ${result.decision.accepted ? 'is-accepted' : 'is-abstained'}`}>
       <DecisionBanner result={result} />
       <div className="slice-result__grid">
-        <SliceCanvas result={result} />
+        <SliceCanvas result={result} truthMaskUrl={truthMaskUrl} />
         <div className="stack">
           <ProbabilityBars prediction={result.prediction} />
           <OodGauge ood={result.decision.ood} />
@@ -126,6 +136,12 @@ export function SliceResult({ result }: { result: SliceAnalysis }) {
               </dd>
               <dt>Mask area</dt>
               <dd>{m.area_mm2.toFixed(1)} mm²</dd>
+              {m.volume_estimate_cm3 != null && m.slice_thickness_mm != null && (
+                <>
+                  <dt>Slab volume (area × {m.slice_thickness_mm} mm)</dt>
+                  <dd>{m.volume_estimate_cm3.toFixed(2)} cm³</dd>
+                </>
+              )}
               {m.rano ? (
                 <>
                   <dt>RANO diameters</dt>
