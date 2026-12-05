@@ -17,6 +17,7 @@ on:
       - models/checkpoints/**
       - models/model_registry.json
       - reports/metrics/**
+      - reports/explorer/**
       - .github/workflows/publish-image.yml
 
 permissions:

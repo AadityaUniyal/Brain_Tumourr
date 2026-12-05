@@ -52,6 +52,7 @@ COPY api/ ./api/
 COPY src/ ./src/
 COPY models/model_registry.json ./models/model_registry.json
 COPY reports/metrics/ ./reports/metrics/
+COPY reports/explorer/ ./reports/explorer/
 COPY --from=export /app/models/serving/ ./models/serving/
 COPY --from=web /web/dist/ ./web/dist/
 

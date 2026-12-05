@@ -11,6 +11,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -56,6 +57,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Evidence and explorer JSON compress well; PNGs and data URIs are skipped below the size floor or barely shrink.
+app.add_middleware(GZipMiddleware, minimum_size=2048)
 
 app.include_router(health_router)
 app.include_router(v2_router)

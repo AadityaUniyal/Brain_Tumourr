@@ -216,3 +216,39 @@ def test_evidence_includes_ood_benchmark():
     assert ood is not None and ood["proxy_sets"]
     assert all(0.0 <= s["detection_rate"] <= 1.0 for s in ood["proxy_sets"])
     assert ood["test_false_rejection"]["value"] < 0.1
+
+
+# ------------------------------------------------------------------------------------------ test-set explorer
+EXPLORER = Path(__file__).resolve().parents[1] / "reports" / "explorer" / "test_explorer.json"
+needs_explorer = pytest.mark.skipif(not EXPLORER.exists(), reason="explorer not built")
+
+
+@needs_explorer
+def test_explorer_lists_every_test_slice_and_matches_calibration():
+    r = client.get("/api/v2/explorer")
+    assert r.status_code == 200
+    d = r.json()
+    assert d["summary"]["n"] == len(d["records"]) == 474
+    cal = json.loads((Path(__file__).resolve().parents[1] / "reports/metrics/slice_calibration.json").read_text(encoding="utf-8"))
+    assert abs(d["summary"]["accuracy"] - cal["test_metrics"]["accuracy"]["value"]) < 0.0025
+    assert set(d["analysis"]["per_class"]) == set(d["classes"])
+
+
+@needs_explorer
+def test_explorer_images_are_pngs_and_bad_ids_404():
+    for kind in ("image", "mask"):
+        r = client.get(f"/api/v2/explorer/0/{kind}.png")
+        assert r.status_code == 200 and r.content[:8] == b"\x89PNG\r\n\x1a\n"
+        assert "immutable" in r.headers["cache-control"]
+    assert client.get("/api/v2/explorer/99999/image.png").status_code == 404
+    assert client.get("/api/v2/explorer/0/other.png").status_code == 404
+
+
+@needs_explorer
+@needs_bundle
+def test_explorer_rerun_reproduces_the_stored_decision():
+    records = client.get("/api/v2/explorer").json()["records"]
+    for rec in records[:5]:
+        out = client.post(f"/api/v2/explorer/{rec['id']}/analyze").json()
+        assert out["prediction"]["label"] == rec["pred"]
+        assert out["decision"]["accepted"] == rec["accepted"]

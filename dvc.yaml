@@ -66,6 +66,19 @@ stages:
       - reports/metrics/ood_evaluation.json:
           cache: false
 
+  build_test_explorer:
+    cmd: python scripts/build_test_explorer.py
+    deps:
+      - scripts/build_test_explorer.py
+      - src/serving/slice_service.py
+      - models/serving/
+      - data/splits/patient_stratified_5folds.csv
+    outs:
+      - reports/explorer/test_explorer.json:
+          cache: false
+      - reports/explorer/test_explorer.npz:
+          cache: false
+
   regression_gate:
     cmd: python scripts/ci_regression_gate.py
     deps:

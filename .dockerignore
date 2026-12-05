@@ -18,6 +18,7 @@ web/dist/
 # Only evaluation metrics ship (read by /api/v2/evidence); figures and withdrawn material stay out.
 reports/*
 !reports/metrics/
+!reports/explorer/
 reports/metrics/withdrawn/
 reports/metrics/superseded/
 # Only the registered production checkpoint and its calibration ship to the export stage.

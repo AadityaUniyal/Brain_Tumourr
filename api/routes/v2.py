@@ -133,6 +133,12 @@ def _slice_evidence() -> Optional[Dict[str, Any]]:
             "selective_accuracy": _ci(tm, "selective_accuracy"),
             "fitted_on": cal["calibration"]["fitted_on"],
             "note": "Thresholds fitted on validation only; test numbers are what they are, targets not met.",
+            "calibration": {
+                "temperature": cal["calibration"]["temperature"],
+                "conformal_q_hat": cal["calibration"]["conformal"]["q_hat"],
+                "confidence_threshold": cal["calibration"]["selective"]["confidence_threshold"],
+                "ood_threshold": cal["calibration"]["ood"]["mahalanobis_threshold"],
+            },
         },
         "ood": {
             "method": "Mahalanobis distance of the image embedding (training-fold statistics, validation threshold)",
@@ -202,6 +208,77 @@ async def analyze_slice(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     auth.audit("SLICE_ANALYZED", "anonymous", {
         "label": result["prediction"]["label"], "accepted": result["decision"]["accepted"],
+    })
+    return result
+
+
+# --------------------------------------------------------------------------------------------- test-set explorer
+EXPLORER_DIR = ROOT / "reports" / "explorer"
+_IMMUTABLE = {"Cache-Control": "public, max-age=604800, immutable"}
+
+
+@lru_cache(maxsize=1)
+def _explorer() -> Optional[Dict[str, Any]]:
+    return _read_json(EXPLORER_DIR / "test_explorer.json")
+
+
+@lru_cache(maxsize=1)
+def _explorer_arrays():
+    import numpy as np
+
+    path = EXPLORER_DIR / "test_explorer.npz"
+    if not path.is_file():
+        return None
+    with np.load(path) as z:
+        return z["images"], z["gt_masks"]
+
+
+@router.get("/explorer")
+def get_explorer() -> Dict[str, Any]:
+    data = _explorer()
+    if data is None:
+        raise HTTPException(status_code=404, detail="Test-set explorer has not been built (scripts/build_test_explorer.py)")
+    return data
+
+
+@router.get("/explorer/{slice_id}/{kind}.png")
+def get_explorer_image(slice_id: int, kind: str):
+    import cv2
+    import numpy as np
+    from fastapi.responses import Response
+
+    arrays = _explorer_arrays()
+    if arrays is None or kind not in ("image", "mask"):
+        raise HTTPException(status_code=404, detail="Not found")
+    images, masks = arrays
+    if not 0 <= slice_id < len(images):
+        raise HTTPException(status_code=404, detail="Not found")
+    if kind == "image":
+        img = images[slice_id]
+    else:
+        h, w = images.shape[1:]
+        img = (np.unpackbits(masks[slice_id])[: h * w].reshape(h, w) * 255).astype(np.uint8)
+    ok, buf = cv2.imencode(".png", img)
+    return Response(content=buf.tobytes(), media_type="image/png", headers=_IMMUTABLE)
+
+
+@router.post("/explorer/{slice_id}/analyze")
+async def analyze_explorer_slice(slice_id: int) -> Dict[str, Any]:
+    """Re-runs a stored test slice through the live model on the model grid (same result as the original file)."""
+    from src.serving.slice_service import ServingBundleMissing, get_slice_service
+
+    arrays, data = _explorer_arrays(), _explorer()
+    if arrays is None or data is None or not 0 <= slice_id < len(arrays[0]):
+        raise HTTPException(status_code=404, detail="Not found")
+    record = data["records"][slice_id]
+    try:
+        service = get_slice_service()
+    except ServingBundleMissing as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    img01 = arrays[0][slice_id].astype("float32") / 255.0
+    result = await run_in_threadpool(service.analyze_model_grid, img01, tuple(record["native_size"]))
+    auth.audit("EXPLORER_SLICE_ANALYZED", "anonymous", {
+        "slice_id": slice_id, "label": result["prediction"]["label"], "accepted": result["decision"]["accepted"],
     })
     return result
 

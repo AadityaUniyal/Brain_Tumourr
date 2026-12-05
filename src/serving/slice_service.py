@@ -142,6 +142,28 @@ class SliceService:
                 slice_thickness_mm = thick
 
         img01 = cv2.resize(self.preprocessor.normalize(raw), self.size, interpolation=cv2.INTER_AREA).astype(np.float32)
+        return self.analyze_model_grid(
+            img01, (native_w, native_h), pixel_spacing_mm, slice_thickness_mm, spacing_from_dicom
+        )
+
+    def analyze_model_grid(
+        self,
+        img01: np.ndarray,
+        native_size: Tuple[int, int],
+        pixel_spacing_mm: float = 0.8,
+        slice_thickness_mm: float = 3.0,
+        spacing_from_dicom: bool = False,
+    ) -> Dict[str, Any]:
+        """Inference on an image already normalised to [0, 1] and resized to the model grid.
+
+        `native_size` (w, h) is the size the image had before resizing; `pixel_spacing_mm` refers to that native grid.
+        The test-set explorer re-runs stored slices through here, so it skips decoding and min-max normalisation and
+        reproduces the original analysis (re-uploading a 128x128 PNG would re-stretch its contrast).
+        """
+        img01 = np.asarray(img01, dtype=np.float32)
+        if img01.shape != (self.size[1], self.size[0]):
+            raise ValueError(f"Model-grid image must be {self.size[0]}x{self.size[1]}")
+        native_w, native_h = int(native_size[0]), int(native_size[1])
         logits, seg_logits, emb, conv = self.session.run(None, {"mri_tensor": to_model_input(img01)})
         z = logits[0].astype(np.float64)
 
