@@ -1,0 +1,60 @@
+name: Publish serving image
+
+# Builds the slim (torch-free) serving image, smoke-tests it, and pushes it to GHCR.
+# Uses only GITHUB_TOKEN; the Azure rollout is a separate, manual `az containerapp update`.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, phase0-honest-baseline]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - requirements-serve.txt
+      - api/**
+      - src/**
+      - web/**
+      - scripts/export_serving_bundle.py
+      - models/checkpoints/**
+      - models/model_registry.json
+      - reports/metrics/**
+      - .github/workflows/publish-image.yml
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sulcus-clinical-ai"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          docker build -t "$IMAGE:${GITHUB_SHA::12}" .
+
+      - name: Smoke-test the container
+        run: |
+          docker run --rm "$IMAGE:${GITHUB_SHA::12}" python -c "import importlib.util, sys; sys.exit(1 if importlib.util.find_spec('torch') else 0)"
+          docker run --rm "$IMAGE:${GITHUB_SHA::12}" python -c "import sys, cv2, numpy as np; img = np.zeros((256, 256), np.uint8); cv2.circle(img, (128, 128), 60, 120, -1); sys.stdout.buffer.write(cv2.imencode('.png', img)[1].tobytes())" > slice.png
+          docker run -d --name sulcus -p 8000:8000 "$IMAGE:${GITHUB_SHA::12}"
+          for i in $(seq 1 30); do curl -fs http://localhost:8000/health && break; sleep 2; done
+          curl -fs http://localhost:8000/api/v2/meta
+          curl -fs http://localhost:8000/api/v2/evidence > /dev/null
+          curl -fs -F "file=@slice.png" http://localhost:8000/api/v2/slice/analyze | python3 -c "import json, sys; d = json.load(sys.stdin); print(d['prediction'], d['decision'])"
+          curl -fs http://localhost:8000/ | grep -q 'id="root"'
+          docker logs sulcus | tail -20
+
+      - name: Push to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag "$IMAGE:${GITHUB_SHA::12}" "$IMAGE:demo"
+          docker push "$IMAGE:${GITHUB_SHA::12}"
+          docker push "$IMAGE:demo"
+          echo "Pushed $IMAGE:${GITHUB_SHA::12} and $IMAGE:demo" >> "$GITHUB_STEP_SUMMARY"
