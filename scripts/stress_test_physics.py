@@ -81,16 +81,19 @@ def main():
     # Load Benchmark Model
     model = DualHeadBrainTumorNet(num_classes=3)
     weights_path = Path("models/checkpoints/neurovision_dualhead_best.pt")
+    ckpt = {}
     if weights_path.exists():
-        ckpt = torch.load(weights_path, map_location=torch.device("cpu"))
+        ckpt = torch.load(weights_path, map_location=torch.device("cpu"), weights_only=False)
         if "model_state_dict" in ckpt:
             model.load_state_dict(ckpt["model_state_dict"])
         else:
             model.load_state_dict(ckpt)
     model.eval()
 
-    from src.data.dataset import get_medical_transforms
-    val_tf = get_medical_transforms(is_train=False)
+    # Exactly the serving input path for this checkpoint: min-max, INTER_AREA to its grid, versioned normalisation.
+    from src.serving.slice_service import to_model_input
+    size = tuple(int(v) for v in ckpt.get("target_size", (128, 128))) if isinstance(ckpt, dict) else (128, 128)
+    preprocessing_version = int(ckpt.get("preprocessing_version", 1)) if isinstance(ckpt, dict) else 1
 
     # Load class-balanced held-out test scans from split (up to 40 per class)
     split_df = pd.read_csv("data/splits/patient_stratified_5folds.csv")
@@ -98,7 +101,7 @@ def main():
     test_rows = test_df.groupby("label_id", group_keys=False).apply(lambda g: g.head(40))
     print(f"Testing across {len(test_rows)} class-balanced patient-isolated test scans...")
 
-    preprocessor = MedicalImagePreprocessor(target_size=(128, 128))
+    preprocessor = MedicalImagePreprocessor(target_size=size)
 
     # Load clean samples
     clean_images = []
@@ -160,9 +163,8 @@ def main():
         preds = []
         for img in img_list:
             norm = (img - img.min()) / (img.max() - img.min() + 1e-6)
-            resized = cv2.resize(norm, (128, 128), interpolation=cv2.INTER_LINEAR)
-            img_3c = np.repeat(resized[:, :, None], 3, axis=-1)
-            t = val_tf(image=img_3c)["image"].unsqueeze(0)
+            resized = cv2.resize(norm.astype(np.float32), size, interpolation=cv2.INTER_AREA)
+            t = torch.from_numpy(to_model_input(resized, preprocessing_version))
             with torch.no_grad():
                 out = model(t)
                 logits = out["logits"]

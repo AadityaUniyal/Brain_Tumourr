@@ -14,6 +14,7 @@ from api.app import app
 ROOT = Path(__file__).resolve().parent.parent
 BUNDLE = ROOT / "models" / "serving" / "slice_manifest.json"
 needs_bundle = pytest.mark.skipif(not BUNDLE.exists(), reason="serving bundle not exported")
+GRID = json.loads(BUNDLE.read_text())["input_size"] if BUNDLE.exists() else [128, 128]
 client = TestClient(app)
 ACCESS = "v2-test-code-1234"
 
@@ -38,7 +39,7 @@ def test_meta_lists_models_and_withdrawn():
     body = client.get("/api/v2/meta").json()
     assert body["research_use_only"] is True
     ids = {m["model_id"]: m for m in body["models"]}
-    assert ids["neurovision-dualhead-v2"]["status"] == "active"
+    assert ids["neurovision-dualhead-v3"]["status"] == "active"
     assert ids["sulcus-glioma-3d-v1"]["status"] in {"not_trained", "active"}
     assert any(w["model_id"].startswith("neurovision-radiogenomics") for w in body["withdrawn"])
 
@@ -72,7 +73,7 @@ def test_slice_analyze_contract_and_calibration_rules():
         assert any("conformal" in s for s in b["decision"]["reasons"])
     for k in ("slice_png", "mask_png", "cam_png"):
         assert b["images"][k].startswith("data:image/png;base64,")
-    assert b["images"]["size"] == [128, 128]
+    assert b["images"]["size"] == GRID
     assert len(b["model"]["sha256"]) == 64
 
 
@@ -81,8 +82,8 @@ def test_measurements_use_model_grid_spacing():
     m = client.post(
         "/api/v2/slice/analyze?pixel_spacing_mm=1.0", files={"file": ("a.png", _synthetic_slice(256), "image/png")}
     ).json()["measurements"]
-    # 256 px at 1.0 mm resampled onto the 128 model grid = 2.0 mm per model pixel.
-    assert m["model_grid_spacing_mm"] == pytest.approx(2.0)
+    # 256 px at 1.0 mm resampled onto the model grid (128 or 256 px) = 256 / grid mm per model pixel.
+    assert m["model_grid_spacing_mm"] == pytest.approx(256 / GRID[0])
     assert m["native_size"] == [256, 256]
 
 
@@ -252,3 +253,26 @@ def test_explorer_rerun_reproduces_the_stored_decision():
         out = client.post(f"/api/v2/explorer/{rec['id']}/analyze").json()
         assert out["prediction"]["label"] == rec["pred"]
         assert out["decision"]["accepted"] == rec["accepted"]
+
+
+def test_explorer_atlas_holds_every_slice_in_record_order():
+    import cv2
+    import numpy as np
+
+    n = len(client.get("/api/v2/explorer").json()["records"])
+    r = client.get("/api/v2/explorer/atlas.png")
+    assert r.status_code == 200 and r.content[:8] == b"\x89PNG\r\n\x1a\n"
+    tile, cols = int(r.headers["x-atlas-tile"]), int(r.headers["x-atlas-cols"])
+    sheet = cv2.imdecode(np.frombuffer(r.content, np.uint8), cv2.IMREAD_GRAYSCALE)
+    assert sheet.shape == (-(-n // cols) * tile, cols * tile)
+    # tile 0 is slice 0, downsampled
+    first = cv2.imdecode(np.frombuffer(client.get("/api/v2/explorer/0/image.png").content, np.uint8), cv2.IMREAD_GRAYSCALE)
+    expected = cv2.resize(first, (tile, tile), interpolation=cv2.INTER_AREA)
+    assert np.abs(sheet[:tile, :tile].astype(int) - expected.astype(int)).max() <= 1
+
+
+def test_evidence_note_reports_targets_from_the_numbers():
+    u = client.get("/api/v2/evidence").json()["slice_model"]["uncertainty"]
+    cov = u["conformal_coverage"]["value"]
+    expected = "met" if cov >= u["conformal_target_coverage"] else "not met"
+    assert f"conformal coverage {cov:.1%} vs {u['conformal_target_coverage']:.0%} target ({expected})" in u["note"]

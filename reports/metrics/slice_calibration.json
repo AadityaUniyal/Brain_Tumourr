@@ -1,21 +1,32 @@
 {
   "description": "2D slice model: calibration fit on validation, metrics on the untouched test split",
   "calibration": {
-    "checkpoint_sha256": "728e97161aabc3b49d9a571d85cf5b47e17a157557e25b67f5a0ad40b29e94bd",
+    "checkpoint_sha256": "cbd1fcc78a12e18fbb5494eb32b99889e6a3c6fadaa057ce6d12d74e668bacf4",
     "fitted_on": "validation fold 0 (488 slices, 40 patients)",
-    "temperature": 0.7792,
+    "temperature": 0.9154,
     "conformal": {
       "alpha": 0.05,
       "score": "1 - p_true (LAC)",
-      "q_hat": 0.684864
+      "method": "mondrian (class-conditional)",
+      "q_hat": 0.049052,
+      "q_hat_per_class": {
+        "Meningioma": 0.206204,
+        "Glioma": 0.85963,
+        "Pituitary": 0.031822
+      },
+      "calibration_counts": {
+        "Meningioma": 71,
+        "Glioma": 247,
+        "Pituitary": 170
+      }
     },
     "ood": {
       "method": "mahalanobis",
       "score": "squared Mahalanobis distance of the 512-d embedding to the nearest class mean (class means + shared shrunk covariance from training folds 1-4)",
-      "mahalanobis_threshold": 118.0623,
-      "ood_stats_sha256": "fef5f9bae78d6be2d9f4f1dedb1d7d0d9aba2cc2ab02f1c3aad7ffe7f3605695",
+      "mahalanobis_threshold": 223.6484,
+      "ood_stats_sha256": "9a5b0837ed140cf1a7cbded0868526d5a79d77eb121766df19b46f7aee1fbf9e",
       "definition": "95th percentile of validation Mahalanobis distance",
-      "energy_threshold_reference": -1.4976
+      "energy_threshold_reference": -2.7787
     },
     "selective": {
       "confidence_threshold": 0.34,
@@ -23,8 +34,9 @@
       "rule": "accept if max prob >= threshold AND singleton conformal set AND Mahalanobis <= OOD threshold"
     },
     "preprocessing": {
-      "resize": "cv2.INTER_AREA to 128x128",
-      "normalize": "(x/255 - imagenet_mean)/imagenet_std on [0,1] image"
+      "resize": "cv2.INTER_AREA to 256x256",
+      "version": 2,
+      "normalize": "(x - imagenet_mean)/imagenet_std on [0,1] image"
     }
   },
   "test_set": {
@@ -37,52 +49,109 @@
     "interval": "95% percentile"
   },
   "test_metrics": {
+    "conformal_coverage_meningioma": {
+      "value": 0.8632,
+      "ci_low": 0.6719,
+      "ci_high": 0.9907
+    },
+    "conformal_coverage_glioma": {
+      "value": 0.9631,
+      "ci_low": 0.9127,
+      "ci_high": 1.0
+    },
+    "conformal_coverage_pituitary": {
+      "value": 0.9071,
+      "ci_low": 0.7401,
+      "ci_high": 1.0
+    },
+    "recall_meningioma": {
+      "value": 0.8632,
+      "ci_low": 0.6719,
+      "ci_high": 0.9907
+    },
+    "recall_glioma": {
+      "value": 0.9401,
+      "ci_low": 0.8651,
+      "ci_high": 0.9934
+    },
+    "recall_pituitary": {
+      "value": 0.9071,
+      "ci_low": 0.7401,
+      "ci_high": 1.0
+    },
     "accuracy": {
-      "value": 0.8819,
-      "ci_low": 0.8101,
-      "ci_high": 0.9366
+      "value": 0.9114,
+      "ci_low": 0.8404,
+      "ci_high": 0.9672
     },
     "balanced_accuracy": {
-      "value": 0.8688,
-      "ci_low": 0.781,
-      "ci_high": 0.9326
+      "value": 0.9035,
+      "ci_low": 0.8139,
+      "ci_high": 0.9689
     },
     "ece": {
-      "value": 0.0451,
-      "ci_low": 0.0247,
-      "ci_high": 0.1034
+      "value": 0.0529,
+      "ci_low": 0.0149,
+      "ci_high": 0.1179
     },
     "conformal_coverage": {
-      "value": 0.9156,
-      "ci_low": 0.852,
-      "ci_high": 0.963
+      "value": 0.9219,
+      "ci_low": 0.8516,
+      "ci_high": 0.9743
     },
     "conformal_mean_set_size": {
-      "value": 1.0696,
-      "ci_low": 1.0414,
-      "ci_high": 1.1035
+      "value": 1.0021,
+      "ci_low": 1.0,
+      "ci_high": 1.0069
     },
     "ood_false_rejection": {
-      "value": 0.038,
-      "ci_low": 0.0134,
-      "ci_high": 0.0709
+      "value": 0.0992,
+      "ci_low": 0.0477,
+      "ci_high": 0.1696
     },
     "selective_coverage": {
       "value": 0.9008,
-      "ci_low": 0.8565,
-      "ci_high": 0.9392
+      "ci_low": 0.8304,
+      "ci_high": 0.9523
     },
     "selective_accuracy": {
-      "value": 0.918,
-      "ci_low": 0.8475,
-      "ci_high": 0.9696
+      "value": 0.9508,
+      "ci_low": 0.9002,
+      "ci_high": 0.9862
     },
     "dice_mean": {
-      "value": 0.5276,
-      "ci_low": 0.455,
-      "ci_high": 0.5923
+      "value": 0.7812,
+      "ci_low": 0.7123,
+      "ci_high": 0.8409
     }
   },
-  "test_ece_before_temperature": 0.0506,
-  "runtime_seconds": 4906.6
+  "test_conformal_marginal_reference": {
+    "conformal_coverage_meningioma": {
+      "value": 0.8632,
+      "ci_low": 0.6719,
+      "ci_high": 0.9907
+    },
+    "conformal_coverage_glioma": {
+      "value": 0.9401,
+      "ci_low": 0.8651,
+      "ci_high": 0.9934
+    },
+    "conformal_coverage_pituitary": {
+      "value": 0.9071,
+      "ci_low": 0.7401,
+      "ci_high": 1.0
+    },
+    "conformal_coverage": {
+      "value": 0.9114,
+      "ci_low": 0.8404,
+      "ci_high": 0.9672
+    },
+    "conformal_mean_set_size": {
+      "value": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0
+    }
+  },
+  "test_ece_before_temperature": 0.0417,
+  "runtime_seconds": 751.1
 }

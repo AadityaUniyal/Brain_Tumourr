@@ -2,132 +2,191 @@
 
 **Research prototype. Not a medical device. Not for clinical use.**
 
-Sulcus segments and classifies brain tumours (meningioma, glioma, pituitary) on single 2D T1-contrast MRI
-slices, evaluates with strict patient-level splits, and abstains when it is unsure or the input looks unfamiliar.
-It is being rebuilt into a patient-matched 3D glioma pipeline; see [docs/REBUILD_PLAN.md](docs/REBUILD_PLAN.md).
+**Live demo:** https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io
+(scales to zero, so the first request can take ~20 s).
 
-> **Withdrawn (2026-12-05): IDH / 1p/19q / survival ("virtual biopsy", DeepSurv).**
-> Earlier versions of this README reported C-index 0.819, IDH AUROC 0.918 and 1p/19q AUROC 0.750 on 810 TCGA
-> patients. Those numbers are invalid: the imaging features were taken from *different* patients (Figshare) and
-> randomly attached to the TCGA labels, and the GBM cohort label (which determined part of the target) was an
-> input. The endpoint now returns `410 Gone`. Details: [reports/metrics/withdrawn/README.md](reports/metrics/withdrawn/README.md).
+Sulcus reads a single 2D T1-contrast MRI slice. It classifies the tumour as meningioma, glioma or pituitary,
+outlines it, and declines to answer when it is unsure or the input does not look like a training scan. Every
+number below comes from a held-out test split of **474 slices from 35 patients** that the model never saw in
+training. Each is reported with a patient-level bootstrap 95% CI, including where a target was missed.
+
+> **Withdrawn (2026-12-05): IDH / 1p/19q / survival ("virtual biopsy", DeepSurv).** Earlier versions reported
+> C-index 0.819 and IDH AUROC 0.918 on 810 TCGA patients. Those numbers are invalid: the imaging features
+> came from *different* patients and were randomly attached to the TCGA labels. The endpoint now returns
+> `410 Gone`. Details: [reports/metrics/withdrawn/README.md](reports/metrics/withdrawn/README.md).
 
 ---
 
-## What works today
+## What the demo shows
 
-| Component | What it does | Evidence |
-|---|---|---|
-| Patient-level splitting | 5-fold `StratifiedGroupKFold` by patient; a naive slice split would leak 179 of 181 test patients into training | [leakage_audit_comparison.json](reports/metrics/leakage_audit_comparison.json) |
-| DualHead network | ResNet-34 encoder + attention-gated U-Net decoder; classification + tumour mask from one 128×128 slice | [dual_head_net.py](src/models/dual_head_net.py) |
-| Safety layer | Temperature calibration, Mahalanobis embedding-distance OOD check, split conformal sets, selective prediction | [src/serving/](src/serving/) |
-| Robustness tests | Simulated bias field, Rician noise and motion artefacts | [physics_robustness_results.json](reports/metrics/physics_robustness_results.json) |
-| Serving | FastAPI + static frontend, async job queue, PDF report, DICOM PHI scrubber | [api/](api/) |
-
-### Results: 2D slice classifier
-
-Held-out test set: **474 slices from 35 patients** never seen in training (Figshare, Cheng et al.).
-
-| Metric | Value |
+| Page | What you can do |
 |---|---|
-| Accuracy | 88.2% (95% CI 81.0–93.7%) |
-| Balanced accuracy | 86.9% (78.1–93.3%) |
-| Macro F1 | 0.873 |
-| Macro AUROC | 0.978 |
-| Expected calibration error (15-bin, uncalibrated) | 0.039 |
-| Segmentation Dice (mean) | 0.528 (0.455–0.592) |
+| **Home** | Run the model live on curated test slices in a PACS-style viewer: drag to change window/level, press M/E/H to toggle the mask, ground truth and saliency. A scrolling walkthrough follows one slice through each decision step. A contact sheet shows all 474 test slices, coloured by outcome. |
+| **Explorer** | Open any held-out slice, re-run it on the server, and compare the prediction with the radiologist's mask. |
+| **Evidence** | Every metric with its CI, the calibration diagnostics, the OOD evaluation, and the v2 → v3 comparison. |
+| **Upload** | Analyse your own PNG/JPEG/DICOM slice. DICOM files are scrubbed of PHI before analysis. |
 
-Per class (recall): glioma 91.7%, pituitary 92.9%, meningioma 76.1% (meningioma ↔ glioma is the main confusion).
-Source: [benchmark_results.json](reports/metrics/benchmark_results.json).
+## Results (model v3)
 
-**Calibrated uncertainty (fitted on validation only).** Temperature (T = 0.78), the conformal threshold, the
-OOD threshold and the confidence threshold were all fitted on validation fold 0 (488 slices, 40 patients),
-then measured once on the test split, with patient-level bootstrap 95% CIs
-([slice_calibration.json](reports/metrics/slice_calibration.json), [calibrate_slice_model.py](scripts/calibrate_slice_model.py)):
+### Test split: 474 slices, 35 patients, read once
 
-| On the test split | Target | Measured (95% CI) |
-|---|---|---|
-| Conformal set coverage | 95% | 91.6% (85.2–96.3%), mean set size 1.07 |
-| Selective accuracy on accepted slices | 95% | 91.8% (84.8–97.0%) at 90.1% coverage |
-| ECE after temperature scaling | — | 0.045 (0.025–0.103), 0.051 before |
+| Metric | v2 (previous) | **v3 (current)** | v3 95% CI |
+|---|---|---|---|
+| Accuracy | 88.2% | **91.1%** | 84.0–96.7% |
+| Balanced accuracy | 86.9% | **90.3%** | 81.4–96.9% |
+| Macro F1 | 0.873 | **0.907** | — |
+| Macro AUROC | 0.978 | **0.984** | — |
+| Meningioma recall (hardest class) | 76.1% | **86.3%** | 67.2–99.1% |
+| Segmentation Dice (mean) | 0.528 | **0.781** | 0.712–0.841 |
+| Selective accuracy (accepted slices) | 91.8% | **95.1%** at 90.1% coverage | 90.0–98.6% |
+| Conformal set coverage (target 95%) | 91.6% | **92.2%**, mean set size 1.00 | 85.2–97.4% |
+| ECE after temperature scaling | 0.045 | 0.053 | 0.015–0.118 |
 
-Neither 95% target is met on test. The thresholds were not re-tuned on the test set to make them pass. The earlier
-"98.9% selective accuracy" was tuned on the test set and is superseded
-([reports/metrics/superseded/](reports/metrics/superseded/)). The CI gate enforces 90% regression floors, not 95%.
+Per-class recall: glioma 94.0%, pituitary 90.7%, meningioma 86.3%. Meningioma vs glioma is still the main
+confusion. Sources: [benchmark_results.json](reports/metrics/benchmark_results.json),
+[slice_calibration.json](reports/metrics/slice_calibration.json),
+[model_history.json](reports/metrics/model_history.json).
 
-**Out-of-distribution check.** The model is always confident: on random noise its median top-class probability is
-0.99. The first OOD check (logit energy) caught only 6–44% of non-MRI inputs. It was replaced by a Mahalanobis
-distance on the 512-d image embedding (class means and shared covariance from training folds 1–4, threshold = 95th
-percentile on validation). Same validation threshold, proxy OOD sets built offline
+### 5-fold patient-level cross-validation (test split not read)
+
+| Fold | Patients | Accuracy | Macro F1 | Dice |
+|---|---|---|---|---|
+| 0 | 40 | 97.3% | 0.961 | 0.770 |
+| 1 | 39 | 92.0% | 0.891 | 0.758 |
+| 2 | 39 | 97.3% | 0.968 | 0.833 |
+| 3 | 40 | 97.1% | 0.972 | 0.811 |
+| 4 | 40 | 95.9% | 0.949 | 0.743 |
+| **Mean ± SD** | | **95.9 ± 2.3%** | **0.948 ± 0.033** | **0.783 ± 0.038** |
+
+Source: [cv_v3.json](reports/metrics/cv_v3.json).
+
+### What changed from v2 to v3
+
+1. **Fixed an input-scaling bug.** v2 divided images that were already in [0, 1] by 255 again before ImageNet
+   normalisation, so the encoder saw almost-constant inputs. The fix is versioned (`preprocessing_version: 2` in the
+   serving manifest) so old bundles still load correctly.
+2. **New training recipe** ([train_slice_gpu.py](scripts/train_slice_gpu.py)):
+   - 256 px input instead of 128 px; full fine-tuning instead of frozen early layers; 40 epochs on GPU instead of 8 on CPU.
+   - AdamW with separate encoder and head learning rates, warm-up then cosine decay, EMA weights, bf16.
+   - Loss: class-weighted cross-entropy with label smoothing, plus BCE and soft Dice for the mask.
+   - Augmentation: affine transforms, gamma, contrast and noise.
+3. **Protocol.**
+   - The recipe was fixed with 5-fold CV first.
+   - The final model trains on folds 1–4 for a fixed 40 epochs, with no early stopping on the test split.
+   - Fold 0 is kept for calibration.
+   - The test split was evaluated once.
+4. **Class-conditional (Mondrian) conformal prediction** replaces one shared threshold. Meningioma, the class
+   with fewest slices, gets its own cut-off, which raised its set coverage from 78.6% to 86.3%.
+
+### What is still short, and why
+
+- **Test accuracy (91.1%) is below CV (95.9%).** The 35 test patients appear harder than the CV folds. Fold 1
+  (92.0%) shows the same spread. With 35 patients, the CI is about ±6 points.
+- **The 95% conformal and calibration targets are not met on test.** Calibration was fitted on fold 0, the
+  easiest fold (97.3% accuracy). Its thresholds are therefore too permissive for harder patients, and ECE got
+  slightly worse after temperature scaling. Planned fix: calibrate on out-of-fold predictions from all five
+  folds. This will be released as a disclosed v3.1, and the test split will not be used to choose it.
+- Nothing was re-tuned on the test set to make a number pass. The earlier "98.9% selective accuracy" was tuned
+  on test and has been superseded ([reports/metrics/superseded/](reports/metrics/superseded/)).
+
+### Out-of-distribution check
+
+The classifier is confident on everything (median top-class probability on noise images is 0.95), so a separate
+check is needed. The input is rejected when the squared Mahalanobis distance of its 512-d embedding to the
+nearest class mean is above the 95th percentile on validation. Results on proxy OOD sets
 ([evaluate_ood.py](scripts/evaluate_ood.py), [ood_evaluation.json](reports/metrics/ood_evaluation.json)):
 
-| Proxy OOD set | n | Energy (before) | Mahalanobis (now) |
-|---|---|---|---|
-| Natural photos | 140 | 44% | 68% |
-| Text and digits | 120 | 7% | 99% |
-| Textures | 112 | 30% | 100% |
-| Other medical images (retina, histology, cells) | 100 | 30% | 100% |
-| Synthetic shapes | 150 | 37% | 85% |
-| Noise and gradients | 100 | 6% | 98% |
-| Heavily corrupted MRI slices | 200 | 23% | 60% |
-| **Genuine test slices wrongly rejected** | 474 | 6.1% | **3.8%** |
+| Proxy OOD set | n | Softmax confidence (MSP) | Mahalanobis, v2 | **Mahalanobis, v3** |
+|---|---|---|---|---|
+| Natural photos | 140 | 71% | 68% | **100%** |
+| Text and digits | 120 | 79% | 99% | **100%** |
+| Textures | 112 | 84% | 100% | **100%** |
+| Other medical images (retina, histology, cells) | 100 | 64% | 100% | **100%** |
+| Synthetic shapes | 150 | 97% | 85% | **100%** |
+| Noise and gradients | 100 | 65% | 98% | **100%** |
+| Heavily corrupted MRI slices | 200 | 62% | 60% | **98.5%** |
+| **Genuine test slices wrongly rejected** | 474 | 12.0% | 3.8% | **9.9%** (CI 4.8–17.0%) |
 
-These are proxies: no T2/FLAIR, CT or other-organ MRI was available, so detection of the most likely real-world
+v3 catches far more unfamiliar inputs but also rejects more genuine slices (9.9% against a 5% design rate).
+That is the same fold-0 calibration problem described above.
+
+These are proxies. No T2/FLAIR, CT or other-organ MRI was available, so detection of the most likely real-world
 mistakes is unmeasured.
 
 ### Limitations (read before citing)
 
-- 2D single slices from one sequence and one hospital; no external test set.
-- Test set is 35 patients, so confidence intervals are wide (not yet reported).
-- Segmentation Dice of 0.53 is low for this dataset.
-- The meningioma / glioma / pituitary task is easier than real pre-operative questions (molecular status, grade).
-- The "eloquent cortex resectability" values come from fixed 2D coordinates without registration and are not validated.
+- These are 2D single slices from one sequence and one public dataset (Figshare, Cheng et al.). There is no
+  external test set.
+- With 35 test patients, every CI is wide.
+- Meningioma vs glioma on a single slice is easier than real pre-operative questions such as grade or molecular
+  status.
+- The "eloquent cortex resectability" values use fixed 2D coordinates without registration and are not validated.
 
 ---
+
+## Engineering
+
+| Component | What it does | Where |
+|---|---|---|
+| Patient-level splitting | `StratifiedGroupKFold` by patient. A naive slice split would leak 179 of 181 test patients into training. | [leakage_audit_comparison.json](reports/metrics/leakage_audit_comparison.json) |
+| DualHead network | ResNet-34 encoder plus an attention-gated U-Net decoder: class and mask from one pass. | [dual_head_net.py](src/models/dual_head_net.py) |
+| Safety layer | Temperature scaling, Mondrian conformal sets, Mahalanobis OOD, selective answering | [slice_service.py](src/serving/slice_service.py) |
+| Serving | ONNX Runtime, torch-free image, FastAPI. A parity script replays the test split through the production service. | [api/](api/), [verify_serving_parity.py](scripts/verify_serving_parity.py) |
+| Frontend | React + Vite: PACS viewer, scrollytelling walkthrough, test-set atlas | [web/](web/) |
+| Robustness | Simulated bias field, Rician noise and motion artefacts | [physics_robustness_results.json](reports/metrics/physics_robustness_results.json) |
+| Pipeline | DVC stages: CV → train → calibrate → export → OOD → explorer → history | [dvc.yaml](dvc.yaml) |
+| CI | Tests, a regression gate on test metrics, and the image published to GHCR | [.github/workflows/](.github/workflows/) |
+
+Serving latency ([onnx_benchmark.json](benchmarks/onnx_benchmark.json)): ONNX Runtime FP32 on CPU runs at
+22.4 ms p50 per slice, against 35.7 ms for PyTorch (measured on the 128 px model). INT8 is 75% smaller but about
+16× slower on this CPU and distorts the mask, so it is not used.
 
 ## Run locally
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-serve.txt
+cd web && npm ci && npm run build && cd ..
 uvicorn api.app:app --host 0.0.0.0 --port 8000
 # open http://localhost:8000
 ```
 
 ```bash
-curl -X POST "http://localhost:8000/api/v1/diagnose" -F "file=@frontend/samples/glioma_sample.png"
+curl -X POST "http://localhost:8000/api/v2/slice/analyze" -F "file=@web/public/samples/glioma_sample.png"
+```
+
+Reproduce the model (requires the Figshare dataset in `data/` and a CUDA GPU):
+
+```bash
+python scripts/train_slice_gpu.py --cv       # 5-fold CV -> reports/metrics/cv_v3.json
+python scripts/train_slice_gpu.py --final    # folds 1-4 -> models/checkpoints/
+python scripts/calibrate_slice_model.py      # fit on fold 0, read test once
+python scripts/export_serving_bundle.py && python scripts/evaluate_ood.py
 ```
 
 ### Sign-in
 
 - **Guest** sign-in is always available and is read-only.
-- **Attending** sign-in (notes, deleting registry records, audit log) needs an access code. Set it on the server:
-  `SULCUS_ATTENDING_ACCESS_CODE=<code>`. If unset, attending sign-in is disabled.
-- Set `SULCUS_SESSION_SECRET` to a long random value in any deployment. If unset, a random secret is generated
-  at start-up and sessions end when the server restarts. Sessions expire after 8 hours.
+- **Attending** sign-in (notes, deleting registry records, audit log) needs `SULCUS_ATTENDING_ACCESS_CODE` set on the server.
+- Set `SULCUS_SESSION_SECRET` to a long random value in any deployment. Sessions expire after 8 hours.
 
 ### Tests and regression gate
 
 ```bash
 python -m pytest tests/ --ignore=tests/locustfile.py -q
+cd web && npx vitest run
 python scripts/ci_regression_gate.py
 ```
 
----
-
 ## Deployment
 
-Target: Azure Container Apps (scale to zero) with Azure Blob and Table Storage, in resource group
-`rg-sulcus-clinical-ai`. Infrastructure: [infra/terraform/](infra/terraform/). The cost-saving deployment plan
-(GHCR instead of ACR, log caps, budget alerts, built-in auth) is in [docs/REBUILD_PLAN.md](docs/REBUILD_PLAN.md).
-
-Measured serving benchmarks ([onnx_benchmark.json](benchmarks/onnx_benchmark.json)): ONNX Runtime FP32 on CPU
-22.4 ms p50 per slice vs PyTorch 35.7 ms. INT8 quantisation is 75% smaller but ~16× slower on this CPU and
-distorts the mask, so it is not used.
+The demo runs on Azure Container Apps (scales to zero) in `rg-sulcus-clinical-ai`. Audit events and patient
+records are stored in Azure Table Storage. The image is built by GitHub Actions and published to GHCR as
+`ghcr.io/aadityauniyal/sulcus-serving:<commit>`. Infrastructure: [infra/terraform/](infra/terraform/).
 
 ## Documents
 
-- [Rebuild plan](docs/REBUILD_PLAN.md)
 - [Model card](docs/MODEL_CARD.md)
+- [Rebuild plan (3D glioma pipeline)](docs/REBUILD_PLAN.md)
 - [Validation notes](docs/CLINICAL_VALIDATION.md)
 - [CLAIM checklist](docs/CLAIM_CHECKLIST.md)
 - [API reference](docs/API_REFERENCE.md)

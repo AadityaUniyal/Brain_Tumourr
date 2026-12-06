@@ -7,11 +7,11 @@ writes:
                                        Mahalanobis distance, Dice against the expert mask) plus aggregate analyses
                                        computed from those records: reliability bins, a risk-coverage curve, per-class
                                        (Mondrian-style) conformal coverage, Dice and OOD-distance histograms.
-  reports/explorer/test_explorer.npz   the 128x128 model-input image of each slice (uint8) and its expert mask
+  reports/explorer/test_explorer.npz   the model-grid input image of each slice (uint8) and its expert mask
                                        (bit-packed), so the UI can show the slice, overlay the ground truth, and send
                                        it back through the live model.
 
-The images are the model-grid (128x128) rendering of the Figshare brain tumour dataset (Cheng et al., CC BY 4.0);
+The images are the model-grid rendering of the Figshare brain tumour dataset (Cheng et al., CC BY 4.0);
 patient ids are replaced with P01..Pnn. Also checks that re-analysing the stored 8-bit model-grid image (the explorer's "re-run live" path,
 SliceService.analyze_model_grid) gives the same answer as the original .mat file, and records the agreement.
 
@@ -71,7 +71,7 @@ def main() -> int:
         img01 = cv2.resize(svc.preprocessor.normalize(raw.astype(np.float32)), svc.size, interpolation=cv2.INTER_AREA)
         slice_u8 = np.clip(np.rint(img01 * 255.0), 0, 255).astype(np.uint8)
         pred_mask = _decode_data_uri(out["images"]["mask_png"]) > 127
-        gt128 = cv2.resize(np.asarray(gt_mask, np.uint8), svc.size, interpolation=cv2.INTER_NEAREST) > 0
+        gt_grid = cv2.resize(np.asarray(gt_mask, np.uint8), svc.size, interpolation=cv2.INTER_NEAREST) > 0
         h, w = raw.shape
 
         # The explorer re-runs a stored slice on the model grid (8-bit); check it agrees with the original file.
@@ -96,11 +96,11 @@ def main() -> int:
             "is_ood": out["decision"]["ood"]["is_ood"],
             "correct": p["label"] == truth,
             "covered": truth in p["conformal_set"],
-            "dice": round(_dice(pred_mask, gt128), 4),
+            "dice": round(_dice(pred_mask, gt_grid), 4),
             "native_size": [int(w), int(h)],
         })
         images.append(slice_u8)
-        gts.append(np.packbits(gt128.astype(np.uint8), axis=None))
+        gts.append(np.packbits(gt_grid.astype(np.uint8), axis=None))
         if (i + 1) % 50 == 0:
             print(f"{i + 1}/{len(test)}")
 
@@ -156,10 +156,12 @@ def main() -> int:
     }
     payload = {
         "description": "Held-out test split (never used for training or calibration), analysed by the deployed serving model.",
-        "source": "Figshare brain tumour dataset (Cheng et al., CC BY 4.0); 128x128 model-grid renderings; patient ids aliased.",
+        "source": f"Figshare brain tumour dataset (Cheng et al., CC BY 4.0); {svc.size[0]}x{svc.size[1]} model-grid renderings; patient ids aliased.",
         "model": {"model_id": svc.manifest["model_id"], "sha256": svc.manifest["checkpoint_sha256"]},
         "classes": classes,
-        "thresholds": {"confidence": svc.confidence_threshold, "ood": svc.ood_threshold, "coverage_target": svc.coverage_target},
+        "grid": list(svc.size),
+        "thresholds": {"confidence": svc.confidence_threshold, "ood": svc.ood_threshold, "coverage_target": svc.coverage_target,
+                       "conformal_q_hat": dict(zip(svc.class_names, (round(float(q), 6) for q in svc.q_hat_vec)))},
         "summary": summary,
         "analysis": {
             "reliability": bins,

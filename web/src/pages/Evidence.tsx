@@ -2,6 +2,7 @@ import { api } from '../api/client';
 import type { Evidence as EvidenceT, Pipeline3dRow } from '../api/types';
 import { ConfusionMatrix, HBar } from '../components/Charts';
 import { Dumbbell, ForestPlot } from '../components/Viz';
+import { Progress } from '../components/Progress';
 import { ErrorBlock, Loading } from '../components/Status';
 import { normalisePipeline3d, num, pct, withCI } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
@@ -67,6 +68,7 @@ export function EvidenceView({ e }: { e: EvidenceT }) {
     <div className="report">
       <nav className="toc" aria-label="On this page">
         <ol>
+          {sm.history && sm.history.length > 1 && <li><a href="#hist-ev">v2 → v3</a></li>}
           <li><a href="#slice-ev">Test-set results</a></li>
           <li><a href="#sel-ev">Uncertainty &amp; abstention</a></li>
           {sm.leakage && <li><a href="#leak-ev">Leakage check</a></li>}
@@ -92,6 +94,16 @@ export function EvidenceView({ e }: { e: EvidenceT }) {
           hi={1}
         />
       </section>
+      {sm.history && sm.history.length > 1 && (
+        <section className="panel" aria-labelledby="hist-ev">
+          <h2 id="hist-ev">What retraining changed</h2>
+          <p className="small muted">
+            Same network, same untouched test split, each model calibrated on the same validation fold. The difference is the training recipe
+            and a preprocessing fix.
+          </p>
+          <Progress history={sm.history} />
+        </section>
+      )}
       <section className="panel" aria-labelledby="slice-ev">
         <h2 id="slice-ev">2D slice model (held-out test set)</h2>
         <p>

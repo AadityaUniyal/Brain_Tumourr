@@ -75,10 +75,12 @@ def main() -> None:
     model = DualHeadBrainTumorNet(num_classes=3, pretrained=False)
     model.load_state_dict(ckpt["model_state_dict"])
     model.eval()
+    h, w = (int(v) for v in ckpt.get("target_size", (128, 128)))
+    preprocessing_version = int(ckpt.get("preprocessing_version", 1))
 
     torch.onnx.export(
         FourOutputWrapper(model).eval(),
-        torch.randn(1, 3, 128, 128),
+        torch.randn(1, 3, h, w),
         str(onnx_path),
         export_params=True,
         opset_version=17,
@@ -103,7 +105,7 @@ def main() -> None:
     rng = np.random.default_rng(0)
     max_logit_diff, max_seg_diff, max_cam_diff = 0.0, 0.0, 0.0
     for i in range(6):
-        x = rng.normal(size=(1, 3, 128, 128)).astype(np.float32) * (0.5 + i * 0.3)
+        x = rng.normal(size=(1, 3, h, w)).astype(np.float32) * (0.5 + i * 0.3)
         logits, seg, emb, conv = sess.run(None, {"mri_tensor": x})
         with torch.no_grad():
             ref = model(torch.from_numpy(x))
@@ -135,9 +137,10 @@ def main() -> None:
     shutil.copyfile(OOD_STATS, OUT_DIR / "slice_ood.npz")
 
     manifest = {
-        "model_id": "neurovision-dualhead-v2",
+        "model_id": "neurovision-dualhead-v3" if preprocessing_version >= 2 else "neurovision-dualhead-v2",
         "class_names": ["Meningioma", "Glioma", "Pituitary"],
-        "input_size": [128, 128],
+        "input_size": [h, w],
+        "preprocessing_version": preprocessing_version,
         "checkpoint_sha256": ckpt_sha,
         "onnx_sha256": sha256(onnx_path),
         "head_sha256": sha256(head_path),

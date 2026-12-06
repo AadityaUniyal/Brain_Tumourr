@@ -19,7 +19,7 @@ function cssVar(name: string, fallback: string) {
 
 function hexToRgb(hex: string): [number, number, number] {
   const m = hex.replace('#', '').match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
-  return m ? [parseInt(m[1] ?? '0', 16), parseInt(m[2] ?? '0', 16), parseInt(m[3] ?? '0', 16)] : [198, 243, 107];
+  return m ? [parseInt(m[1] ?? '0', 16), parseInt(m[2] ?? '0', 16), parseInt(m[3] ?? '0', 16)] : [215, 255, 94];
 }
 
 // Perceptually ordered blue→yellow→red ramp used when the CAM arrives as a grayscale image.
@@ -144,7 +144,7 @@ export function SliceCanvas({ result, truthMaskUrl }: Props) {
     ])
       .then(([slice, mask, cam, truth]) => {
         if (cancelled) return;
-        const prepared = prepareOverlays(mask, cam, w, h, cssVar('--seg-3', '#c6f36b'));
+        const prepared = prepareOverlays(mask, cam, w, h, cssVar('--seg-3', '#d7ff5e'));
         const truthLayer = truth ? outline(truth, w, h, cssVar('--truth', '#4cc9f0')) : null;
         if (prepared) setLayers({ slice, mask: prepared.maskCanvas, cam: prepared.camCanvas, truth: truthLayer });
       })

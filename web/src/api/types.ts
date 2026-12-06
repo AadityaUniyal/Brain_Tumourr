@@ -64,7 +64,15 @@ export interface SliceModelEvidence {
     fitted_on: string;
     note: string;
     /** Validation-fitted decision parameters (absent in older API builds). */
-    calibration?: { temperature: number; conformal_q_hat: number; confidence_threshold: number; ood_threshold: number };
+    calibration?: {
+      temperature: number;
+      conformal_q_hat: number;
+      conformal_method?: string;
+      conformal_q_hat_per_class?: Record<string, number> | null;
+      confidence_threshold: number;
+      ood_threshold: number;
+    };
+    per_class_coverage?: Record<string, MetricCI | null>;
   };
   ood: {
     method: string;
@@ -74,6 +82,27 @@ export interface SliceModelEvidence {
   } | null;
   bootstrap: { unit: string; replicates: number; interval: string } | null;
   leakage: { patient_split_leakage_pct: number; naive_split_leakage_pct: number } | null;
+  /** Earlier deployed models, oldest first, with test metrics from the same split (absent in older API builds). */
+  history?: ModelHistoryEntry[] | null;
+}
+
+export interface ModelHistoryEntry {
+  model_id: string;
+  label: string;
+  summary: string;
+  test: Partial<Record<
+    | 'accuracy'
+    | 'balanced_accuracy'
+    | 'macro_f1'
+    | 'recall_meningioma'
+    | 'conformal_coverage'
+    | 'conformal_coverage_meningioma'
+    | 'selective_accuracy'
+    | 'selective_coverage'
+    | 'dice_mean'
+    | 'ece',
+    number
+  >>;
 }
 
 /**
@@ -289,7 +318,9 @@ export interface Explorer {
   source: string;
   model: { model_id: string; sha256: string };
   classes: string[];
-  thresholds: { confidence: number; ood: number; coverage_target: number };
+  /** Model input grid [h, w] (absent in older builds, which used 128 x 128). */
+  grid?: [number, number];
+  thresholds: { confidence: number; ood: number; coverage_target: number; conformal_q_hat?: Record<string, number> | number };
   summary: {
     n: number;
     patients: number;

@@ -3,8 +3,8 @@
   "organization": "NeuroVision Clinical AI Consortium",
   "active_production_models": [
     {
-      "model_id": "neurovision-dualhead-v2",
-      "version": "2.0.0",
+      "model_id": "neurovision-dualhead-v3",
+      "version": "3.0.0",
       "model_class": "DualHeadBrainTumorNet",
       "task": "Semantic Segmentation + Multi-class Classification",
       "input_modalities": [
@@ -12,8 +12,8 @@
       ],
       "input_resolution": [
         3,
-        128,
-        128
+        256,
+        256
       ],
       "output_classes": [
         "Meningioma",
@@ -21,24 +21,25 @@
         "Pituitary"
       ],
       "checkpoint_relpath": "models/checkpoints/neurovision_dualhead_best.pt",
-      "sha256": "728e97161aabc3b49d9a571d85cf5b47e17a157557e25b67f5a0ad40b29e94bd",
+      "sha256": "cbd1fcc78a12e18fbb5494eb32b99889e6a3c6fadaa057ce6d12d74e668bacf4",
       "status": "Production-Active",
       "benchmark_metrics": {
-        "macro_auroc": 0.9775,
-        "accuracy": 0.8819,
-        "balanced_accuracy": 0.8688,
-        "macro_f1": 0.8729,
-        "expected_calibration_error": 0.039,
-        "mean_dice_score": 0.5276,
+        "macro_auroc": 0.9845,
+        "accuracy": 0.9114,
+        "balanced_accuracy": 0.9035,
+        "macro_f1": 0.9068,
+        "expected_calibration_error": 0.0512,
+        "mean_dice_score": 0.7812,
         "patient_leakage_rate": 0.0
-      }
+      },
+      "training": "scripts/train_slice_gpu.py --final --epochs 40 (folds 1-4; fold 0 held for calibration)"
     }
   ],
   "governance": {
     "zero_leakage_enforced": true,
     "conformal_risk_controlled": true,
     "clinical_guideline_alignment": "Research prototype; not a medical device",
-    "last_audit_timestamp": "2026-12-05T00:00:00Z"
+    "last_audit_timestamp": "2026-12-06T00:00:00Z"
   },
   "withdrawn_models": [
     {

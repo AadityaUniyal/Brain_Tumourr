@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api/client';
-import type { Evidence, Explorer } from '../api/types';
-import { Mosaic } from '../components/Mosaic';
-import { ScanHero } from '../components/ScanHero';
-import { CiBar } from '../components/Viz';
+import type { Evidence, Explorer, MetricCI } from '../api/types';
+import { ContactSheet } from '../components/ContactSheet';
+import { DecisionStory } from '../components/DecisionStory';
+import { LightboxHero } from '../components/LightboxHero';
+import { Progress } from '../components/Progress';
 import { pct } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
 import { useMeta } from '../lib/MetaContext';
@@ -14,72 +15,71 @@ import type { ModelStatus } from '../api/types';
 
 const STATUS_TEXT: Record<ModelStatus, string> = { active: 'active', not_trained: 'not trained yet', withdrawn: 'withdrawn' };
 
-function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
+function Reveal({ children, className = '', as: Tag = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'header' }) {
   const ref = useReveal<HTMLDivElement>();
   return (
-    <div ref={ref} className={`reveal ${className}`}>
+    <Tag ref={ref} className={`reveal ${className}`}>
       {children}
+    </Tag>
+  );
+}
+
+function SectionHead({ index, kicker, title, children }: { index: string; kicker: string; title: ReactNode; children?: ReactNode }) {
+  return (
+    <Reveal as="header" className="shead">
+      <span className="shead__index num">{index}</span>
+      <span className="shead__kicker">{kicker}</span>
+      <h2>{title}</h2>
+      {children && <div className="shead__body">{children}</div>}
+    </Reveal>
+  );
+}
+
+/** A headline figure set large, with its 95% interval drawn under it. */
+function Figure({ label, m, target, digits = 1, note }: { label: string; m: MetricCI | null | undefined; target?: number; digits?: number; note?: ReactNode }) {
+  if (!m) return null;
+  const lo = Math.min(m.ci_low ?? m.value, target ?? 1, 0.6);
+  const x = (v: number) => `${(((v - lo) / (1 - lo)) * 100).toFixed(2)}%`;
+  return (
+    <div className="fig">
+      <span className="fig__label">{label}</span>
+      <span className="fig__value">{pct(m.value, digits)}</span>
+      <span className="fig__ci" aria-hidden="true">
+        {m.ci_low != null && m.ci_high != null && <span className="fig__band" style={{ left: x(m.ci_low), width: `calc(${x(m.ci_high)} - ${x(m.ci_low)})` }} />}
+        <span className="fig__dot" style={{ left: x(m.value) }} />
+        {target != null && <span className="fig__target" style={{ left: x(target) }} title={`target ${pct(target, 0)}`} />}
+      </span>
+      <span className="fig__note small">
+        {m.ci_low != null && m.ci_high != null ? <>95% CI {pct(m.ci_low, digits)}–{pct(m.ci_high, digits)}</> : null}
+        {note ? <> · {note}</> : null}
+      </span>
     </div>
   );
 }
 
-const Icon = {
-  input: <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="2.5" y="2.5" width="13" height="13" rx="2" fill="none" stroke="currentColor" strokeWidth="1.4" /><circle cx="9" cy="9" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>,
-  net: <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 4h4v4H3zM11 2h4v4h-4zM11 12h4v4h-4zM7 6l4-2M7 6l4 8" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>,
-  temp: <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.5v8.2a2.8 2.8 0 1 1-1.6 0V2.5a.8.8 0 0 1 1.6 0z" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>,
-  set: <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 3C3.5 3 4 9 2 9c2 0 1.5 6 4 6M12 3c2.5 0 2 6 4 6-2 0-1.5 6-4 6" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>,
-  ood: <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="9" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="2 2" /><circle cx="15" cy="4" r="1.6" fill="currentColor" /></svg>,
-  gate: <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 9h5l2-4 2 8 2-4h3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" /></svg>,
-};
-
-function MetricsBand({ e, ex }: { e: Evidence; ex: Explorer | null }) {
+function Results({ e, ex }: { e: Evidence; ex: Explorer | null }) {
   const sm = e.slice_model;
   const u = sm.uncertainty;
+  const men = u.per_class_coverage?.Meningioma ?? (ex ? { value: ex.analysis.per_class.Meningioma?.conformal_coverage ?? 0, ci_low: null, ci_high: null } : null);
   return (
-    <div className="metrics-band">
-      <div className="metric">
-        <span className="metric__label">Accuracy, all test slices</span>
-        <span className="metric__value">{pct(sm.overall.accuracy.value)}</span>
-        <CiBar m={sm.overall.accuracy} lo={0.6} label="Accuracy" />
-        <span className="metric__ci">95% CI {pct(sm.overall.accuracy.ci_low ?? 0)}–{pct(sm.overall.accuracy.ci_high ?? 0)}</span>
-      </div>
-      <div className="metric">
-        <span className="metric__label">Accuracy when it answers</span>
-        <span className="metric__value">{pct(u.selective_accuracy.value)}</span>
-        <CiBar m={u.selective_accuracy} lo={0.6} target={u.selective_target_accuracy} label="Selective accuracy" />
-        <span className="metric__ci">
-          answers {pct(u.selective_coverage.value, 0)} · target {pct(u.selective_target_accuracy, 0)}, not met
-        </span>
-      </div>
-      <div className="metric">
-        <span className="metric__label">Conformal set holds the truth</span>
-        <span className="metric__value">{pct(u.conformal_coverage.value)}</span>
-        <CiBar m={u.conformal_coverage} lo={0.6} target={u.conformal_target_coverage} label="Conformal coverage" />
-        <span className="metric__ci">
-          {ex ? <>meningioma only {pct(ex.analysis.per_class.Meningioma?.conformal_coverage ?? 0)}</> : <>target {pct(u.conformal_target_coverage, 0)}</>}
-        </span>
-      </div>
-      <div className="metric">
-        <span className="metric__label">Calibration error (ECE)</span>
-        <span className="metric__value">{sm.overall.ece_after_temperature.value.toFixed(3)}</span>
-        <span className="metric__ci">
-          95% CI {sm.overall.ece_after_temperature.ci_low?.toFixed(3)}–{sm.overall.ece_after_temperature.ci_high?.toFixed(3)}
-        </span>
-        <span className="metric__note">after temperature scaling</span>
-      </div>
-      {sm.ood && (
-        <div className="metric">
-          <span className="metric__label">Genuine slices wrongly rejected as OOD</span>
-          <span className="metric__value">{pct(sm.ood.test_false_rejection.value)}</span>
-          <span className="metric__ci">
-            95% CI {pct(sm.ood.test_false_rejection.ci_low ?? 0)}–{pct(sm.ood.test_false_rejection.ci_high ?? 0)}
-          </span>
-          <span className="metric__note">Mahalanobis check on 512-d features</span>
-        </div>
-      )}
+    <div className="figs">
+      <Figure label="Accuracy, every test slice" m={sm.overall.accuracy} />
+      <Figure label="Accuracy when it answers" m={u.selective_accuracy} target={u.selective_target_accuracy} note={<>answers {pct(u.selective_coverage.value, 0)}</>} />
+      <Figure label="Set contains the truth" m={u.conformal_coverage} target={u.conformal_target_coverage} note={<>mean size {u.conformal_mean_set_size.value.toFixed(2)}</>} />
+      <Figure label="Meningioma set coverage" m={men} target={u.conformal_target_coverage} note="hardest class" />
     </div>
   );
 }
+
+const SPEC: [string, ReactNode][] = [
+  ['Data', 'Figshare brain tumour MRI (Cheng et al.), 3,064 T1-CE slices, 233 patients, patient-level 5-fold split + held-out test'],
+  ['Model', 'ResNet-34 encoder · classification head · attention-gated U-Net decoder'],
+  ['Uncertainty', 'Temperature scaling · class-conditional split conformal · Mahalanobis OOD · selective answering'],
+  ['Statistics', 'Patient-level bootstrap, 2,000 replicates, 95% percentile intervals'],
+  ['Serving', 'ONNX Runtime + NumPy, no PyTorch at serve time; logits and Grad-CAM parity-checked against PyTorch'],
+  ['Pipeline', 'DVC stages from raw data to serving bundle; CI regression gates on leakage, accuracy, calibration, coverage, OOD'],
+  ['Cloud', 'Azure Container Apps (scale to zero) · GHCR image built and smoke-tested by GitHub Actions · Azure Table audit log'],
+];
 
 export default function Home() {
   useTitle('');
@@ -90,266 +90,179 @@ export default function Home() {
   const ex = explorer.status === 'ok' ? explorer.data : null;
   const cal = ev?.slice_model.uncertainty.calibration;
   const leak = ev?.slice_model.leakage;
+  const history = ev?.slice_model.history;
   const errors = ex ? ex.records.filter((r) => !r.correct) : [];
   const caught = errors.filter((r) => !r.accepted).length;
 
   return (
     <div className="home">
-      {/* ------------------------------------------------------------------ hero */}
-      <section className="hero">
-        <div className="container hero__grid">
-          <div>
-            <p className="eyebrow">Brain tumour MRI · research prototype</p>
-            <h1>
-              A tumour classifier that knows when to say <span className="accent">“I’m not sure.”</span>
-            </h1>
-            <p className="lede">
-              Sulcus reads one contrast-enhanced T1 MRI slice, names the likely tumour (meningioma, glioma or pituitary), outlines it
-              and measures it. Every answer carries calibrated probabilities, a conformal prediction set and an out-of-distribution check,
-              and when any of them says the case is unclear, it <strong>abstains</strong> and sends it to a human instead of guessing.
-            </p>
-            <div className="hero__ctas">
-              <Link to="/slice" className="btn btn--primary btn--large">
-                Analyse a slice <span className="arrow" aria-hidden="true">→</span>
-              </Link>
-              <Link to="/explorer" className="btn btn--large">
-                Explore {ex ? ex.summary.n : 474} test slices
-              </Link>
-            </div>
-            <ul className="hero__facts">
-              <li>ONNX Runtime, no PyTorch at serve time</li>
-              <li>Patient-level splits</li>
-              <li>Bootstrap 95% CIs</li>
-            </ul>
-          </div>
-          <ScanHero explorer={ex} />
-        </div>
-      </section>
+      <LightboxHero explorer={ex} temperature={cal?.temperature} />
 
-      {/* ---------------------------------------------------------------- metrics */}
-      <section className="container" aria-labelledby="numbers-title">
-        <div className="section-title">
-          <h2 id="numbers-title" className="visually-hidden">Headline numbers</h2>
-          <p className="small muted" style={{ margin: 0 }}>
-            Measured once on {ev ? ev.slice_model.test_set.slices : 474} held-out slices from {ev ? ev.slice_model.test_set.patients : 35} patients
-            the model never saw. Thresholds were fitted on a separate validation fold.
-          </p>
-          <Link to="/evidence" className="small">Full evidence →</Link>
-        </div>
-        {ev ? <MetricsBand e={ev} ex={ex} /> : <div className="skeleton" style={{ height: 150 }} />}
-      </section>
-
-      {/* --------------------------------------------------------------- pipeline */}
-      <section className="section">
-        <div className="container">
-          <Reveal className="section__head">
-            <h2>How a decision is made</h2>
-            <p>
-              Six steps from pixels to an answer. Four of them are about uncertainty: the network’s raw scores are calibrated, turned into a
-              set of plausible classes, checked for unfamiliar inputs, and only then allowed to become an answer.
-            </p>
-          </Reveal>
-          <Reveal>
-            <ol className="pipeline" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-              <li className="pipeline__step">
-                <span className="pipeline__icon">{Icon.input}</span>
-                <h3>Read &amp; normalise</h3>
-                <p>PNG, JPEG, DICOM, NIfTI or MAT. Min-max intensity, area-resampled to the model grid. Spacing comes from DICOM tags when present.</p>
-                <span className="pipeline__param">128 × 128 · INTER_AREA</span>
-              </li>
-              <li className="pipeline__step">
-                <span className="pipeline__icon">{Icon.net}</span>
-                <h3>Dual-head CNN</h3>
-                <p>One encoder, two heads: a 3-class classifier and a tumour segmentation decoder, exported to ONNX with parity checks.</p>
-                <span className="pipeline__param">logits · mask · 512-d embedding</span>
-              </li>
-              <li className="pipeline__step">
-                <span className="pipeline__icon">{Icon.temp}</span>
-                <h3>Temperature scaling</h3>
-                <p>Rescales overconfident logits so a stated 90% behaves like 90%. Fitted on validation only.</p>
-                <span className="pipeline__param">T = {cal ? cal.temperature.toFixed(3) : '…'}</span>
-              </li>
-              <li className="pipeline__step">
-                <span className="pipeline__icon">{Icon.set}</span>
-                <h3>Conformal set</h3>
-                <p>Every class whose score clears a split-conformal threshold. One class means a clear answer; two or more means ambiguity.</p>
-                <span className="pipeline__param">q̂ = {cal ? cal.conformal_q_hat.toFixed(3) : '…'} · target 95%</span>
-              </li>
-              <li className="pipeline__step pipeline__step--gate">
-                <span className="pipeline__icon">{Icon.ood}</span>
-                <h3>Familiarity check</h3>
-                <p>Mahalanobis distance of the image’s features to the training data. Photos, text, other scans and noise land far away.</p>
-                <span className="pipeline__param">distance ≤ {cal ? cal.ood_threshold.toFixed(1) : '…'}</span>
-              </li>
-              <li className="pipeline__step pipeline__step--gate">
-                <span className="pipeline__icon">{Icon.gate}</span>
-                <h3>Answer or abstain</h3>
-                <p>Answer only if the set has one class, confidence clears the bar, and the input looks familiar. Otherwise: human review.</p>
-                <span className="pipeline__param">confidence ≥ {cal ? cal.confidence_threshold.toFixed(2) : '…'}</span>
-              </li>
-            </ol>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ----------------------------------------------------------------- mosaic */}
-      <section className="section section--line">
-        <div className="container">
-          <Reveal className="section__head">
-            <h2>Every test slice, at a glance</h2>
-            <p>
-              Each square is one held-out slice, coloured by what the deployed rule did with it.
-              {ex && (
-                <>
-                  {' '}
-                  The top-ranked class is wrong on {errors.length} slices; abstaining catches {caught} of them, and {errors.length - caught} still
-                  go out as confident wrong answers. That gap is why this is a research prototype.
-                </>
-              )}{' '}
-              Click any square to inspect it.
-            </p>
-          </Reveal>
-          {ex ? <Mosaic explorer={ex} /> : explorer.status === 'error' ? <p className="muted">The test-set explorer is unavailable.</p> : <div className="skeleton" style={{ height: 260 }} />}
-        </div>
-      </section>
-
-      {/* ---------------------------------------------------------------- honesty */}
-      <section className="section section--line">
-        <div className="container">
-          <Reveal className="section__head">
-            <h2>Built to be checked, not believed</h2>
-            <p>
-              A leaky split or an untested claim makes any number meaningless. These are the checks that shaped what this project reports, and
-              what it stopped reporting.
-            </p>
-          </Reveal>
-          <div className="two-col">
-            <Reveal>
-              {leak ? (
-                <div className="leak">
-                  <div className="leak__item leak__item--bad">
-                    <div className="leak__num">{leak.naive_split_leakage_pct.toFixed(1)}%</div>
-                    <p className="small" style={{ margin: 0 }}>
-                      of test patients also appear in training under a naive slice-level split. Every metric would be inflated.
-                    </p>
-                  </div>
-                  <div className="leak__item leak__item--good">
-                    <div className="leak__num">{leak.patient_split_leakage_pct.toFixed(1)}%</div>
-                    <p className="small" style={{ margin: 0 }}>
-                      leakage with the patient-level split used here. Enforced by a CI regression gate on every push.
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="skeleton" style={{ height: 170 }} />
-              )}
-            </Reveal>
-            <Reveal>
-              <div className="withdrawn-note">
-                <h3>Withdrawn: the “virtual biopsy” model</h3>
-                <p className="small">
-                  An earlier model reported IDH, 1p/19q and survival predictions on TCGA patients. Those results were invalid: imaging
-                  features came from <em>different</em> patients and were randomly attached to TCGA labels, and the cohort label was given
-                  to the model as an input. It is withdrawn and its numbers are not shown. A patient-matched 3D pipeline is being built to
-                  replace it.
-                </p>
-                <Link to="/evidence#wd-ev" className="small">What was withdrawn →</Link>
+      {ev && (
+        <div className="ticker" aria-label="Model at a glance">
+          <div className="ticker__track">
+            {[0, 1].map((k) => (
+              <div key={k} className="ticker__set" aria-hidden={k === 1 ? 'true' : undefined}>
+                <span>{ex?.model.model_id ?? 'neurovision'}</span>
+                <span>sha {ex?.model.sha256.slice(0, 10)}</span>
+                <span>
+                  test accuracy <b>{pct(ev.slice_model.overall.accuracy.value)}</b>
+                </span>
+                <span>
+                  {ev.slice_model.test_set.slices} slices · {ev.slice_model.test_set.patients} unseen patients
+                </span>
+                <span>
+                  set coverage <b>{pct(ev.slice_model.uncertainty.conformal_coverage.value)}</b>
+                </span>
+                <span>Dice {ev.slice_model.segmentation.dice.value.toFixed(2)}</span>
+                <span>served from Azure · Southeast Asia</span>
+                <span>ONNX Runtime · CPU</span>
               </div>
-            </Reveal>
+            ))}
           </div>
+        </div>
+      )}
+
+      <section className="sect" aria-labelledby="results-title">
+        <div className="container">
+          <SectionHead index="01" kicker="Results" title={<span id="results-title">Measured once, on patients it never saw.</span>}>
+            <p>
+              {ev ? ev.slice_model.test_set.slices : 474} slices from {ev ? ev.slice_model.test_set.patients : 35} held-out patients. Every threshold was
+              fitted on a separate validation fold; the test split was read once. Intervals resample patients, not slices.
+            </p>
+          </SectionHead>
+          {ev ? <Results e={ev} ex={ex} /> : <div className="skeleton" style={{ height: 180 }} />}
+          {history && history.length > 1 && (
+            <Reveal className="progress-wrap">
+              <h3 className="sub">What retraining changed</h3>
+              <Progress history={history} />
+            </Reveal>
+          )}
+          <p className="sect__more">
+            <Link to="/evidence">Full evidence: per-class metrics, calibration, OOD tests →</Link>
+          </p>
         </div>
       </section>
 
-      {/* ------------------------------------------------------------ engineering */}
-      <section className="section section--line">
+      <section className="sect sect--dark" aria-labelledby="story-title">
         <div className="container">
-          <Reveal className="section__head">
-            <h2>Engineering</h2>
-            <p>Small, reproducible and cheap to run: a research model treated like a production service.</p>
-          </Reveal>
-          <div className="card-grid">
-            <Reveal className="feature">
-              <span className="feature__kicker">Serving</span>
-              <span className="feature__big">~60 ms</span>
-              <h3>Torch-free inference</h3>
-              <p>ONNX Runtime and NumPy only: the PyTorch checkpoint is exported with logits and Grad-CAM parity checks to 1e-6. About 230 MB of memory, measured locally.</p>
-            </Reveal>
-            <Reveal className="feature">
-              <span className="feature__kicker">CI</span>
-              <span className="feature__big">9 gates</span>
-              <h3>Regression floors</h3>
-              <p>Leakage, AUROC, accuracy, ECE, selective accuracy, conformal coverage, OOD false rejection, worst-case OOD detection and B1 robustness block a merge if they slip.</p>
-            </Reveal>
-            <Reveal className="feature">
-              <span className="feature__kicker">Statistics</span>
-              <span className="feature__big">2,000×</span>
-              <h3>Patient-level bootstrap</h3>
-              <p>Confidence intervals resample patients, not slices, so correlated slices from one person don’t fake precision.</p>
-            </Reveal>
-            <Reveal className="feature">
-              <span className="feature__kicker">Cloud</span>
-              <span className="feature__big">0 → 1</span>
-              <h3>Azure Container Apps</h3>
-              <p>One slim image built and smoke-tested by GitHub Actions, published to GHCR, scaled to zero when idle. Audit events go to Azure Table Storage.</p>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      {/* ----------------------------------------------------------------- models */}
-      <section className="section section--line" aria-labelledby="models-title">
-        <div className="container">
-          <div className="section-title" style={{ marginTop: 0 }}>
-            <h2 id="models-title">Models</h2>
-          </div>
-          {meta.status === 'ok' ? (
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th scope="col">Model</th>
-                    <th scope="col">Task</th>
-                    <th scope="col">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {meta.data.models.map((m) => (
-                    <tr key={m.model_id}>
-                      <td className="mono">{m.model_id}</td>
-                      <td>{m.task === '2d_slice' ? '2D slice classification + segmentation' : m.task === '3d_glioma_pipeline' ? '3D glioma pipeline' : m.task}</td>
-                      <td>
-                        <span className={`tag tag--status-${m.status}`}>{STATUS_TEXT[m.status]}</span>
-                      </td>
-                    </tr>
-                  ))}
-                  {meta.data.withdrawn.map((w) => (
-                    <tr key={w.model_id}>
-                      <td className="mono">{w.model_id}</td>
-                      <td>radiogenomics / survival</td>
-                      <td>
-                        <span className="tag tag--status-withdrawn">withdrawn</span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : meta.status === 'error' ? (
-            <p className="muted">Model status is unavailable (the API could not be reached).</p>
+          <SectionHead index="02" kicker="Method" title={<span id="story-title">Anatomy of a decision.</span>}>
+            <p>Seven steps from pixels to an answer. Scroll through them on a real held-out slice; four are about uncertainty.</p>
+          </SectionHead>
+          {ex && cal ? (
+            <DecisionStory
+              explorer={ex}
+              calib={{
+                temperature: cal.temperature,
+                qhat: cal.conformal_q_hat_per_class ?? cal.conformal_q_hat,
+                ood: cal.ood_threshold,
+                confidence: cal.confidence_threshold,
+                size: ex.grid?.[0] ?? 128,
+              }}
+            />
           ) : (
-            <p className="muted">Loading model status…</p>
+            <div className="skeleton" style={{ height: 420 }} />
           )}
         </div>
       </section>
 
-      <section className="container">
-        <div className="cta-band">
-          <h2>Bring a slice. See the answer, or the reason there isn’t one.</h2>
-          <div className="hero__ctas" style={{ margin: 0 }}>
+      <section className="sect" aria-labelledby="sheet-title">
+        <div className="container">
+          <SectionHead index="03" kicker="Every answer" title={<span id="sheet-title">All {ex?.summary.n ?? 474} test slices, nothing hidden.</span>}>
+            {ex && (
+              <p>
+                Amber frames are abstentions, red frames are confident mistakes. The top class is wrong on {errors.length} slices; abstaining catches{' '}
+                {caught} of them and {errors.length - caught} still go out as wrong answers. Hover to look closer, click to open the slice.
+              </p>
+            )}
+          </SectionHead>
+          {ex ? <ContactSheet explorer={ex} /> : explorer.status === 'error' ? <p className="muted">The test-set explorer is unavailable.</p> : <div className="skeleton" style={{ height: 420 }} />}
+        </div>
+      </section>
+
+      <section className="sect sect--rule" aria-labelledby="honesty-title">
+        <div className="container honesty">
+          <SectionHead index="04" kicker="Integrity" title={<span id="honesty-title">What this project stopped claiming.</span>} />
+          <div className="honesty__grid">
+            {leak && (
+              <Reveal className="honesty__item">
+                <span className="honesty__num num">
+                  {leak.naive_split_leakage_pct.toFixed(0)}
+                  <small>%</small>
+                </span>
+                <p>
+                  of test patients also appear in training under a naive slice-level split, which is how many published results on this dataset are
+                  produced. Here the split is by patient: <b>{leak.patient_split_leakage_pct.toFixed(1)}%</b> leakage, enforced by a CI gate.
+                </p>
+              </Reveal>
+            )}
+            <Reveal className="honesty__item">
+              <span className="honesty__num">
+                <s>IDH</s>
+              </span>
+              <p>
+                An earlier “virtual biopsy” model reported IDH, 1p/19q and survival on TCGA patients. Its imaging features came from different patients
+                than its labels, so it is withdrawn and its numbers are not shown. <Link to="/evidence#wd-ev">Details →</Link>
+              </p>
+            </Reveal>
+            <Reveal className="honesty__item">
+              <span className="honesty__num">
+                1<small>×</small>
+              </span>
+              <p>
+                One public dataset from one hospital. No external validation, one slice at a time, three classes only. A normal scan is forced into a
+                tumour class unless the OOD check flags it. It is a research prototype, not a device.
+              </p>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      <section className="sect sect--rule" aria-labelledby="spec-title">
+        <div className="container">
+          <SectionHead index="05" kicker="Engineering" title={<span id="spec-title">Spec sheet.</span>} />
+          <dl className="spec">
+            {SPEC.map(([k, v]) => (
+              <div key={k} className="spec__row">
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+            <div className="spec__row">
+              <dt>Models</dt>
+              <dd>
+                {meta.status === 'ok' ? (
+                  <ul className="spec__models">
+                    {meta.data.models.map((m) => (
+                      <li key={m.model_id}>
+                        <span className="mono">{m.model_id}</span> <span className={`tag tag--status-${m.status}`}>{STATUS_TEXT[m.status]}</span>
+                      </li>
+                    ))}
+                    {meta.data.withdrawn.map((w) => (
+                      <li key={w.model_id}>
+                        <span className="mono">{w.model_id}</span> <span className="tag tag--status-withdrawn">withdrawn</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span className="muted">{meta.status === 'error' ? 'Model status is unavailable.' : 'Loading…'}</span>
+                )}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section className="finale">
+        <div className="container">
+          <h2>
+            Bring a slice. Get an answer, <em>or the reason there isn’t one.</em>
+          </h2>
+          <div className="lightbox__ctas">
             <Link to="/slice" className="btn btn--primary btn--large">
               Open slice analysis <span className="arrow" aria-hidden="true">→</span>
             </Link>
-            <Link to="/evidence" className="btn btn--large">
+            <Link to="/evidence" className="btn btn--ghost btn--large">
               Read the evidence
             </Link>
           </div>

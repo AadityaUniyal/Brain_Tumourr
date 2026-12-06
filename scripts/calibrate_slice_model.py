@@ -38,15 +38,18 @@ sys.path.insert(0, str(ROOT))
 from src.data.preprocessor import MedicalImagePreprocessor  # noqa: E402
 from src.models.dual_head_net import DualHeadBrainTumorNet  # noqa: E402
 from src.serving.ood import fit_mahalanobis, mahalanobis_score  # noqa: E402
+from src.serving.slice_service import to_model_input as _serving_input  # noqa: E402
 
 CHECKPOINT = ROOT / "models/checkpoints/neurovision_dualhead_best.pt"
 CALIBRATION_OUT = CHECKPOINT.with_suffix(".calibration.json")
 OOD_STATS_OUT = CHECKPOINT.with_suffix(".ood.npz")
 METRICS_OUT = ROOT / "reports/metrics/slice_calibration.json"
+BENCHMARK_OUT = ROOT / "reports/metrics/benchmark_results.json"
 SPLITS_CSV = ROOT / "data/splits/patient_stratified_5folds.csv"
 CLASS_NAMES = ["Meningioma", "Glioma", "Pituitary"]
 LABEL_MAP = {1: 0, 2: 1, 3: 2}
-TARGET_SIZE = (128, 128)
+TARGET_SIZE = (128, 128)  # replaced by the checkpoint's own target_size in main()
+PREPROCESSING_VERSION = 1  # replaced by the checkpoint's own preprocessing_version in main()
 VAL_FOLD = 0
 ALPHA = 0.05
 OOD_QUANTILE = 0.95
@@ -56,11 +59,8 @@ IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
 
 def to_model_input(img01: np.ndarray) -> np.ndarray:
-    """Exactly the eval transform used in training (albumentations Normalize with max_pixel_value=255 on a
-    [0, 1] image, i.e. (x / 255 - mean) / std), as a [3, H, W] float32 array."""
-    x = np.repeat(img01[..., None], 3, axis=-1).astype(np.float32)
-    x = (x / 255.0 - IMAGENET_MEAN) / IMAGENET_STD
-    return x.transpose(2, 0, 1)
+    """Exactly the serving transform for this checkpoint's preprocessing version, as [3, H, W] float32."""
+    return _serving_input(img01, PREPROCESSING_VERSION)[0]
 
 
 def load_split(df: pd.DataFrame, prep: MedicalImagePreprocessor):
@@ -102,9 +102,15 @@ def conformal_qhat(probs: np.ndarray, labels: np.ndarray, alpha: float) -> float
     return float(np.quantile(scores, level, method="higher"))
 
 
-def prediction_sets(probs: np.ndarray, qhat: float) -> np.ndarray:
-    """Boolean [N, C]: class c is in the set if 1 - p_c <= qhat. Empty sets get the top class."""
-    sets = (1.0 - probs) <= qhat
+def mondrian_qhat(probs: np.ndarray, labels: np.ndarray, alpha: float) -> np.ndarray:
+    """Class-conditional split conformal: one LAC threshold per true class, so coverage holds for each class
+    (marginal conformal only promises it on average, and on this data under-covered Meningioma)."""
+    return np.array([conformal_qhat(probs[labels == c], labels[labels == c], alpha) for c in range(probs.shape[1])])
+
+
+def prediction_sets(probs: np.ndarray, qhat) -> np.ndarray:
+    """Boolean [N, C]: class c is in the set if 1 - p_c <= qhat[c] (qhat scalar or per class). Empty sets get the top class."""
+    sets = (1.0 - probs) <= np.broadcast_to(np.asarray(qhat, dtype=float), (probs.shape[1],))
     empty = ~sets.any(axis=1)
     sets[empty, probs[empty].argmax(axis=1)] = True
     return sets
@@ -151,7 +157,11 @@ def test_metrics(idx, probs, sets, ood_scores, labels, segs, masks, tau, ood_thr
     pred = p.argmax(axis=1)
     acc_m = accept_mask(p, s, e, tau, ood_thr)
     per_class_recall = [float((pred[y == c] == c).mean()) if (y == c).any() else np.nan for c in range(3)]
-    return {
+    covered = s[np.arange(len(y)), y]
+    per_class_cov = {f"conformal_coverage_{CLASS_NAMES[c].lower()}": float(covered[y == c].mean()) if (y == c).any() else np.nan
+                     for c in range(3)}
+    per_class_rec = {f"recall_{CLASS_NAMES[c].lower()}": per_class_recall[c] for c in range(3)}
+    return {**per_class_cov, **per_class_rec,
         "accuracy": float((pred == y).mean()),
         "balanced_accuracy": float(np.nanmean(per_class_recall)),
         "ece": ece(p, y),
@@ -188,6 +198,11 @@ def main():
     ap.add_argument("--bootstrap", type=int, default=2000)
     args = ap.parse_args()
     t0 = time.time()
+    global TARGET_SIZE, PREPROCESSING_VERSION
+    ckpt = torch.load(CHECKPOINT, map_location="cpu", weights_only=False)
+    TARGET_SIZE = tuple(int(v) for v in ckpt.get("target_size", (128, 128)))
+    PREPROCESSING_VERSION = int(ckpt.get("preprocessing_version", 1))
+    print(f"checkpoint: {TARGET_SIZE[0]}x{TARGET_SIZE[1]}, preprocessing v{PREPROCESSING_VERSION}")
 
     df = pd.read_csv(SPLITS_CSV)
     val_df = df[(df["split"] != "test") & (df["fold"] == VAL_FOLD)]
@@ -204,7 +219,6 @@ def main():
     tr_img, _, tr_y, _ = load_split(train_df, prep)
 
     model = DualHeadBrainTumorNet(num_classes=3, pretrained=False)
-    ckpt = torch.load(CHECKPOINT, map_location="cpu", weights_only=False)
     model.load_state_dict(ckpt["model_state_dict"])
     model.eval()
 
@@ -218,17 +232,22 @@ def main():
     temperature = fit_temperature(v_logits, v_y)
     v_probs, t_probs = softmax(v_logits / temperature, axis=1), softmax(t_logits / temperature, axis=1)
     qhat = conformal_qhat(v_probs, v_y, ALPHA)
+    qhat_c = mondrian_qhat(v_probs, v_y, ALPHA)
     v_energy, t_energy = energy(v_logits, temperature), energy(t_logits, temperature)
     e_thr = float(np.quantile(v_energy, OOD_QUANTILE))  # reported for reference; no longer gates decisions
     m_thr = float(np.quantile(v_maha, OOD_QUANTILE))
-    v_sets, t_sets = prediction_sets(v_probs, qhat), prediction_sets(t_probs, qhat)
+    v_sets, t_sets = prediction_sets(v_probs, qhat_c), prediction_sets(t_probs, qhat_c)
+    t_sets_marginal = prediction_sets(t_probs, qhat)
     tau = choose_tau(v_probs, v_sets, v_maha, v_y, m_thr, TARGET_SELECTIVE_ACC)
 
     calibration = {
         "checkpoint_sha256": hashlib.sha256(CHECKPOINT.read_bytes()).hexdigest(),
         "fitted_on": f"validation fold {VAL_FOLD} ({len(v_y)} slices, {val_df.patient_id.nunique()} patients)",
         "temperature": round(temperature, 4),
-        "conformal": {"alpha": ALPHA, "score": "1 - p_true (LAC)", "q_hat": round(qhat, 6)},
+        "conformal": {"alpha": ALPHA, "score": "1 - p_true (LAC)", "method": "mondrian (class-conditional)",
+                      "q_hat": round(qhat, 6),
+                      "q_hat_per_class": {CLASS_NAMES[c]: round(float(qhat_c[c]), 6) for c in range(3)},
+                      "calibration_counts": {CLASS_NAMES[c]: int((v_y == c).sum()) for c in range(3)}},
         "ood": {"method": "mahalanobis",
                 "score": "squared Mahalanobis distance of the 512-d embedding to the nearest class mean "
                          "(class means + shared shrunk covariance from training folds 1-4)",
@@ -238,7 +257,10 @@ def main():
                 "energy_threshold_reference": round(e_thr, 4)},
         "selective": {"confidence_threshold": tau, "target_validation_accuracy": TARGET_SELECTIVE_ACC,
                       "rule": "accept if max prob >= threshold AND singleton conformal set AND Mahalanobis <= OOD threshold"},
-        "preprocessing": {"resize": "cv2.INTER_AREA to 128x128", "normalize": "(x/255 - imagenet_mean)/imagenet_std on [0,1] image"},
+        "preprocessing": {"resize": f"cv2.INTER_AREA to {TARGET_SIZE[0]}x{TARGET_SIZE[1]}",
+                          "version": PREPROCESSING_VERSION,
+                          "normalize": ("(x - imagenet_mean)/imagenet_std on [0,1] image" if PREPROCESSING_VERSION >= 2
+                                        else "(x/255 - imagenet_mean)/imagenet_std on [0,1] image (v1 double-scaling)")},
     }
     CALIBRATION_OUT.write_text(json.dumps(calibration, indent=2) + "\n", encoding="utf-8")
 
@@ -248,16 +270,36 @@ def main():
         lambda idx: test_metrics(idx, t_probs, t_sets, t_maha, t_y, t_seg, t_mask, tau, m_thr),
         args.bootstrap,
     )
+    marginal = bootstrap(
+        t_pid,
+        lambda idx: {k: v for k, v in test_metrics(idx, t_probs, t_sets_marginal, t_maha, t_y, t_seg, t_mask, tau, m_thr).items()
+                     if k.startswith("conformal")},
+        args.bootstrap,
+    )
     summary = {
         "description": "2D slice model: calibration fit on validation, metrics on the untouched test split",
         "calibration": calibration,
         "test_set": {"slices": int(len(t_y)), "patients": int(len(np.unique(t_pid)))},
         "bootstrap": {"unit": "patient", "replicates": args.bootstrap, "interval": "95% percentile"},
         "test_metrics": results,
+        "test_conformal_marginal_reference": marginal,
         "test_ece_before_temperature": round(ece(uncal_probs, t_y), 4),
         "runtime_seconds": round(time.time() - t0, 1),
     }
     METRICS_OUT.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+
+    # Benchmark-format report (precision / recall / F1 / AUROC / confusion / IoU) from the same single test pass.
+    from src.training.metrics import compute_clinical_metrics
+
+    bench = compute_clinical_metrics(y_true=t_y, y_pred=t_probs.argmax(axis=1), y_probs=t_probs,
+                                     pred_masks=t_seg, true_masks=t_mask.astype(np.float32))
+    BENCHMARK_OUT.write_text(json.dumps({
+        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "checkpoint_sha256": calibration["checkpoint_sha256"],
+        "recipe": ckpt.get("recipe"),
+        "validation_fold": VAL_FOLD,
+        "held_out_test_results": bench,
+    }, indent=2, default=float) + "\n", encoding="utf-8")
     print(json.dumps({"calibration": calibration, "test_metrics": results}, indent=2))
 
 

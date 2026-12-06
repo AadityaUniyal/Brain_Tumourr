@@ -29,10 +29,14 @@ LIMITATIONS = [
     "Research prototype. Not a medical device and not for clinical decisions.",
     "The 2D slice model was trained and tested on one public dataset (Figshare, Cheng et al.; 233 patients); "
     "it has no external validation on another hospital's scanners.",
-    "Calibration (temperature, conformal threshold, OOD threshold, confidence threshold) was fitted on the "
-    "validation fold only. On the test split, conformal coverage is 91.6% against a 95% target and selective "
-    "accuracy is 91.8% against a 95% target: the guarantees are not met and are reported as measured.",
-    "Segmentation Dice is 0.53 on test: masks and RANO measurements are rough estimates.",
+    "Calibration (temperature, per-class conformal thresholds, OOD threshold, confidence threshold) was fitted on "
+    "validation fold 0 only. That fold turned out easier than the test patients (about 97% vs 91% accuracy), so "
+    "on test the conformal coverage is 92.2% against a 95% target (meningioma 86.3%) and 9.9% of genuine slices "
+    "are flagged as unfamiliar. Selective accuracy does reach its 95% target (95.1%). Reported as measured; "
+    "nothing was re-tuned on the test split.",
+    "5-fold cross-validation accuracy is 95.9% (SD 2.3%) but held-out test accuracy is 91.1%: performance varies "
+    "between patient groups, and the test set (35 patients) gives wide intervals.",
+    "Segmentation Dice is 0.78 on test: masks and RANO measurements are estimates, not expert contours.",
     "Measurements need correct pixel spacing. Spacing is read from DICOM tags; for other formats the value "
     "you enter is assumed to apply to the uploaded image.",
     "The model sees one slice, not a volume, and only three tumour classes; any other finding (including a "
@@ -88,6 +92,20 @@ def get_meta() -> Dict[str, Any]:
 
 
 # ------------------------------------------------------------------------------------------------------ evidence
+def _uncertainty_note(cal: Dict[str, Any], tm: Dict[str, Any]) -> str:
+    """States, from the numbers, which validation-fitted targets the untouched test split met."""
+    cov_target = 1 - cal["calibration"]["conformal"]["alpha"]
+    acc_target = cal["calibration"]["selective"]["target_validation_accuracy"]
+    parts = []
+    cov = tm.get("conformal_coverage", {}).get("value")
+    if cov is not None:
+        parts.append(f"conformal coverage {cov:.1%} vs {cov_target:.0%} target ({'met' if cov >= cov_target else 'not met'})")
+    sel = tm.get("selective_accuracy", {}).get("value")
+    if sel is not None:
+        parts.append(f"selective accuracy {sel:.1%} vs {acc_target:.0%} target ({'met' if sel >= acc_target else 'not met'})")
+    return "Thresholds fitted on validation only. On the test split: " + "; ".join(parts) + "."
+
+
 def _ci(metrics: Dict[str, Any], key: str) -> Optional[Dict[str, float]]:
     m = metrics.get(key)
     return {"value": m["value"], "ci_low": m["ci_low"], "ci_high": m["ci_high"]} if m else None
@@ -131,11 +149,16 @@ def _slice_evidence() -> Optional[Dict[str, Any]]:
             "selective_target_accuracy": cal["calibration"]["selective"]["target_validation_accuracy"],
             "selective_coverage": _ci(tm, "selective_coverage"),
             "selective_accuracy": _ci(tm, "selective_accuracy"),
+            "per_class_coverage": {
+                c: _ci(tm, f"conformal_coverage_{c.lower()}") for c in labels if f"conformal_coverage_{c.lower()}" in tm
+            },
             "fitted_on": cal["calibration"]["fitted_on"],
-            "note": "Thresholds fitted on validation only; test numbers are what they are, targets not met.",
+            "note": _uncertainty_note(cal, tm),
             "calibration": {
                 "temperature": cal["calibration"]["temperature"],
                 "conformal_q_hat": cal["calibration"]["conformal"]["q_hat"],
+                "conformal_method": cal["calibration"]["conformal"].get("method", "marginal"),
+                "conformal_q_hat_per_class": cal["calibration"]["conformal"].get("q_hat_per_class"),
                 "confidence_threshold": cal["calibration"]["selective"]["confidence_threshold"],
                 "ood_threshold": cal["calibration"]["ood"]["mahalanobis_threshold"],
             },
@@ -152,6 +175,7 @@ def _slice_evidence() -> Optional[Dict[str, Any]]:
             "caveats": ood.get("caveats", []),
         } if ood else None,
         "bootstrap": cal.get("bootstrap"),
+        "history": (_read_json(METRICS_DIR / "model_history.json") or {}).get("models"),
         "leakage": {
             "patient_split_leakage_pct": leak["gold_standard_patient_split"]["patient_leakage_percentage"],
             "naive_split_leakage_pct": leak["naive_slice_split"]["patient_leakage_percentage"],
@@ -239,6 +263,40 @@ def get_explorer() -> Dict[str, Any]:
     if data is None:
         raise HTTPException(status_code=404, detail="Test-set explorer has not been built (scripts/build_test_explorer.py)")
     return data
+
+
+ATLAS_TILE, ATLAS_COLS = 48, 24
+
+
+@lru_cache(maxsize=1)
+def _explorer_atlas() -> Optional[bytes]:
+    """Every test slice as one contact sheet (ATLAS_COLS per row, ATLAS_TILE px each), in record order."""
+    import cv2
+    import numpy as np
+
+    arrays = _explorer_arrays()
+    if arrays is None:
+        return None
+    images = arrays[0]
+    rows = -(-len(images) // ATLAS_COLS)
+    sheet = np.zeros((rows * ATLAS_TILE, ATLAS_COLS * ATLAS_TILE), np.uint8)
+    for i, img in enumerate(images):
+        r, c = divmod(i, ATLAS_COLS)
+        tile = cv2.resize(img, (ATLAS_TILE, ATLAS_TILE), interpolation=cv2.INTER_AREA)
+        sheet[r * ATLAS_TILE:(r + 1) * ATLAS_TILE, c * ATLAS_TILE:(c + 1) * ATLAS_TILE] = tile
+    ok, buf = cv2.imencode(".png", sheet, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    return buf.tobytes() if ok else None
+
+
+@router.get("/explorer/atlas.png")
+def get_explorer_atlas():
+    from fastapi.responses import Response
+
+    png = _explorer_atlas()
+    if png is None:
+        raise HTTPException(status_code=404, detail="Test-set explorer has not been built")
+    headers = {**_IMMUTABLE, "X-Atlas-Tile": str(ATLAS_TILE), "X-Atlas-Cols": str(ATLAS_COLS)}
+    return Response(content=png, media_type="image/png", headers=headers)
 
 
 @router.get("/explorer/{slice_id}/{kind}.png")

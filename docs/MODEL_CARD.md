@@ -3,9 +3,10 @@
 Format after Mitchell et al. (2019), *Model Cards for Model Reporting*.
 
 ## 1. Model details
-- **Model:** `neurovision-dualhead-v2` (`DualHeadBrainTumorNet`), checkpoint `models/checkpoints/neurovision_dualhead_best.pt` (SHA-256 in [model_registry.json](../models/model_registry.json)).
-- **Architecture:** ImageNet-pretrained ResNet-34 encoder, attention-gated U-Net decoder (tumour mask), linear classification head. Input: one 3×128×128 slice.
-- **Developer:** Aaditya Uniyal. **Date:** November 2026. **License:** MIT.
+- **Model:** `neurovision-dualhead-v3` (`DualHeadBrainTumorNet`), checkpoint `models/checkpoints/neurovision_dualhead_best.pt` (SHA-256 in [model_registry.json](../models/model_registry.json)). Supersedes v2 (128 px, CPU-trained); the v2 → v3 comparison is in [model_history.json](../reports/metrics/model_history.json).
+- **Architecture:** ImageNet-pretrained ResNet-34 encoder, attention-gated U-Net decoder (tumour mask), MLP classification head. Input: one 3×256×256 slice.
+- **Training:** [train_slice_gpu.py](../scripts/train_slice_gpu.py): full fine-tuning, 40 epochs, AdamW + warm-up/cosine, EMA weights, bf16, on-GPU affine + intensity augmentation; CE (sqrt inverse-frequency weights, label smoothing) + BCE + soft Dice. Trained on folds 1-4; fold 0 held out for calibration.
+- **Developer:** Aaditya Uniyal. **Date:** December 2026. **License:** MIT.
 - **Withdrawn companion model:** `neurovision-radiogenomics-deepsurv-v3` (IDH, 1p/19q, survival). Its training data paired TCGA labels with imaging features from different patients, so it is not valid and is not served. See [reports/metrics/withdrawn/README.md](../reports/metrics/withdrawn/README.md).
 
 ## 2. Intended use
@@ -16,44 +17,43 @@ Format after Mitchell et al. (2019), *Model Cards for Model Reporting*.
 ## 3. Data
 - **Source:** Figshare brain tumour dataset (Cheng et al.): 3,064 T1-contrast axial slices, 233 patients, one hospital; labels meningioma / glioma / pituitary; expert tumour masks.
 - **Splits:** `StratifiedGroupKFold` by patient. Held-out test set: 474 slices, 35 patients, no overlap with training patients ([leakage audit](../reports/metrics/leakage_audit_comparison.json)).
-- **Preprocessing:** min-max intensity scaling, resize to 128×128; augmentation: flips, ±15° rotation, contrast jitter.
+- **Preprocessing:** min-max intensity scaling, `INTER_AREA` resize to 256×256, ImageNet normalisation `(x - mean) / std` (manifest `preprocessing_version: 2`). v1 divided the [0, 1] image by 255 a second time; that bug is fixed and versioned in serving.
 
-## 4. Performance (held-out test set)
+## 4. Performance
 
-| Metric | Value |
-|---|---|
-| Accuracy | 88.2% |
-| Balanced accuracy | 86.9% |
-| Macro F1 | 0.873 |
-| Macro AUROC | 0.978 |
-| ECE | 0.039 |
-| Mean Dice / IoU | 0.528 / 0.403 |
+**5-fold patient-level cross-validation** (training pool only; [cv_v3.json](../reports/metrics/cv_v3.json)): accuracy 95.9% (SD 2.3%), macro F1 0.948 (SD 0.033), Dice 0.783 (SD 0.038). Fold accuracies 92.0-97.3%.
+
+**Held-out test set** (measured once, [benchmark_results.json](../reports/metrics/benchmark_results.json)):
+
+| Metric | v3 | v2 |
+|---|---|---|
+| Accuracy | 91.1% (CI 84.0-96.7%) | 88.2% |
+| Balanced accuracy | 90.4% (CI 81.4-96.9%) | 86.9% |
+| Macro F1 | 0.907 | 0.873 |
+| Macro AUROC | 0.985 | 0.978 |
+| ECE after temperature | 0.053 (CI 0.015-0.118) | 0.045 |
+| Mean Dice / IoU | 0.781 (CI 0.712-0.841) / 0.693 | 0.528 / 0.403 |
 
 | Class | Precision | Recall | F1 | n |
 |---|---|---|---|---|
-| Meningioma | 0.840 | 0.761 | 0.798 | 117 |
-| Glioma | 0.881 | 0.917 | 0.898 | 217 |
-| Pituitary | 0.915 | 0.929 | 0.922 | 140 |
+| Meningioma | 0.871 | 0.863 | 0.867 | 117 |
+| Glioma | 0.907 | 0.940 | 0.923 | 217 |
+| Pituitary | 0.955 | 0.907 | 0.930 | 140 |
 
-Patient-level bootstrap 95% CIs (2,000 replicates, [slice_calibration.json](../reports/metrics/slice_calibration.json)): accuracy 81.0–93.7%, balanced accuracy 78.1–93.3%, Dice 0.455–0.592. With 35 test patients they are wide.
+CIs: patient-level bootstrap, 2,000 replicates ([slice_calibration.json](../reports/metrics/slice_calibration.json)); with 35 test patients they are wide. Test accuracy (91.1%) is below cross-validation (95.9%): performance varies between patient groups, and one CV fold also scored 92.0%.
 
-**Uncertainty (fitted on validation fold 0 only, measured once on test):** temperature 0.78; split-conformal sets
-(LAC, α = 0.05) cover the true class on 91.6% of test slices (CI 85.2–96.3%; target 95%, not met), mean set size
-1.07; accepting only confident, single-class, in-distribution slices gives 91.8% accuracy (CI 84.8–97.0%; target
-95%, not met) at 90.1% coverage; ECE 0.051 → 0.045 after temperature scaling. The earlier 98.9% figure was tuned
-on the test set and is superseded.
+**Uncertainty (fitted on validation fold 0 only, measured once on test):** temperature 0.92; class-conditional (Mondrian) split-conformal sets (LAC, α = 0.05) cover the true class on 92.2% of test slices (CI 85.2-97.4%; target 95%, not met; meningioma 86.3%, glioma 96.3%, pituitary 90.7%), mean set size 1.00; accepting only confident, single-class, in-distribution slices gives **95.1% accuracy (CI 90.0-98.6%; target 95%, met)** at 90.1% coverage. ECE is 0.042 before and 0.053 after temperature scaling: the temperature, fitted on an easy validation fold (about 97% accuracy), slightly over-sharpens on test.
 
-**Robustness (simulated):** AUROC stays ≥ 0.985 under B1 bias field (severity 0.1–0.5) and motion phase drift;
-Rician noise is the weak point (accuracy 85% → 64% as σ goes 0.03 → 0.15). See [physics_robustness_results.json](../reports/metrics/physics_robustness_results.json).
+**Why the guarantees fall short:** every threshold is fitted on fold 0 (488 slices, 40 patients), which is easier than the test patients. Conformal and OOD guarantees assume the two are exchangeable; here they are not quite. A better protocol, calibrating on out-of-fold predictions from all five folds, is the next step and would be reported as a post-hoc change.
+
+**Robustness (simulated):** see [physics_robustness_results.json](../reports/metrics/physics_robustness_results.json).
 
 ## 5. Limitations and risks
 - Single sequence, single slice, single institution: no external validation.
-- Meningioma recall is the weakest (24% missed, mostly called glioma).
-- Dice 0.53 is low; masks should not be used for measurement without review.
-- RANO diameters and volume depend on assumed pixel spacing / slice thickness when the upload is not DICOM.
+- Meningioma remains the weakest class (13.7% missed, mostly called glioma).
+- Dice 0.78: masks are estimates; RANO diameters and volume also depend on pixel spacing / slice thickness when the upload is not DICOM.
 - The "eloquent cortex resectability" score uses fixed 2D coordinates without atlas registration and is not validated.
-- OOD check: Mahalanobis distance on the 512-d embedding (training-fold statistics, validation 95th-percentile threshold); rejects 3.8% of genuine test slices. On offline proxy OOD sets it detects 98–100% of text, textures, noise and non-MRI medical images, 85% of synthetic shapes, 68% of natural photos and 60% of heavily corrupted MRI slices (the earlier energy check: 6–44%). Never tested on T2/FLAIR, CT or other-organ MRI. See [ood_evaluation.json](../reports/metrics/ood_evaluation.json).
-- Serving resamples with `INTER_AREA`, as calibration did; the original training pipeline used `INTER_LINEAR`, a small train/serve mismatch that is measured (not hidden) by the numbers above.
+- OOD check: Mahalanobis distance on the 512-d embedding (training-fold statistics, validation 95th-percentile threshold); it rejects 9.9% of genuine test slices (v2: 3.8%). Detection on offline proxy OOD sets is in [ood_evaluation.json](../reports/metrics/ood_evaluation.json). Never tested on T2/FLAIR, CT or other-organ MRI.
 
 ## 6. Governance
 - CI regression gate ([scripts/ci_regression_gate.py](../scripts/ci_regression_gate.py)): leakage = 0, macro AUROC ≥ 0.95, accuracy ≥ 0.85, ECE ≤ 0.05, selective accuracy ≥ 0.90 and conformal coverage ≥ 0.90 (regression floors, not clinical targets), B1 robustness AUROC ≥ 0.95. `scripts/verify_serving_parity.py` replays the test split through the production ONNX service and must reproduce these numbers. A missing metric file fails the gate.

@@ -1,0 +1,39 @@
+{
+  "description": "Same test split (474 slices, 35 patients) for every model; calibration fitted on validation fold 0 each time.",
+  "models": [
+    {
+      "model_id": "neurovision-dualhead-v2",
+      "label": "v2",
+      "summary": "128 px \u00b7 8 epochs on CPU \u00b7 frozen early layers \u00b7 double-scaled input \u00b7 marginal conformal",
+      "test": {
+        "accuracy": 0.8819,
+        "balanced_accuracy": 0.8688,
+        "conformal_coverage": 0.9156,
+        "selective_accuracy": 0.918,
+        "selective_coverage": 0.9008,
+        "dice_mean": 0.5276,
+        "ece": 0.0451,
+        "macro_f1": 0.8729,
+        "recall_meningioma": 0.7607,
+        "conformal_coverage_meningioma": 0.7863
+      }
+    },
+    {
+      "model_id": "neurovision-dualhead-v3",
+      "label": "v3",
+      "summary": "256 px \u00b7 40 epochs on GPU \u00b7 full fine-tune \u00b7 fixed input scaling \u00b7 class-conditional conformal",
+      "test": {
+        "accuracy": 0.9114,
+        "balanced_accuracy": 0.9035,
+        "conformal_coverage": 0.9219,
+        "selective_accuracy": 0.9508,
+        "selective_coverage": 0.9008,
+        "dice_mean": 0.7812,
+        "ece": 0.0529,
+        "macro_f1": 0.9068,
+        "recall_meningioma": 0.8632,
+        "conformal_coverage_meningioma": 0.8632
+      }
+    }
+  ]
+}

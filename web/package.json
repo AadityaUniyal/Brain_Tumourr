@@ -13,8 +13,9 @@
     "gen:mock-nifti": "node scripts/gen-mock-nifti.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/inter-tight": "^5.3.0",
-    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
     "@niivue/niivue": "^0.69.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

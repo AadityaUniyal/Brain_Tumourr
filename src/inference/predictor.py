@@ -35,6 +35,8 @@ class ClinicalPredictor:
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.preprocessor = MedicalImagePreprocessor(target_size=(128, 128))
         self.eval_transforms = get_medical_transforms(is_train=False)
+        # v1/v2 checkpoints carry neither field: 128 px and the legacy (double-scaled) input.
+        self.preprocessing_version = 1
 
         checkpoint_path = os.environ.get("SULCUS_CHECKPOINT", checkpoint_path)
         self.weights_loaded = False
@@ -64,6 +66,11 @@ class ClinicalPredictor:
                             self.temperature = temp_val
                     except (TypeError, ValueError):
                         pass
+                if isinstance(ckpt, dict):
+                    size = ckpt.get("target_size")
+                    if size is not None:
+                        self.preprocessor = MedicalImagePreprocessor(target_size=tuple(int(v) for v in size))
+                    self.preprocessing_version = int(ckpt.get("preprocessing_version", 1))
                 state_dict = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
                 if assign:
                     self.model.load_state_dict(state_dict, assign=True)
@@ -137,7 +144,12 @@ class ClinicalPredictor:
         # Preprocess & apply exact training/validation normalization transform
         preprocessed_2d = self.preprocessor.preprocess(file_source, filename=filename)
         img_hwc = np.stack([preprocessed_2d, preprocessed_2d, preprocessed_2d], axis=-1).astype(np.float32)
-        if self.eval_transforms is not None:
+        if self.preprocessing_version >= 2:
+            # Same input as training and ONNX serving: [0, 1] slice -> ImageNet normalisation, no extra /255.
+            from src.serving.slice_service import to_model_input
+            arr = to_model_input(np.clip(preprocessed_2d, 0.0, 1.0), self.preprocessing_version)
+            tensor = torch.from_numpy(arr).to(self.device)
+        elif self.eval_transforms is not None:
             tensor = self.eval_transforms(image=img_hwc)["image"].unsqueeze(0).to(self.device)
         else:
             mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)

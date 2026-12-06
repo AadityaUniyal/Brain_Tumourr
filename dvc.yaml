@@ -10,16 +10,28 @@ stages:
       - data/processed/radiomic_features_patient_level.csv
       - data/processed/radiomic_features_slice_level.csv
 
-  train_dualhead_benchmark:
-    cmd: python scripts/train_benchmark.py
+  # v3 recipe (GPU). Cross-validation chooses nothing on the test split; the final model trains on folds 1-4
+  # and leaves fold 0 for calibration. v2 (scripts/train_benchmark.py, 128 px CPU run) is kept for reference only.
+  cv_slice_model:
+    cmd: python scripts/train_slice_gpu.py --cv --epochs 40
     deps:
-      - scripts/train_benchmark.py
+      - scripts/train_slice_gpu.py
+      - data/splits/patient_stratified_5folds.csv
+      - src/models/dual_head_net.py
+    metrics:
+      - reports/metrics/cv_v3.json:
+          cache: false
+
+  train_slice_model:
+    cmd: python scripts/train_slice_gpu.py --final --epochs 40
+    deps:
+      - scripts/train_slice_gpu.py
       - data/splits/patient_stratified_5folds.csv
       - src/models/dual_head_net.py
     outs:
       - models/checkpoints/neurovision_dualhead_best.pt
     metrics:
-      - reports/metrics/benchmark_results.json:
+      - reports/metrics/train_v3_final.json:
           cache: false
 
   evaluate_robustness:
@@ -35,6 +47,7 @@ stages:
     cmd: python scripts/calibrate_slice_model.py
     deps:
       - scripts/calibrate_slice_model.py
+      - src/serving/slice_service.py
       - models/checkpoints/neurovision_dualhead_best.pt
     outs:
       - models/checkpoints/neurovision_dualhead_best.calibration.json:
@@ -43,6 +56,8 @@ stages:
           cache: false
     metrics:
       - reports/metrics/slice_calibration.json:
+          cache: false
+      - reports/metrics/benchmark_results.json:
           cache: false
 
   export_serving_bundle:
@@ -64,6 +79,16 @@ stages:
       - models/serving/
     metrics:
       - reports/metrics/ood_evaluation.json:
+          cache: false
+
+  model_history:
+    cmd: python scripts/build_model_history.py
+    deps:
+      - scripts/build_model_history.py
+      - reports/metrics/slice_calibration.json
+      - reports/metrics/benchmark_results.json
+    metrics:
+      - reports/metrics/model_history.json:
           cache: false
 
   build_test_explorer:

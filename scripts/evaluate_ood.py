@@ -36,7 +36,9 @@ SPLITS_CSV = ROOT / "data/splits/patient_stratified_5folds.csv"
 OUT = ROOT / "reports/metrics/ood_evaluation.json"
 CACHE = ROOT / "data" / "processed" / "ood_embeddings_cache.npz"
 LABEL_MAP = {1: 0, 2: 1, 3: 2}
-SIZE = (128, 128)
+_MANIFEST = json.loads((ROOT / "models/serving/slice_manifest.json").read_text(encoding="utf-8"))
+SIZE = tuple(_MANIFEST["input_size"])  # the deployed bundle's own grid
+PREPROCESSING_VERSION = int(_MANIFEST.get("preprocessing_version", 1))
 VAL_QUANTILE = 0.95
 
 # Bundled with scikit-image (no network). eagle / human_mitosis are fetched on demand, so they are excluded.
@@ -56,9 +58,9 @@ def to_gray(img: np.ndarray) -> np.ndarray:
 
 
 def as_input(raw: np.ndarray, prep: MedicalImagePreprocessor) -> np.ndarray:
-    """Exactly the serving path: min-max normalise, INTER_AREA to 128x128, training normalisation."""
+    """Exactly the serving path: min-max normalise, INTER_AREA to the model grid, training normalisation."""
     img01 = cv2.resize(prep.normalize(to_gray(raw)), SIZE, interpolation=cv2.INTER_AREA).astype(np.float32)
-    return to_model_input(img01)[0]
+    return to_model_input(img01, PREPROCESSING_VERSION)[0]
 
 
 def random_crops(img: np.ndarray, n: int, rng: np.random.Generator) -> list:
@@ -196,8 +198,12 @@ def main() -> int:
         "val": df[(df["split"] != "test") & (df["fold"] == 0)],
         "test": df[df["split"] == "test"],
     }
+    cache_ok = False
     if CACHE.exists() and not args.no_cache:
         c = np.load(CACHE, allow_pickle=False)
+        # The cache holds embeddings of one specific ONNX model; never reuse it for another.
+        cache_ok = "onnx_sha256" in c.files and str(c["onnx_sha256"]) == manifest["onnx_sha256"]
+    if cache_ok:
         id_out = {k: (c[f"{k}_logits"], c[f"{k}_emb"], c[f"{k}_y"]) for k in parts}
         test_raw = None
     else:
@@ -210,7 +216,8 @@ def main() -> int:
             id_out[k] = (lo, em, y)
             print(f"{k}: {len(y)} slices embedded ({time.time() - t0:.0f}s)")
         CACHE.parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(CACHE, **{f"{k}_{n}": v for k, (lo, em, y) in id_out.items() for n, v in (("logits", lo), ("emb", em), ("y", y))})
+        np.savez_compressed(CACHE, onnx_sha256=np.array(manifest["onnx_sha256"]),
+                            **{f"{k}_{n}": v for k, (lo, em, y) in id_out.items() for n, v in (("logits", lo), ("emb", em), ("y", y))})
     if test_raw is None:
         _, _, test_raw = load_id(prep, parts["test"].iloc[:200])
 

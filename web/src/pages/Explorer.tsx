@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { api, API_BASE } from '../api/client';
 import type { Explorer as ExplorerT, ExplorerRecord, SliceAnalysis } from '../api/types';
-import { outcomeOf, type Outcome } from '../components/Mosaic';
+import { outcomeOf, type Outcome } from '../components/ContactSheet';
 import { SliceResult } from '../components/SliceResult';
 import { ErrorBlock, Loading } from '../components/Status';
 import { HistogramChart, PerClassCoverage, ReliabilityDiagram, RiskCoverage } from '../components/Viz';
@@ -104,7 +104,7 @@ function Detail({ record, onClose }: { record: ExplorerRecord | null; onClose: (
             </p>
             {error != null && <ErrorBlock error={error} />}
             {!result && error == null && <Loading label="Running the live model…" />}
-            {result && <SliceResult result={result} truthMaskUrl={`${API_BASE}/explorer/${record.id}/mask.png`} />}
+            {result && <SliceResult result={result} truthMaskUrl={`${API_BASE}/explorer/${record.id}/mask.png?v=${result.model.sha256.slice(0, 8)}`} />}
           </div>
         </>
       )}
@@ -297,7 +297,7 @@ export default function Explorer() {
                 <li key={r.id}>
                   <button type="button" className={`thumb thumb--${outcomeOf(r)}`} onClick={() => open(r.id)} aria-label={`Open slice ${r.id}: true ${r.truth}`}>
                     <span className="thumb__img">
-                      <img src={`${API_BASE}/explorer/${r.id}/image.png`} alt="" width={128} height={128} loading="lazy" />
+                      <img src={`${API_BASE}/explorer/${r.id}/image.png?v=${ex.model.sha256.slice(0, 8)}`} alt="" width={128} height={128} loading="lazy" />
                       <span className="thumb__badge">
                         <Badge r={r} />
                       </span>

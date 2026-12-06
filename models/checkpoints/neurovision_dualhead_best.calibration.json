@@ -1,19 +1,30 @@
 {
-  "checkpoint_sha256": "728e97161aabc3b49d9a571d85cf5b47e17a157557e25b67f5a0ad40b29e94bd",
+  "checkpoint_sha256": "cbd1fcc78a12e18fbb5494eb32b99889e6a3c6fadaa057ce6d12d74e668bacf4",
   "fitted_on": "validation fold 0 (488 slices, 40 patients)",
-  "temperature": 0.7792,
+  "temperature": 0.9154,
   "conformal": {
     "alpha": 0.05,
     "score": "1 - p_true (LAC)",
-    "q_hat": 0.684864
+    "method": "mondrian (class-conditional)",
+    "q_hat": 0.049052,
+    "q_hat_per_class": {
+      "Meningioma": 0.206204,
+      "Glioma": 0.85963,
+      "Pituitary": 0.031822
+    },
+    "calibration_counts": {
+      "Meningioma": 71,
+      "Glioma": 247,
+      "Pituitary": 170
+    }
   },
   "ood": {
     "method": "mahalanobis",
     "score": "squared Mahalanobis distance of the 512-d embedding to the nearest class mean (class means + shared shrunk covariance from training folds 1-4)",
-    "mahalanobis_threshold": 118.0623,
-    "ood_stats_sha256": "fef5f9bae78d6be2d9f4f1dedb1d7d0d9aba2cc2ab02f1c3aad7ffe7f3605695",
+    "mahalanobis_threshold": 223.6484,
+    "ood_stats_sha256": "9a5b0837ed140cf1a7cbded0868526d5a79d77eb121766df19b46f7aee1fbf9e",
     "definition": "95th percentile of validation Mahalanobis distance",
-    "energy_threshold_reference": -1.4976
+    "energy_threshold_reference": -2.7787
   },
   "selective": {
     "confidence_threshold": 0.34,
@@ -21,7 +32,8 @@
     "rule": "accept if max prob >= threshold AND singleton conformal set AND Mahalanobis <= OOD threshold"
   },
   "preprocessing": {
-    "resize": "cv2.INTER_AREA to 128x128",
-    "normalize": "(x/255 - imagenet_mean)/imagenet_std on [0,1] image"
+    "resize": "cv2.INTER_AREA to 256x256",
+    "version": 2,
+    "normalize": "(x - imagenet_mean)/imagenet_std on [0,1] image"
   }
 }

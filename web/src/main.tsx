@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/home.css';
 
 async function start() {
   // Mock mode: install the fetch shim before anything renders (and fetches). Tree-shaken from normal builds.

@@ -50,10 +50,17 @@ def _png_data_uri(img: np.ndarray) -> str:
     return "data:image/png;base64," + base64.b64encode(buf.tobytes()).decode("ascii")
 
 
-def to_model_input(img01: np.ndarray) -> np.ndarray:
-    """The training eval transform: albumentations Normalize(max_pixel_value=255) applied to a [0, 1] image."""
+def to_model_input(img01: np.ndarray, preprocessing_version: int = 2) -> np.ndarray:
+    """ImageNet normalisation of a [0, 1] slice, as [1, 3, H, W] float32.
+
+    Version 2 (models trained by scripts/train_slice_gpu.py): (x - mean) / std.
+    Version 1 (the v2 128 px model): the old training transform divided the [0, 1] image by 255 again,
+    (x / 255 - mean) / std; kept only so archived v1 bundles still reproduce their own outputs.
+    """
     x = np.repeat(img01[..., None], 3, axis=-1).astype(np.float32)
-    x = (x / 255.0 - IMAGENET_MEAN) / IMAGENET_STD
+    if preprocessing_version < 2:
+        x = x / 255.0
+    x = (x - IMAGENET_MEAN) / IMAGENET_STD
     return x.transpose(2, 0, 1)[None]
 
 
@@ -87,8 +94,13 @@ class SliceService:
         cal = self.manifest["calibration"]
         self.class_names = list(self.manifest["class_names"])
         self.size = tuple(self.manifest["input_size"])
+        self.preprocessing_version = int(self.manifest.get("preprocessing_version", 1))
         self.temperature = float(cal["temperature"])
         self.q_hat = float(cal["conformal"]["q_hat"])
+        # Class-conditional (Mondrian) thresholds, when calibrated: class c joins the set if 1 - p_c <= q_hat[c].
+        per_class = cal["conformal"].get("q_hat_per_class")
+        self.q_hat_vec = (np.array([float(per_class[c]) for c in self.class_names]) if per_class
+                          else np.full(len(self.class_names), self.q_hat))
         self.coverage_target = 1.0 - float(cal["conformal"]["alpha"])
         self.ood_threshold = float(cal["ood"]["mahalanobis_threshold"])
         self.confidence_threshold = float(cal["selective"]["confidence_threshold"])
@@ -164,12 +176,12 @@ class SliceService:
         if img01.shape != (self.size[1], self.size[0]):
             raise ValueError(f"Model-grid image must be {self.size[0]}x{self.size[1]}")
         native_w, native_h = int(native_size[0]), int(native_size[1])
-        logits, seg_logits, emb, conv = self.session.run(None, {"mri_tensor": to_model_input(img01)})
+        logits, seg_logits, emb, conv = self.session.run(None, {"mri_tensor": to_model_input(img01, self.preprocessing_version)})
         z = logits[0].astype(np.float64)
 
         probs = _softmax(z / self.temperature)
         top = int(np.argmax(probs))
-        in_set = (1.0 - probs) <= self.q_hat
+        in_set = (1.0 - probs) <= self.q_hat_vec
         if not in_set.any():
             in_set[top] = True
         conformal_set = [self.class_names[i] for i in np.flatnonzero(in_set)]
