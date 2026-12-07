@@ -1,9 +1,24 @@
 # Sulcus: Brain Tumour MRI Research Prototype
 
+[![CI](https://github.com/AadityaUniyal/Brain_Tumourr/actions/workflows/ci.yml/badge.svg)](https://github.com/AadityaUniyal/Brain_Tumourr/actions/workflows/ci.yml)
+[![Regression gate](https://github.com/AadityaUniyal/Brain_Tumourr/actions/workflows/mlops_eval_gate.yml/badge.svg)](https://github.com/AadityaUniyal/Brain_Tumourr/actions/workflows/mlops_eval_gate.yml)
+[![Serving image](https://github.com/AadityaUniyal/Brain_Tumourr/actions/workflows/publish-image.yml/badge.svg)](https://github.com/AadityaUniyal/Brain_Tumourr/actions/workflows/publish-image.yml)
+
 **Research prototype. Not a medical device. Not for clinical use.**
 
-**Live demo:** https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io
+**Live demo:** [ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io)
 (scales to zero, so the first request can take ~20 s).
+
+| Link | What it is |
+|---|---|
+| [Home](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/) | Live PACS-style viewer on curated test slices, decision walkthrough, 474-slice contact sheet |
+| [Slice analysis](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/slice) | Upload a PNG/JPEG/DICOM slice, or try the glioma, meningioma, pituitary and corrupted samples |
+| [Test-set explorer](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/explorer) | Every held-out slice, scored and re-runnable on the server |
+| [Evidence](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/evidence) | Every metric with its CI, calibration, OOD evaluation, v2 → v3 → v3.1 history |
+| [API docs (OpenAPI)](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/docs) | Interactive FastAPI reference; [`/api/v2/evidence`](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/api/v2/evidence) returns the metrics as JSON |
+| [Health check](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/health) | Liveness probe |
+| [Serving image](https://github.com/AadityaUniyal/Brain_Tumourr/pkgs/container/sulcus-serving) | `ghcr.io/aadityauniyal/sulcus-serving:<commit>` |
+| [Model card](docs/MODEL_CARD.md) | Intended use, data, metrics and limitations |
 
 Sulcus reads a single 2D T1-contrast MRI slice. It classifies the tumour as meningioma, glioma or pituitary,
 outlines it, and declines to answer when it is unsure or the input does not look like a training scan. Every
@@ -23,8 +38,9 @@ training. Each is reported with a patient-level bootstrap 95% CI, including wher
 |---|---|
 | **Home** | Run the model live on curated test slices in a PACS-style viewer: drag to change window/level, press M/E/H to toggle the mask, ground truth and saliency. A scrolling walkthrough follows one slice through each decision step. A contact sheet shows all 474 test slices, coloured by outcome. |
 | **Explorer** | Open any held-out slice, re-run it on the server, and compare the prediction with the radiologist's mask. |
-| **Evidence** | Every metric with its CI, the calibration diagnostics, the OOD evaluation, and the v2 → v3 comparison. |
-| **Upload** | Analyse your own PNG/JPEG/DICOM slice. DICOM files are scrubbed of PHI before analysis. |
+| **Slice analysis** | Analyse your own PNG/JPEG/DICOM slice, or one of four bundled samples. DICOM files are scrubbed of PHI before analysis. |
+| **Evidence** | Every metric with its CI, the calibration diagnostics, the OOD evaluation, and the v2 → v3 → v3.1 history. |
+| **Case library** | Reserved for the 3D glioma pipeline. It is empty until that model is trained and evaluated (see [rebuild plan](docs/REBUILD_PLAN.md)). |
 
 ## Results (model v3, calibration v3.1)
 
@@ -41,10 +57,12 @@ training. Each is reported with a patient-level bootstrap 95% CI, including wher
 | Selective accuracy (accepted slices) | 91.8% | **95.5%** at 89.5% coverage | 91.3–98.5% |
 | Conformal set coverage (target 95%) | 91.6% | **93.5%**, mean set size 1.07 | 87.4–97.7% |
 | Meningioma set coverage | 78.6% | **95.7%** | 88.4–100% |
-| ECE after temperature scaling | 0.045 | **0.049** | 0.017–0.114 |
+| ECE after temperature scaling (15 bins) | 0.045 | **0.049** | 0.017–0.114 |
 | Genuine slices rejected as unfamiliar (design rate 5%) | 3.8% | **4.9%** | 2.5–8.0% |
 
-Per-class recall: glioma 94.0%, pituitary 90.7%, meningioma 86.3%. Meningioma vs glioma is still the main
+Per-class recall: glioma 94.0%, pituitary 90.7%, meningioma 86.3%. Per-class precision: pituitary 95.5%,
+glioma 90.7%, meningioma 87.1%. The CI regression gate reads ECE from `benchmark_results.json` (0.047, 10 bins);
+the calibration report uses 15 bins (0.049). Both are under the 0.05 floor. Meningioma vs glioma is still the main
 confusion. Sources: [benchmark_results.json](reports/metrics/benchmark_results.json),
 [slice_calibration.json](reports/metrics/slice_calibration.json),
 [model_history.json](reports/metrics/model_history.json).
@@ -172,9 +190,15 @@ mistakes is unmeasured.
 | Pipeline | DVC stages: CV → train → calibrate → export → OOD → explorer → history | [dvc.yaml](dvc.yaml) |
 | CI | Tests, a regression gate on test metrics, and the image published to GHCR | [.github/workflows/](.github/workflows/) |
 
-Serving latency ([onnx_benchmark.json](benchmarks/onnx_benchmark.json)): ONNX Runtime FP32 on CPU runs at
-22.4 ms p50 per slice, against 35.7 ms for PyTorch (measured on the 128 px model). INT8 is 75% smaller but about
-16× slower on this CPU and distorts the mask, so it is not used.
+Latency, live demo (measured 2026-12-07): 20 warm requests to `/api/v2/slice/analyze` with the bundled glioma
+sample took **1.64 s median end to end (p95 2.44 s)** on the 0.5 vCPU container. This includes the network: a bare
+`/health` request from the same client took 0.97 s, so the model and its safety checks take well under a second.
+
+Model-only CPU latency ([onnx_benchmark.json](benchmarks/onnx_benchmark.json)) is still the v2 measurement at
+128 px: ONNX Runtime FP32 22.4 ms p50 against 35.7 ms for PyTorch. INT8 is 75% smaller but about 16× slower on that
+CPU and distorts the mask, so it is not used. It has not been re-measured for the 256 px v3 model. A first run gave
+84 ms for both runtimes, but repeat runs on the same laptop varied more than tenfold, so that figure is not
+reported as a result.
 
 ## Run locally
 
