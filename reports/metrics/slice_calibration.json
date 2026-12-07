@@ -1,32 +1,33 @@
 {
-  "description": "2D slice model: calibration fit on validation, metrics on the untouched test split",
+  "description": "2D slice model: calibration fit on held-out training-pool data (see calibration.fitted_on), metrics on the untouched test split",
   "calibration": {
     "checkpoint_sha256": "cbd1fcc78a12e18fbb5494eb32b99889e6a3c6fadaa057ce6d12d74e668bacf4",
-    "fitted_on": "validation fold 0 (488 slices, 40 patients)",
-    "temperature": 0.9154,
+    "version": "v3.1 (out-of-fold calibration)",
+    "fitted_on": "out-of-fold scores from all 5 folds (2590 slices, 198 patients); fold 0 scored by the deployed model, folds 1-4 by same-recipe fold models",
+    "temperature": 0.95,
     "conformal": {
       "alpha": 0.05,
       "score": "1 - p_true (LAC)",
       "method": "mondrian (class-conditional)",
-      "q_hat": 0.049052,
+      "q_hat": 0.255442,
       "q_hat_per_class": {
-        "Meningioma": 0.206204,
-        "Glioma": 0.85963,
-        "Pituitary": 0.031822
+        "Meningioma": 0.977625,
+        "Glioma": 0.156689,
+        "Pituitary": 0.030037
       },
       "calibration_counts": {
-        "Meningioma": 71,
-        "Glioma": 247,
-        "Pituitary": 170
+        "Meningioma": 591,
+        "Glioma": 1209,
+        "Pituitary": 790
       }
     },
     "ood": {
       "method": "mahalanobis",
       "score": "squared Mahalanobis distance of the 512-d embedding to the nearest class mean (class means + shared shrunk covariance from training folds 1-4)",
-      "mahalanobis_threshold": 223.6484,
-      "ood_stats_sha256": "9a5b0837ed140cf1a7cbded0868526d5a79d77eb121766df19b46f7aee1fbf9e",
-      "definition": "95th percentile of validation Mahalanobis distance",
-      "energy_threshold_reference": -2.7787
+      "mahalanobis_threshold": 254.0116,
+      "ood_stats_sha256": "58e34f92062e05cae0bd5b53ac802e5ce66cbb506f7efdf1441c79a3b61f652d",
+      "definition": "95th percentile of the calibration-set Mahalanobis distance",
+      "energy_threshold_reference": -2.038
     },
     "selective": {
       "confidence_threshold": 0.34,
@@ -50,14 +51,14 @@
   },
   "test_metrics": {
     "conformal_coverage_meningioma": {
-      "value": 0.8632,
-      "ci_low": 0.6719,
-      "ci_high": 0.9907
+      "value": 0.9573,
+      "ci_low": 0.8842,
+      "ci_high": 1.0
     },
     "conformal_coverage_glioma": {
-      "value": 0.9631,
-      "ci_low": 0.9127,
-      "ci_high": 1.0
+      "value": 0.9401,
+      "ci_low": 0.8651,
+      "ci_high": 0.9934
     },
     "conformal_coverage_pituitary": {
       "value": 0.9071,
@@ -90,34 +91,34 @@
       "ci_high": 0.9689
     },
     "ece": {
-      "value": 0.0529,
-      "ci_low": 0.0149,
-      "ci_high": 0.1179
+      "value": 0.0494,
+      "ci_low": 0.0167,
+      "ci_high": 0.1139
     },
     "conformal_coverage": {
-      "value": 0.9219,
-      "ci_low": 0.8516,
-      "ci_high": 0.9743
+      "value": 0.9346,
+      "ci_low": 0.8737,
+      "ci_high": 0.9772
     },
     "conformal_mean_set_size": {
-      "value": 1.0021,
-      "ci_low": 1.0,
-      "ci_high": 1.0069
+      "value": 1.0717,
+      "ci_low": 1.0344,
+      "ci_high": 1.1192
     },
     "ood_false_rejection": {
-      "value": 0.0992,
-      "ci_low": 0.0477,
-      "ci_high": 0.1696
+      "value": 0.0485,
+      "ci_low": 0.0246,
+      "ci_high": 0.0802
     },
     "selective_coverage": {
-      "value": 0.9008,
-      "ci_low": 0.8304,
-      "ci_high": 0.9523
+      "value": 0.8945,
+      "ci_low": 0.8315,
+      "ci_high": 0.9447
     },
     "selective_accuracy": {
-      "value": 0.9508,
-      "ci_low": 0.9002,
-      "ci_high": 0.9862
+      "value": 0.9552,
+      "ci_low": 0.9126,
+      "ci_high": 0.9845
     },
     "dice_mean": {
       "value": 0.7812,
@@ -153,5 +154,52 @@
     }
   },
   "test_ece_before_temperature": 0.0417,
-  "runtime_seconds": 751.1
+  "calibration_folds": [
+    {
+      "fold": 0,
+      "scored_by": "deployed model",
+      "slices": 488,
+      "patients": 40,
+      "accuracy": 0.9693,
+      "mahalanobis_p95": 223.65,
+      "temperature_if_fit_alone": 0.9154
+    },
+    {
+      "fold": 1,
+      "scored_by": "models/cv/fold1.pt",
+      "slices": 611,
+      "patients": 39,
+      "accuracy": 0.9214,
+      "mahalanobis_p95": 275.75,
+      "temperature_if_fit_alone": 1.1216
+    },
+    {
+      "fold": 2,
+      "scored_by": "models/cv/fold2.pt",
+      "slices": 478,
+      "patients": 39,
+      "accuracy": 0.9665,
+      "mahalanobis_p95": 231.28,
+      "temperature_if_fit_alone": 0.9276
+    },
+    {
+      "fold": 3,
+      "scored_by": "models/cv/fold3.pt",
+      "slices": 521,
+      "patients": 40,
+      "accuracy": 0.9731,
+      "mahalanobis_p95": 232.33,
+      "temperature_if_fit_alone": 0.8272
+    },
+    {
+      "fold": 4,
+      "scored_by": "models/cv/fold4.pt",
+      "slices": 492,
+      "patients": 40,
+      "accuracy": 0.9695,
+      "mahalanobis_p95": 258.24,
+      "temperature_if_fit_alone": 0.8602
+    }
+  ],
+  "runtime_seconds": 2866.5
 }

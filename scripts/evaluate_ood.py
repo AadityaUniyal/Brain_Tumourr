@@ -198,11 +198,13 @@ def main() -> int:
         "val": df[(df["split"] != "test") & (df["fold"] == 0)],
         "test": df[df["split"] == "test"],
     }
+    # Embeddings are a function of the weights and the input pipeline, not of the exported ONNX bytes (re-exporting
+    # the same checkpoint changes the file hash but not the outputs, max diff ~1e-5). Never reuse them across models.
+    model_key = f"{manifest['checkpoint_sha256']}|{tuple(manifest.get('input_size', SIZE))}|v{PREPROCESSING_VERSION}"
     cache_ok = False
     if CACHE.exists() and not args.no_cache:
         c = np.load(CACHE, allow_pickle=False)
-        # The cache holds embeddings of one specific ONNX model; never reuse it for another.
-        cache_ok = "onnx_sha256" in c.files and str(c["onnx_sha256"]) == manifest["onnx_sha256"]
+        cache_ok = "model_key" in c.files and str(c["model_key"]) == model_key
     if cache_ok:
         id_out = {k: (c[f"{k}_logits"], c[f"{k}_emb"], c[f"{k}_y"]) for k in parts}
         test_raw = None
@@ -216,7 +218,7 @@ def main() -> int:
             id_out[k] = (lo, em, y)
             print(f"{k}: {len(y)} slices embedded ({time.time() - t0:.0f}s)")
         CACHE.parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(CACHE, onnx_sha256=np.array(manifest["onnx_sha256"]),
+        np.savez_compressed(CACHE, model_key=np.array(model_key), onnx_sha256=np.array(manifest["onnx_sha256"]),
                             **{f"{k}_{n}": v for k, (lo, em, y) in id_out.items() for n, v in (("logits", lo), ("emb", em), ("y", y))})
     if test_raw is None:
         _, _, test_raw = load_id(prep, parts["test"].iloc[:200])
@@ -247,7 +249,10 @@ def main() -> int:
 
     report = {
         "description": "OOD detection for the 2D slice model on offline proxy OOD sets (see scripts/evaluate_ood.py)",
-        "thresholds_fitted_on": "validation fold 0 (95th percentile of each score)",
+        "thresholds_fitted_on": {
+            "mahalanobis_and_energy": f"deployed calibration: {cal.get('fitted_on', 'validation fold 0')} (95th percentile)",
+            "msp": "validation fold 0, 95th percentile (reference baseline only; not used by serving)",
+        },
         "mahalanobis_stats": maha_source,
         "thresholds": {k: round(v, 4) for k, v in thr.items()},
         "in_distribution_false_rejection": {},

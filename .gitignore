@@ -91,3 +91,4 @@ models/serving/
 
 # local archive of superseded model bundles (not published)
 models/archive/
+models/cv/

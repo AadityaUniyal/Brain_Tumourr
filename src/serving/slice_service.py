@@ -182,8 +182,10 @@ class SliceService:
         probs = _softmax(z / self.temperature)
         top = int(np.argmax(probs))
         in_set = (1.0 - probs) <= self.q_hat_vec
-        if not in_set.any():
-            in_set[top] = True
+        # The top class is always in the set. Per-class thresholds can otherwise leave it out (e.g. glioma needs
+        # p >= 0.84 but meningioma only p >= 0.02), and the answer would contradict its own set. Adding a class
+        # can only raise coverage; such a case becomes a two-class set and is not accepted.
+        in_set[top] = True
         conformal_set = [self.class_names[i] for i in np.flatnonzero(in_set)]
         energy = -self.temperature * _logsumexp(z / self.temperature)  # reported only; does not gate
         ood_score = float(mahalanobis_score(emb[0], self.ood_stats)[0])

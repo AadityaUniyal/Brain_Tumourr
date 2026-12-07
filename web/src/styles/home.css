@@ -627,6 +627,20 @@
   font-size: 1.6rem;
   color: var(--text-faint);
 }
+.progress__steps {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.progress__steps b {
+  color: var(--text);
+  font-weight: 500;
+}
+.progress__scroll {
+  overflow-x: auto;
+}
 .progress__table {
   width: 100%;
   border-collapse: collapse;

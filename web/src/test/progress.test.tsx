@@ -23,6 +23,26 @@ describe('Progress (v2 → v3)', () => {
   });
 });
 
+describe('Progress (v2 → v3 → v3.1)', () => {
+  const three: ModelHistoryEntry[] = [
+    { model_id: 'v2', label: 'v2', summary: 'old', test: { accuracy: 0.882, ece: 0.045 } },
+    { model_id: 'v3', label: 'v3', summary: 'retrained', test: { accuracy: 0.911, ece: 0.053 } },
+    { model_id: 'v3', label: 'v3.1', summary: 'recalibrated', test: { accuracy: 0.911, ece: 0.03 } },
+  ];
+  it('shows every version as a column and names the middle step', () => {
+    render(<Progress history={three} />);
+    expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Metric', 'v2', 'v3', 'v3.1', 'Change']);
+    expect(screen.getByText(/retrained/)).toBeInTheDocument();
+  });
+  it('treats a fall in calibration error as an improvement', () => {
+    render(<Progress history={three} />);
+    const row = screen.getByRole('row', { name: /Calibration error/ });
+    expect(within(row).getByText('0.053')).toBeInTheDocument();
+    const change = within(row).getByText(/−0\.015/);
+    expect(change.closest('td')).toHaveClass('up');
+  });
+});
+
 describe('readout maths', () => {
   it('recovers raw softmax from calibrated probabilities (p_raw ∝ p_cal^T)', () => {
     const raw = uncalibrate({ a: 0.8, b: 0.2 }, 2);

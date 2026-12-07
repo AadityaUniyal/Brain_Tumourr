@@ -29,11 +29,12 @@ LIMITATIONS = [
     "Research prototype. Not a medical device and not for clinical decisions.",
     "The 2D slice model was trained and tested on one public dataset (Figshare, Cheng et al.; 233 patients); "
     "it has no external validation on another hospital's scanners.",
-    "Calibration (temperature, per-class conformal thresholds, OOD threshold, confidence threshold) was fitted on "
-    "validation fold 0 only. That fold turned out easier than the test patients (about 97% vs 91% accuracy), so "
-    "on test the conformal coverage is 92.2% against a 95% target (meningioma 86.3%) and 9.9% of genuine slices "
-    "are flagged as unfamiliar. Selective accuracy does reach its 95% target (95.1%). Reported as measured; "
-    "nothing was re-tuned on the test split.",
+    "Calibration (temperature, per-class conformal thresholds, OOD threshold, confidence threshold) is fitted on "
+    "out-of-fold scores from all five training folds (v3.1). The first version used one easy fold and was too "
+    "permissive on harder patients; the refit was made after seeing that, and is disclosed as a post-hoc change. "
+    "On test, conformal coverage is 93.5% against a 95% target (pituitary 90.7%), selective accuracy is 95.5% "
+    "(target 95%) on the 89.5% of slices it answers, and 4.9% of genuine slices are flagged as unfamiliar. "
+    "Reported as measured; nothing was tuned on the test split.",
     "5-fold cross-validation accuracy is 95.9% (SD 2.3%) but held-out test accuracy is 91.1%: performance varies "
     "between patient groups, and the test set (35 patients) gives wide intervals.",
     "Segmentation Dice is 0.78 on test: masks and RANO measurements are estimates, not expert contours.",
@@ -42,9 +43,9 @@ LIMITATIONS = [
     "The model sees one slice, not a volume, and only three tumour classes; any other finding (including a "
     "normal scan) is forced into one of the three classes unless flagged as out of distribution.",
     "The out-of-distribution check (Mahalanobis distance on the model's image features) was tested only on proxy "
-    "images (photos, text, textures, other medical images, shapes, noise, corrupted slices). It misses about a third "
-    "of natural photos and 40% of heavily corrupted MRI slices, and it was never tested on other MRI sequences "
-    "(T2, FLAIR), CT or other organs. Do not rely on it to reject the wrong kind of scan.",
+    "images (photos, text, textures, other medical images, shapes, noise, corrupted slices). It caught all of these "
+    "except 3% of heavily corrupted MRI slices, but it was never tested on other MRI sequences (T2, FLAIR), CT or "
+    "other organs, which are the likeliest real mistakes. Do not rely on it to reject the wrong kind of scan.",
 ]
 
 
@@ -93,7 +94,7 @@ def get_meta() -> Dict[str, Any]:
 
 # ------------------------------------------------------------------------------------------------------ evidence
 def _uncertainty_note(cal: Dict[str, Any], tm: Dict[str, Any]) -> str:
-    """States, from the numbers, which validation-fitted targets the untouched test split met."""
+    """States, from the numbers, which held-out-fitted targets the untouched test split met."""
     cov_target = 1 - cal["calibration"]["conformal"]["alpha"]
     acc_target = cal["calibration"]["selective"]["target_validation_accuracy"]
     parts = []
@@ -103,7 +104,9 @@ def _uncertainty_note(cal: Dict[str, Any], tm: Dict[str, Any]) -> str:
     sel = tm.get("selective_accuracy", {}).get("value")
     if sel is not None:
         parts.append(f"selective accuracy {sel:.1%} vs {acc_target:.0%} target ({'met' if sel >= acc_target else 'not met'})")
-    return "Thresholds fitted on validation only. On the test split: " + "; ".join(parts) + "."
+    src = cal["calibration"].get("fitted_on", "validation data")
+    src = src.split(";")[0].split(" (")[0]
+    return f"Thresholds fitted on {src}, never on test. On the test split: " + "; ".join(parts) + "."
 
 
 def _ci(metrics: Dict[str, Any], key: str) -> Optional[Dict[str, float]]:
@@ -164,7 +167,7 @@ def _slice_evidence() -> Optional[Dict[str, Any]]:
             },
         },
         "ood": {
-            "method": "Mahalanobis distance of the image embedding (training-fold statistics, validation threshold)",
+            "method": "Mahalanobis distance of the image embedding (training-fold statistics; threshold = 95th percentile of the calibration scores)",
             "test_false_rejection": _ci(tm, "ood_false_rejection"),
             "proxy_sets": [
                 {"name": name, "n": v["n"], "detection_rate": v["detection_rate"]["mahalanobis"],

@@ -100,7 +100,8 @@ export interface ModelHistoryEntry {
     | 'selective_accuracy'
     | 'selective_coverage'
     | 'dice_mean'
-    | 'ece',
+    | 'ece'
+    | 'ood_false_rejection',
     number
   >>;
 }

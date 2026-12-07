@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-06 13:45:00",
+  "timestamp": "2026-12-06 20:57:04",
   "checkpoint_sha256": "cbd1fcc78a12e18fbb5494eb32b99889e6a3c6fadaa057ce6d12d74e668bacf4",
   "recipe": {
     "size": 256,
@@ -19,8 +19,8 @@
       "balanced_accuracy": 0.9034942954297792,
       "macro_f1": 0.906810881059808,
       "weighted_f1": 0.911387297381756,
-      "auroc_macro": 0.9844958463050818,
-      "expected_calibration_error": 0.051169937672997316
+      "auroc_macro": 0.9845556827783589,
+      "expected_calibration_error": 0.04670296741437312
     },
     "per_class": {
       "Meningioma": {

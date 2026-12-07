@@ -26,21 +26,23 @@ training. Each is reported with a patient-level bootstrap 95% CI, including wher
 | **Evidence** | Every metric with its CI, the calibration diagnostics, the OOD evaluation, and the v2 → v3 comparison. |
 | **Upload** | Analyse your own PNG/JPEG/DICOM slice. DICOM files are scrubbed of PHI before analysis. |
 
-## Results (model v3)
+## Results (model v3, calibration v3.1)
 
 ### Test split: 474 slices, 35 patients, read once
 
-| Metric | v2 (previous) | **v3 (current)** | v3 95% CI |
+| Metric | v2 (previous) | **v3.1 (current)** | v3.1 95% CI |
 |---|---|---|---|
 | Accuracy | 88.2% | **91.1%** | 84.0–96.7% |
 | Balanced accuracy | 86.9% | **90.3%** | 81.4–96.9% |
 | Macro F1 | 0.873 | **0.907** | — |
-| Macro AUROC | 0.978 | **0.984** | — |
+| Macro AUROC | 0.978 | **0.985** | — |
 | Meningioma recall (hardest class) | 76.1% | **86.3%** | 67.2–99.1% |
 | Segmentation Dice (mean) | 0.528 | **0.781** | 0.712–0.841 |
-| Selective accuracy (accepted slices) | 91.8% | **95.1%** at 90.1% coverage | 90.0–98.6% |
-| Conformal set coverage (target 95%) | 91.6% | **92.2%**, mean set size 1.00 | 85.2–97.4% |
-| ECE after temperature scaling | 0.045 | 0.053 | 0.015–0.118 |
+| Selective accuracy (accepted slices) | 91.8% | **95.5%** at 89.5% coverage | 91.3–98.5% |
+| Conformal set coverage (target 95%) | 91.6% | **93.5%**, mean set size 1.07 | 87.4–97.7% |
+| Meningioma set coverage | 78.6% | **95.7%** | 88.4–100% |
+| ECE after temperature scaling | 0.045 | **0.049** | 0.017–0.114 |
+| Genuine slices rejected as unfamiliar (design rate 5%) | 3.8% | **4.9%** | 2.5–8.0% |
 
 Per-class recall: glioma 94.0%, pituitary 90.7%, meningioma 86.3%. Meningioma vs glioma is still the main
 confusion. Sources: [benchmark_results.json](reports/metrics/benchmark_results.json),
@@ -58,7 +60,8 @@ confusion. Sources: [benchmark_results.json](reports/metrics/benchmark_results.j
 | 4 | 40 | 95.9% | 0.949 | 0.743 |
 | **Mean ± SD** | | **95.9 ± 2.3%** | **0.948 ± 0.033** | **0.783 ± 0.038** |
 
-Source: [cv_v3.json](reports/metrics/cv_v3.json).
+Source: [cv_v3.json](reports/metrics/cv_v3.json). Re-training folds 1–4 for v3.1 calibration reproduced these
+within run-to-run noise (macro F1 0.949 ± 0.033; [cv_v31_refit.json](reports/metrics/cv_v31_refit.json)).
 
 ### What changed from v2 to v3
 
@@ -70,22 +73,54 @@ Source: [cv_v3.json](reports/metrics/cv_v3.json).
    - AdamW with separate encoder and head learning rates, warm-up then cosine decay, EMA weights, bf16.
    - Loss: class-weighted cross-entropy with label smoothing, plus BCE and soft Dice for the mask.
    - Augmentation: affine transforms, gamma, contrast and noise.
-3. **Protocol.**
-   - The recipe was fixed with 5-fold CV first.
-   - The final model trains on folds 1–4 for a fixed 40 epochs, with no early stopping on the test split.
-   - Fold 0 is kept for calibration.
-   - The test split was evaluated once.
-4. **Class-conditional (Mondrian) conformal prediction** replaces one shared threshold. Meningioma, the class
-   with fewest slices, gets its own cut-off, which raised its set coverage from 78.6% to 86.3%.
+3. **Protocol.** The recipe was fixed with 5-fold CV first. The final model trains on folds 1–4 for a fixed
+   40 epochs, with no early stopping. The test split is evaluated once.
+4. **Class-conditional (Mondrian) conformal prediction** replaces one shared threshold, so each class gets its own
+   cut-off.
+
+### v3.1: recalibration on out-of-fold scores (same weights)
+
+v3 fitted every threshold on fold 0 alone (488 slices, 40 patients). Fold 0 turned out to be the easiest fold
+(97.3% accuracy against 91.1% on test), so its thresholds were too permissive for harder patients. On test, v3
+rejected 9.9% of genuine slices against a 5% design rate, and its ECE (0.053) failed the CI gate.
+
+v3.1 keeps the v3 weights and refits only the temperature and thresholds. It uses **out-of-fold scores for all
+2,590 training-pool slices (198 patients)**:
+- Fold 0 is scored by the deployed model.
+- Each of folds 1–4 is scored by a model with the same recipe, trained on the other four folds.
+- Each fold model's Mahalanobis statistics come from its own training folds.
+
+The rules for each threshold did not change. See
+[calibrate_slice_model.py](scripts/calibrate_slice_model.py) `--oof-dir`.
+
+v3.1 also fixes a set-construction bug. With per-class thresholds, the top class could be left out of its own
+set: glioma needs p ≥ 0.84 to enter, meningioma only p ≥ 0.02. A slice could then be answered "Glioma" with the
+set {Meningioma}, and accepted. The top class is now always in the set. Adding a class can only raise coverage,
+and such a case becomes a two-class set that abstains. A unit test on a synthetic image caught this, not a
+test-set metric.
+
+| On the test split | v3 (fold 0) | **v3.1 (out-of-fold)** | Target |
+|---|---|---|---|
+| Genuine slices rejected as unfamiliar | 9.9% | **4.9%** | 5% (design rate) |
+| ECE after temperature scaling | 0.053 | **0.049** | ≤ 0.05 (CI floor) |
+| Conformal set coverage | 92.2% | **93.5%** | 95% |
+| Meningioma set coverage | 86.3% | **95.7%** | 95% |
+| Pituitary set coverage | 90.7% | 90.7% | 95% |
+| Selective accuracy | 95.1% | **95.5%** (at 89.5% coverage) | 95% |
+
+The false-rejection rate now matches its design rate, which suggests the pooled thresholds transfer to new
+patients. The cost is that slightly fewer slices get an answer (89.5% against 90.1%).
+
+**This is a post-hoc change.** It was prompted by v3's test results. The protocol was written down before the
+run, and nothing was tuned on test. The split was read twice for v3.1: once before the set-construction fix and
+once after it. The first read gave coverage 92.8% and selective accuracy 94.7%.
 
 ### What is still short, and why
 
-- **Test accuracy (91.1%) is below CV (95.9%).** The 35 test patients appear harder than the CV folds. Fold 1
+- **Test accuracy (91.1%) is below CV (95.9%).** The 35 test patients appear harder than most CV folds. Fold 1
   (92.0%) shows the same spread. With 35 patients, the CI is about ±6 points.
-- **The 95% conformal and calibration targets are not met on test.** Calibration was fitted on fold 0, the
-  easiest fold (97.3% accuracy). Its thresholds are therefore too permissive for harder patients, and ECE got
-  slightly worse after temperature scaling. Planned fix: calibrate on out-of-fold predictions from all five
-  folds. This will be released as a disclosed v3.1, and the test split will not be used to choose it.
+- **Overall conformal coverage (93.5%) is still below 95%**, and pituitary coverage is 90.7%. The thresholds
+  come from fold models rather than the deployed model itself, so the formal guarantee only holds approximately.
 - Nothing was re-tuned on the test set to make a number pass. The earlier "98.9% selective accuracy" was tuned
   on test and has been superseded ([reports/metrics/superseded/](reports/metrics/superseded/)).
 
@@ -93,22 +128,22 @@ Source: [cv_v3.json](reports/metrics/cv_v3.json).
 
 The classifier is confident on everything (median top-class probability on noise images is 0.95), so a separate
 check is needed. The input is rejected when the squared Mahalanobis distance of its 512-d embedding to the
-nearest class mean is above the 95th percentile on validation. Results on proxy OOD sets
+nearest class mean is above the 95th percentile of the out-of-fold calibration scores. Results on proxy OOD sets
 ([evaluate_ood.py](scripts/evaluate_ood.py), [ood_evaluation.json](reports/metrics/ood_evaluation.json)):
 
-| Proxy OOD set | n | Softmax confidence (MSP) | Mahalanobis, v2 | **Mahalanobis, v3** |
-|---|---|---|---|---|
-| Natural photos | 140 | 71% | 68% | **100%** |
-| Text and digits | 120 | 79% | 99% | **100%** |
-| Textures | 112 | 84% | 100% | **100%** |
-| Other medical images (retina, histology, cells) | 100 | 64% | 100% | **100%** |
-| Synthetic shapes | 150 | 97% | 85% | **100%** |
-| Noise and gradients | 100 | 65% | 98% | **100%** |
-| Heavily corrupted MRI slices | 200 | 62% | 60% | **98.5%** |
-| **Genuine test slices wrongly rejected** | 474 | 12.0% | 3.8% | **9.9%** (CI 4.8–17.0%) |
+| Proxy OOD set | n | Softmax confidence (MSP) | Mahalanobis, v2 | Mahalanobis, v3 (fold-0 threshold) | **Mahalanobis, v3.1** |
+|---|---|---|---|---|---|
+| Natural photos | 140 | 71% | 68% | 100% | **100%** |
+| Text and digits | 120 | 79% | 99% | 100% | **100%** |
+| Textures | 112 | 84% | 100% | 100% | **100%** |
+| Other medical images (retina, histology, cells) | 100 | 64% | 100% | 100% | **100%** |
+| Synthetic shapes | 150 | 97% | 85% | 100% | **100%** |
+| Noise and gradients | 100 | 65% | 98% | 100% | **100%** |
+| Heavily corrupted MRI slices | 200 | 62% | 60% | 98.5% | **97.0%** |
+| **Genuine test slices wrongly rejected** | 474 | 12.0% | 3.8% | 9.9% | **4.9%** (CI 2.5–8.0%) |
 
-v3 catches far more unfamiliar inputs but also rejects more genuine slices (9.9% against a 5% design rate).
-That is the same fold-0 calibration problem described above.
+v3.1's threshold (254, against 224 for v3) halves the false rejections. It catches 3 fewer of the 200 corrupted
+slices.
 
 These are proxies. No T2/FLAIR, CT or other-organ MRI was available, so detection of the most likely real-world
 mistakes is unmeasured.
@@ -159,7 +194,8 @@ Reproduce the model (requires the Figshare dataset in `data/` and a CUDA GPU):
 ```bash
 python scripts/train_slice_gpu.py --cv       # 5-fold CV -> reports/metrics/cv_v3.json
 python scripts/train_slice_gpu.py --final    # folds 1-4 -> models/checkpoints/
-python scripts/calibrate_slice_model.py      # fit on fold 0, read test once
+python scripts/train_slice_gpu.py --cv --folds 1,2,3,4 --save-dir models/cv --out reports/metrics/cv_v31_refit.json
+python scripts/calibrate_slice_model.py --oof-dir models/cv   # fit on out-of-fold scores, read test once
 python scripts/export_serving_bundle.py && python scripts/evaluate_ood.py
 ```
 

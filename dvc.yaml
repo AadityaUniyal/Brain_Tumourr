@@ -34,6 +34,19 @@ stages:
       - reports/metrics/train_v3_final.json:
           cache: false
 
+  cv_fold_models:
+    # v3.1 calibration: refit folds 1-4 and keep their weights (fold 0's model is the final model).
+    cmd: python scripts/train_slice_gpu.py --cv --folds 1,2,3,4 --epochs 40 --save-dir models/cv --out reports/metrics/cv_v31_refit.json
+    deps:
+      - scripts/train_slice_gpu.py
+      - data/splits/patient_stratified_5folds.csv
+      - src/models/dual_head_net.py
+    outs:
+      - models/cv/
+    metrics:
+      - reports/metrics/cv_v31_refit.json:
+          cache: false
+
   evaluate_robustness:
     cmd: python scripts/stress_test_physics.py
     deps:
@@ -44,11 +57,12 @@ stages:
           cache: false
 
   calibrate_slice_model:
-    cmd: python scripts/calibrate_slice_model.py
+    cmd: python scripts/calibrate_slice_model.py --oof-dir models/cv
     deps:
       - scripts/calibrate_slice_model.py
       - src/serving/slice_service.py
       - models/checkpoints/neurovision_dualhead_best.pt
+      - models/cv/
     outs:
       - models/checkpoints/neurovision_dualhead_best.calibration.json:
           cache: false

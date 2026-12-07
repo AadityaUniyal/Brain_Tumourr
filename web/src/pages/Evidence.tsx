@@ -68,7 +68,7 @@ export function EvidenceView({ e }: { e: EvidenceT }) {
     <div className="report">
       <nav className="toc" aria-label="On this page">
         <ol>
-          {sm.history && sm.history.length > 1 && <li><a href="#hist-ev">v2 → v3</a></li>}
+          {sm.history && sm.history.length > 1 && <li><a href="#hist-ev">Version history</a></li>}
           <li><a href="#slice-ev">Test-set results</a></li>
           <li><a href="#sel-ev">Uncertainty &amp; abstention</a></li>
           {sm.leakage && <li><a href="#leak-ev">Leakage check</a></li>}
@@ -96,10 +96,11 @@ export function EvidenceView({ e }: { e: EvidenceT }) {
       </section>
       {sm.history && sm.history.length > 1 && (
         <section className="panel" aria-labelledby="hist-ev">
-          <h2 id="hist-ev">What retraining changed</h2>
+          <h2 id="hist-ev">What retraining and recalibration changed</h2>
           <p className="small muted">
-            Same network, same untouched test split, each model calibrated on the same validation fold. The difference is the training recipe
-            and a preprocessing fix.
+            Same network and the same untouched test split for every version; calibration is never fitted on test. v3 changed the training
+            recipe and fixed a preprocessing bug. v3.1 keeps the v3 weights and refits only the thresholds, on out-of-fold scores from all
+            five training folds instead of one easy fold. That change was made after reading v3&rsquo;s test results, and is reported as such.
           </p>
           <Progress history={sm.history} />
         </section>
@@ -225,7 +226,7 @@ export function EvidenceView({ e }: { e: EvidenceT }) {
           <Dumbbell rows={sm.ood.proxy_sets.map((r) => ({ name: r.name, n: r.n, before: r.previous_energy_detection_rate, after: r.detection_rate }))} />
           <p className="small">
             {sm.ood.method}. It wrongly rejects {withCI(sm.ood.test_false_rejection)} of genuine test slices. Detection on proxy
-            images the model should refuse, compared with the earlier logit-energy check at the same validation threshold:
+            images the model should refuse, compared with the earlier logit-energy check at its own 95th-percentile threshold:
           </p>
           <div className="table-wrap">
             <table className="table">

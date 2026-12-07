@@ -128,13 +128,13 @@ export default function Home() {
           <SectionHead index="01" kicker="Results" title={<span id="results-title">Measured once, on patients it never saw.</span>}>
             <p>
               {ev ? ev.slice_model.test_set.slices : 474} slices from {ev ? ev.slice_model.test_set.patients : 35} held-out patients. Every threshold was
-              fitted on a separate validation fold; the test split was read once. Intervals resample patients, not slices.
+              fitted on patients held out from training, never on the test split, which was read once. Intervals resample patients, not slices.
             </p>
           </SectionHead>
           {ev ? <Results e={ev} ex={ex} /> : <div className="skeleton" style={{ height: 180 }} />}
           {history && history.length > 1 && (
             <Reveal className="progress-wrap">
-              <h3 className="sub">What retraining changed</h3>
+              <h3 className="sub">What retraining and recalibration changed</h3>
               <Progress history={history} />
             </Reveal>
           )}

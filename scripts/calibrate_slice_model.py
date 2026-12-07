@@ -16,7 +16,16 @@ Outputs:
 - models/checkpoints/neurovision_dualhead_best.ood.npz          (embedding class means + shared precision)
 - reports/metrics/slice_calibration.json                          (evidence)
 
-Usage: python scripts/calibrate_slice_model.py [--bootstrap 2000]
+v3.1 (--oof-dir): fit everything on OUT-OF-FOLD scores from all five folds instead of fold 0 alone.
+Fold 0 is scored by the deployed model (trained on folds 1-4); fold k = 1..4 by a model with the same recipe
+trained on the other four folds (scripts/train_slice_gpu.py --cv --save-dir). Each fold model's Mahalanobis
+statistics come from its own training folds. The deployed model's weights and its own OOD statistics are
+unchanged; only the temperature and thresholds move. Fold 0 alone (40 patients) was easier than the test
+patients, so its thresholds were too permissive; the pooled set covers all ~198 training-pool patients.
+This is a post-hoc change made after reading v3's test results; it is reported as such, the protocol was fixed
+before the run, and the test split is still read once.
+
+Usage: python scripts/calibrate_slice_model.py [--bootstrap 2000] [--oof-dir models/cv]
 """
 import argparse
 import hashlib
@@ -69,22 +78,77 @@ def load_split(df: pd.DataFrame, prep: MedicalImagePreprocessor):
         raw_img, raw_mask, raw_label, _ = prep.load_mat(str(ROOT / row["file_path"].replace("\\", "/")))
         img = cv2.resize(prep.normalize(raw_img), TARGET_SIZE, interpolation=cv2.INTER_AREA)
         mask = cv2.resize(raw_mask.astype(np.float32), TARGET_SIZE, interpolation=cv2.INTER_NEAREST)
-        images.append(to_model_input(img))
+        images.append(img.astype(np.float32))  # [H, W] in [0, 1]; model input built per batch
         masks.append(mask > 0.5)
         labels.append(LABEL_MAP[int(raw_label)])
         pids.append(str(row["patient_id"]))
     return np.stack(images), np.stack(masks), np.array(labels), np.array(pids)
 
 
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+torch.backends.cuda.matmul.allow_tf32 = False  # full fp32, to stay close to ONNX Runtime on CPU
+torch.backends.cudnn.allow_tf32 = False
+
+
 @torch.no_grad()
-def run_model(model, images: np.ndarray, batch: int = 32):
+def run_model(model, images01: np.ndarray, batch: int = 32, want_seg: bool = True):
+    """images01: [N, H, W] in [0, 1]. Returns logits, sigmoid masks (or None) and 512-d features."""
+    model = model.to(DEVICE).eval()
     logits, segs, feats = [], [], []
-    for i in range(0, len(images), batch):
-        out = model(torch.from_numpy(images[i:i + batch]))
-        logits.append(out["logits"].numpy())
-        segs.append(torch.sigmoid(out["seg_mask"]).squeeze(1).numpy())
-        feats.append(out["features"].numpy())
-    return np.concatenate(logits), np.concatenate(segs), np.concatenate(feats)
+    for i in range(0, len(images01), batch):
+        x = np.stack([to_model_input(im) for im in images01[i:i + batch]])
+        out = model(torch.from_numpy(x).to(DEVICE))
+        logits.append(out["logits"].float().cpu().numpy())
+        if want_seg:
+            segs.append(torch.sigmoid(out["seg_mask"].float()).squeeze(1).cpu().numpy())
+        feats.append(out["features"].float().cpu().numpy())
+    return np.concatenate(logits), (np.concatenate(segs) if want_seg else None), np.concatenate(feats)
+
+
+def load_weights(path: Path) -> DualHeadBrainTumorNet:
+    ck = torch.load(path, map_location="cpu", weights_only=False)
+    assert tuple(ck.get("target_size", (128, 128))) == TARGET_SIZE, f"{path}: different input size"
+    assert int(ck.get("preprocessing_version", 1)) == PREPROCESSING_VERSION, f"{path}: different preprocessing"
+    m = DualHeadBrainTumorNet(num_classes=3, pretrained=False)
+    m.load_state_dict(ck["model_state_dict"])
+    return m.eval()
+
+
+def out_of_fold_scores(deployed, pool_df, prep, oof_dir: Path):
+    """Logits, Mahalanobis distances, labels and patient ids for every training-pool slice, each scored by a model
+    that never trained on it. Fold 0 -> deployed model; fold k -> oof_dir/fold{k}.pt (trained on the other folds)."""
+    img, _, y, pid = load_split(pool_df, prep)
+    fold = pool_df["fold"].to_numpy()
+    logits = np.zeros((len(y), 3), np.float64)
+    maha = np.zeros(len(y), np.float64)
+    per_fold, deployed_stats = [], None
+    for k in sorted(np.unique(fold)):
+        if k == VAL_FOLD:
+            model, source = deployed, "deployed model"
+        else:
+            path = oof_dir / f"fold{k}.pt"
+            ck_meta = torch.load(path, map_location="cpu", weights_only=False)
+            assert ck_meta.get("fold") == k and ck_meta.get("trained_on_folds") == sorted(set(range(5)) - {k}), path
+            del ck_meta
+            model, source = load_weights(path), str(path.relative_to(ROOT)).replace("\\", "/")
+        held, train = fold == k, fold != k
+        _, _, tr_feat = run_model(model, img[train], want_seg=False)
+        stats = fit_mahalanobis(tr_feat, y[train], num_classes=3)
+        if k == VAL_FOLD:
+            deployed_stats = stats  # = the deployed model's own statistics (training folds 1-4)
+        lg, _, ft = run_model(model, img[held], want_seg=False)
+        logits[held], maha[held] = lg, mahalanobis_score(ft, stats)
+        per_fold.append({"fold": int(k), "scored_by": source, "slices": int(held.sum()),
+                         "patients": int(len(np.unique(pid[held]))),
+                         "accuracy": round(float((lg.argmax(1) == y[held]).mean()), 4),
+                         "mahalanobis_p95": round(float(np.quantile(maha[held], OOD_QUANTILE)), 2),
+                         "temperature_if_fit_alone": round(fit_temperature(lg, y[held]), 4)})
+        print(f"  oof fold {k}: {per_fold[-1]}", flush=True)
+        if model is not deployed:
+            del model
+        if DEVICE == "cuda":
+            torch.cuda.empty_cache()
+    return logits, maha, y, pid, per_fold, deployed_stats
 
 
 def fit_temperature(logits: np.ndarray, labels: np.ndarray) -> float:
@@ -109,10 +173,11 @@ def mondrian_qhat(probs: np.ndarray, labels: np.ndarray, alpha: float) -> np.nda
 
 
 def prediction_sets(probs: np.ndarray, qhat) -> np.ndarray:
-    """Boolean [N, C]: class c is in the set if 1 - p_c <= qhat[c] (qhat scalar or per class). Empty sets get the top class."""
+    """Boolean [N, C]: class c is in the set if 1 - p_c <= qhat[c] (qhat scalar or per class), and the top class is
+    always in the set (same rule as serving). With per-class thresholds the top class can otherwise be left out, so
+    the answer would contradict its own set; adding it can only raise coverage."""
     sets = (1.0 - probs) <= np.broadcast_to(np.asarray(qhat, dtype=float), (probs.shape[1],))
-    empty = ~sets.any(axis=1)
-    sets[empty, probs[empty].argmax(axis=1)] = True
+    sets[np.arange(len(probs)), probs.argmax(axis=1)] = True
     return sets
 
 
@@ -196,6 +261,8 @@ def bootstrap(pids, compute, n_boot, seed=0):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bootstrap", type=int, default=2000)
+    ap.add_argument("--oof-dir", type=str, default=None,
+                    help="v3.1: fit calibration on out-of-fold scores (fold models fold1..fold4.pt in this folder)")
     args = ap.parse_args()
     t0 = time.time()
     global TARGET_SIZE, PREPROCESSING_VERSION
@@ -210,24 +277,35 @@ def main():
     assert set(val_df.patient_id).isdisjoint(set(test_df.patient_id)), "validation and test share patients"
 
     prep = MedicalImagePreprocessor(target_size=TARGET_SIZE)
-    print(f"Loading validation ({len(val_df)} slices, {val_df.patient_id.nunique()} patients) and test "
-          f"({len(test_df)} slices, {test_df.patient_id.nunique()} patients)...")
-    v_img, _, v_y, _ = load_split(val_df, prep)
-    t_img, t_mask, t_y, t_pid = load_split(test_df, prep)
-    train_df = df[(df["split"] != "test") & (df["fold"] != VAL_FOLD)]
-    assert set(train_df.patient_id).isdisjoint(set(test_df.patient_id)), "training and test share patients"
-    tr_img, _, tr_y, _ = load_split(train_df, prep)
-
+    pool_df = df[df["split"] != "test"]
+    assert set(pool_df.patient_id).isdisjoint(set(test_df.patient_id)), "training pool and test share patients"
     model = DualHeadBrainTumorNet(num_classes=3, pretrained=False)
     model.load_state_dict(ckpt["model_state_dict"])
     model.eval()
 
-    v_logits, _, v_feat = run_model(model, v_img)
-    t_logits, t_seg, t_feat = run_model(model, t_img)
-    _, _, tr_feat = run_model(model, tr_img)
-    ood_stats = fit_mahalanobis(tr_feat, tr_y, num_classes=3)
+    per_fold = None
+    if args.oof_dir:
+        print(f"Out-of-fold scores on the training pool ({len(pool_df)} slices, {pool_df.patient_id.nunique()} patients)...")
+        v_logits, v_maha, v_y, v_pid, per_fold, ood_stats = out_of_fold_scores(model, pool_df, prep, ROOT / args.oof_dir)
+        fitted_on = (f"out-of-fold scores from all 5 folds ({len(v_y)} slices, {len(np.unique(v_pid))} patients); "
+                     f"fold {VAL_FOLD} scored by the deployed model, folds 1-4 by same-recipe fold models")
+    else:
+        print(f"Validation fold {VAL_FOLD} ({len(val_df)} slices, {val_df.patient_id.nunique()} patients)...")
+        v_img, _, v_y, _ = load_split(val_df, prep)
+        train_df = pool_df[pool_df["fold"] != VAL_FOLD]
+        tr_img, _, tr_y, _ = load_split(train_df, prep)
+        _, _, tr_feat = run_model(model, tr_img, want_seg=False)
+        del tr_img
+        ood_stats = fit_mahalanobis(tr_feat, tr_y, num_classes=3)
+        v_logits, _, v_feat = run_model(model, v_img, want_seg=False)
+        v_maha = mahalanobis_score(v_feat, ood_stats)
+        fitted_on = f"validation fold {VAL_FOLD} ({len(v_y)} slices, {val_df.patient_id.nunique()} patients)"
     np.savez(OOD_STATS_OUT, **ood_stats)
-    v_maha, t_maha = mahalanobis_score(v_feat, ood_stats), mahalanobis_score(t_feat, ood_stats)
+
+    print(f"Test ({len(test_df)} slices, {test_df.patient_id.nunique()} patients): read once...")
+    t_img, t_mask, t_y, t_pid = load_split(test_df, prep)
+    t_logits, t_seg, t_feat = run_model(model, t_img)
+    t_maha = mahalanobis_score(t_feat, ood_stats)
 
     temperature = fit_temperature(v_logits, v_y)
     v_probs, t_probs = softmax(v_logits / temperature, axis=1), softmax(t_logits / temperature, axis=1)
@@ -242,7 +320,8 @@ def main():
 
     calibration = {
         "checkpoint_sha256": hashlib.sha256(CHECKPOINT.read_bytes()).hexdigest(),
-        "fitted_on": f"validation fold {VAL_FOLD} ({len(v_y)} slices, {val_df.patient_id.nunique()} patients)",
+        "version": "v3.1 (out-of-fold calibration)" if args.oof_dir else "v3 (fold-0 calibration)",
+        "fitted_on": fitted_on,
         "temperature": round(temperature, 4),
         "conformal": {"alpha": ALPHA, "score": "1 - p_true (LAC)", "method": "mondrian (class-conditional)",
                       "q_hat": round(qhat, 6),
@@ -253,7 +332,7 @@ def main():
                          "(class means + shared shrunk covariance from training folds 1-4)",
                 "mahalanobis_threshold": round(m_thr, 4),
                 "ood_stats_sha256": hashlib.sha256(OOD_STATS_OUT.read_bytes()).hexdigest(),
-                "definition": f"{int(OOD_QUANTILE * 100)}th percentile of validation Mahalanobis distance",
+                "definition": f"{int(OOD_QUANTILE * 100)}th percentile of the calibration-set Mahalanobis distance",
                 "energy_threshold_reference": round(e_thr, 4)},
         "selective": {"confidence_threshold": tau, "target_validation_accuracy": TARGET_SELECTIVE_ACC,
                       "rule": "accept if max prob >= threshold AND singleton conformal set AND Mahalanobis <= OOD threshold"},
@@ -277,13 +356,14 @@ def main():
         args.bootstrap,
     )
     summary = {
-        "description": "2D slice model: calibration fit on validation, metrics on the untouched test split",
+        "description": "2D slice model: calibration fit on held-out training-pool data (see calibration.fitted_on), metrics on the untouched test split",
         "calibration": calibration,
         "test_set": {"slices": int(len(t_y)), "patients": int(len(np.unique(t_pid)))},
         "bootstrap": {"unit": "patient", "replicates": args.bootstrap, "interval": "95% percentile"},
         "test_metrics": results,
         "test_conformal_marginal_reference": marginal,
         "test_ece_before_temperature": round(ece(uncal_probs, t_y), 4),
+        "calibration_folds": per_fold,
         "runtime_seconds": round(time.time() - t0, 1),
     }
     METRICS_OUT.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")

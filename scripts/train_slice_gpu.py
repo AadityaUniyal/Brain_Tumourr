@@ -21,6 +21,9 @@ Protocol (no test-set data is read anywhere in this script):
 Usage:
   python scripts/train_slice_gpu.py --cv --epochs 40
   python scripts/train_slice_gpu.py --final --epochs 40
+  # v3.1: refit folds 1-4 and keep their weights for out-of-fold calibration (fold 0's model is the final model:
+  # same training folds, same seed). Writes reports/metrics/cv_v31_refit.json, leaves cv_v3.json alone.
+  python scripts/train_slice_gpu.py --cv --folds 1,2,3,4 --save-dir models/cv --out reports/metrics/cv_v31_refit.json
 """
 import argparse
 import copy
@@ -207,6 +210,8 @@ def main():
     ap.add_argument("--size", type=int, default=256)
     ap.add_argument("--folds", type=str, default="0,1,2,3,4")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--save-dir", type=str, default=None, help="--cv only: save each fold's EMA weights here")
+    ap.add_argument("--out", type=str, default=str(CV_OUT), help="--cv only: metrics file")
     args = ap.parse_args()
     assert torch.cuda.is_available(), "this recipe expects a CUDA GPU"
     torch.backends.cudnn.benchmark = True
@@ -227,7 +232,14 @@ def main():
             tr = np.flatnonzero(pool & (fold != k))
             va = np.flatnonzero(pool & (fold == k))
             print(f"=== fold {k}: train {len(tr)} / val {len(va)} slices ===", flush=True)
-            _, hist = train_one(tr, va, data, args.epochs, args.batch, args.seed + k, f"[fold {k}] ")
+            ema, hist = train_one(tr, va, data, args.epochs, args.batch, args.seed + k, f"[fold {k}] ")
+            if args.save_dir:
+                out_dir = ROOT / args.save_dir
+                out_dir.mkdir(parents=True, exist_ok=True)
+                torch.save({"model_state_dict": {n: v.float().cpu() for n, v in ema.state_dict().items()},
+                            "target_size": (args.size, args.size), "preprocessing_version": 2, "recipe": recipe,
+                            "fold": k, "trained_on_folds": sorted(set(range(5)) - {k})}, out_dir / f"fold{k}.pt")
+            del ema
             results.append({"fold": k, "train_slices": int(len(tr)), "val_slices": int(len(va)),
                             "val_patients": int(df.iloc[va]["patient_id"].nunique()), "history": hist,
                             "final": {m: hist[-1][m] for m in ("accuracy", "macro_f1", "balanced_accuracy", "dice")}})
@@ -235,7 +247,7 @@ def main():
         summary = {m: {"mean": round(float(np.mean([r["final"][m] for r in results])), 4),
                        "sd": round(float(np.std([r["final"][m] for r in results], ddof=1)), 4) if len(results) > 1 else None}
                    for m in ("accuracy", "macro_f1", "balanced_accuracy", "dice")}
-        CV_OUT.write_text(json.dumps({"description": "5-fold patient-level CV on the training pool (test split not read)",
+        Path(args.out).write_text(json.dumps({"description": "5-fold patient-level CV on the training pool (test split not read)",
                                       "recipe": recipe, "summary_at_final_epoch": summary, "folds": results}, indent=2) + "\n")
         print(json.dumps(summary, indent=2))
     else:

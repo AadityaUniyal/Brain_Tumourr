@@ -181,9 +181,9 @@ const STEP_TEXT: Record<(typeof STEPS)[number]['key'], (c: Calib) => string> = {
   outline: () =>
     'An attention-gated U-Net decoder draws the tumour. Area, diameters and a slab volume estimate are measured from this mask.',
   calibrate: (c) =>
-    `Neural networks are usually over- or under-confident. A single temperature, T = ${c.temperature.toFixed(2)}, fitted on a validation fold, rescales the scores so a stated 90% behaves like 90%.`,
+    `Neural networks are usually over- or under-confident. A single temperature, T = ${c.temperature.toFixed(2)}, fitted on patients held out from training, rescales the scores so a stated 90% behaves like 90%.`,
   set: () =>
-    'Split conformal prediction keeps every class whose score clears its threshold. There is one threshold per tumour type, so the 95% coverage target is aimed at each class, not just the average. It holds only if new patients resemble the calibration fold; on the test patients it falls short (see Evidence).',
+    'Split conformal prediction keeps every class whose score clears its threshold, plus the top answer. There is one threshold per tumour type, so the 95% coverage target is aimed at each class, not just the average. It holds only if new patients resemble the calibration patients; on the test patients it falls a little short (see Evidence).',
   ood: (c) =>
     `The 512-d feature vector is compared to the training data with a Mahalanobis distance. Above ${c.ood.toFixed(0)}, the input is treated as unfamiliar: a photo, another modality, noise.`,
   decide: (c) =>
