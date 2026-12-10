@@ -5,6 +5,7 @@ import sys
 
 from fastapi import APIRouter
 from api.schemas.models import HealthResponse
+from api.version import APP_VERSION
 
 router = APIRouter(tags=["System Health"])
 
@@ -23,7 +24,7 @@ def get_health():
     return HealthResponse(
         status="healthy",
         app_name="Sulcus Clinical AI",
-        version="2.0.0",
+        version=APP_VERSION,
         device="cuda" if gpu else "cpu",
         gpu_available=gpu,
     )

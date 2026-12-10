@@ -16,6 +16,8 @@ def test_health_endpoint():
     data = response.json()
     assert data["status"] == "healthy"
     assert "device" in data
+    # /health, /api/v2/meta and the OpenAPI schema must report the same version.
+    assert data["version"] == client.get("/api/v2/meta").json()["app_version"] == app.version
 
 
 def test_diagnose_endpoint_with_synthetic_mri():

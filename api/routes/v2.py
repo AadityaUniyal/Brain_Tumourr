@@ -13,12 +13,12 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
 from api import auth
+from api.version import APP_VERSION  # also re-exported for api.app
 
 ROOT = Path(__file__).resolve().parents[2]
 METRICS_DIR = ROOT / "reports" / "metrics"
 REGISTRY_PATH = ROOT / "models" / "model_registry.json"
 PIPELINE_MANIFEST = ROOT / "models" / "pipeline" / "pipeline_manifest.json"
-APP_VERSION = "3.0.0"
 MAX_SLICE_UPLOAD = 35 * 1024 * 1024
 CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 FILE_NAME_RE = re.compile(r"^[a-z0-9_]+\.nii\.gz$")
