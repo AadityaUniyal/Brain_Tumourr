@@ -1,13 +1,15 @@
 # Sulcus: Brain Tumour MRI Research Prototype
 
 [![CI](https://github.com/AadityaUniyal/Brain_Tumourr/actions/workflows/ci.yml/badge.svg)](https://github.com/AadityaUniyal/Brain_Tumourr/actions/workflows/ci.yml)
-[![Regression gate](https://github.com/AadityaUniyal/Brain_Tumourr/actions/workflows/mlops_eval_gate.yml/badge.svg)](https://github.com/AadityaUniyal/Brain_Tumourr/actions/workflows/mlops_eval_gate.yml)
 [![Serving image](https://github.com/AadityaUniyal/Brain_Tumourr/actions/workflows/publish-image.yml/badge.svg)](https://github.com/AadityaUniyal/Brain_Tumourr/actions/workflows/publish-image.yml)
 
 **Research prototype. Not a medical device. Not for clinical use.**
 
 **Live demo:** [ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io)
 (scales to zero, so the first request can take ~20 s).
+
+**Status (2026-12-10):** the live site serves model v3 with calibration v3.1 (image
+`ghcr.io/aadityauniyal/sulcus-serving:e38457a4cadf`). CI on `main` is green, and all 9 regression floors pass.
 
 | Link | What it is |
 |---|---|
@@ -24,6 +26,19 @@ Sulcus reads a single 2D T1-contrast MRI slice. It classifies the tumour as meni
 outlines it, and declines to answer when it is unsure or the input does not look like a training scan. Every
 number below comes from a held-out test split of **474 slices from 35 patients** that the model never saw in
 training. Each is reported with a patient-level bootstrap 95% CI, including where a target was missed.
+
+## Updates
+
+| Date | Change |
+|---|---|
+| 2026-12-07 | **v3.1 calibration.** Thresholds refitted on out-of-fold scores from all 198 training patients. Real scans wrongly rejected as unfamiliar fell from 9.9% to 4.9%, and ECE from 0.053 to 0.049. Fixed a bug where the answer could be missing from its own conformal set. Same model weights. |
+| 2026-12-07 | README: live links, CI badges, per-class precision, measured live latency. |
+| 2026-12-06 | **v3 model.** Retrained at 256 px on GPU with a fixed input-scaling bug. Accuracy rose from 88.2% to 91.1%, Dice from 0.53 to 0.78, and meningioma recall from 76% to 86%. |
+| 2026-12-06 | Web app redesigned: PACS-style light-box home page, decision walkthrough, and a test-set explorer where every held-out slice can be re-run. |
+| 2026-12-05 | Torch-free ONNX serving and API v2. The OOD check switched from energy score to Mahalanobis distance. The image is published to GHCR by GitHub Actions and deployed to Azure Container Apps. |
+| 2026-12-05 | **Withdrew** the radiogenomics / survival model (see below), and secured sign-in. |
+
+Full history: [commit log](https://github.com/AadityaUniyal/Brain_Tumourr/commits/main).
 
 > **Withdrawn (2026-12-05): IDH / 1p/19q / survival ("virtual biopsy", DeepSurv).** Earlier versions reported
 > C-index 0.819 and IDH AUROC 0.918 on 810 TCGA patients. Those numbers are invalid: the imaging features
@@ -188,7 +203,7 @@ mistakes is unmeasured.
 | Frontend | React + Vite: PACS viewer, scrollytelling walkthrough, test-set atlas | [web/](web/) |
 | Robustness | Simulated bias field, Rician noise and motion artefacts | [physics_robustness_results.json](reports/metrics/physics_robustness_results.json) |
 | Pipeline | DVC stages: CV → train → calibrate → export → OOD → explorer → history | [dvc.yaml](dvc.yaml) |
-| CI | Tests, a regression gate on test metrics, and the image published to GHCR | [.github/workflows/](.github/workflows/) |
+| CI | On every push: backend and frontend tests, the regression gate on test metrics ([ci_regression_gate.py](scripts/ci_regression_gate.py)), and the image published to GHCR | [.github/workflows/](.github/workflows/) |
 
 Latency, live demo (measured 2026-12-07): 20 warm requests to `/api/v2/slice/analyze` with the bundled glioma
 sample took **1.64 s median end to end (p95 2.44 s)** on the 0.5 vCPU container. This includes the network: a bare
@@ -251,3 +266,7 @@ records are stored in Azure Table Storage. The image is built by GitHub Actions 
 - [CLAIM checklist](docs/CLAIM_CHECKLIST.md)
 - [API reference](docs/API_REFERENCE.md)
 - [System architecture](docs/SYSTEM_ARCHITECTURE.md)
+
+## Author
+
+Built and maintained by [Aaditya Uniyal](https://github.com/AadityaUniyal), the sole contributor to this repository.
