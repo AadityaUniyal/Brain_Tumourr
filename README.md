@@ -8,8 +8,7 @@
 **Live demo:** [ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io)
 (scales to zero, so the first request can take ~20 s).
 
-**Status (2026-12-10):** the live site serves model v3 with calibration v3.1 (image
-`ghcr.io/aadityauniyal/sulcus-serving:e38457a4cadf`). CI on `main` is green, and all 9 regression floors pass.
+**Status (2026-12-11):** the live site serves model v3 with calibration v3.1. CI on `main` is green, and all 9 regression floors pass.
 
 | Link | What it is |
 |---|---|
@@ -31,6 +30,7 @@ training. Each is reported with a patient-level bootstrap 95% CI, including wher
 
 | Date | Change |
 |---|---|
+| 2026-12-11 | **Demo samples replaced with held-out test slices.** The old samples were training slices, and the model drew no outline on the glioma one: a small lesion darker than surrounding brain, missed even though the model trained on it. The new samples follow a fixed rule: per class, the correctly answered test slice with median outline quality (Dice: meningioma 0.95, glioma 0.80, pituitary 0.90). See [build_demo_samples.py](scripts/build_demo_samples.py) and [samples.json](web/public/samples/samples.json). `/health` now reports the same version as the rest of the API. |
 | 2026-12-07 | **v3.1 calibration.** Thresholds refitted on out-of-fold scores from all 198 training patients. Real scans wrongly rejected as unfamiliar fell from 9.9% to 4.9%, and ECE from 0.053 to 0.049. Fixed a bug where the answer could be missing from its own conformal set. Same model weights. |
 | 2026-12-07 | README: live links, CI badges, per-class precision, measured live latency. |
 | 2026-12-06 | **v3 model.** Retrained at 256 px on GPU with a fixed input-scaling bug. Accuracy rose from 88.2% to 91.1%, Dice from 0.53 to 0.78, and meningioma recall from 76% to 86%. |
@@ -53,7 +53,7 @@ Full history: [commit log](https://github.com/AadityaUniyal/Brain_Tumourr/commit
 |---|---|
 | **Home** | Run the model live on curated test slices in a PACS-style viewer: drag to change window/level, press M/E/H to toggle the mask, ground truth and saliency. A scrolling walkthrough follows one slice through each decision step. A contact sheet shows all 474 test slices, coloured by outcome. |
 | **Explorer** | Open any held-out slice, re-run it on the server, and compare the prediction with the radiologist's mask. |
-| **Slice analysis** | Analyse your own PNG/JPEG/DICOM slice, or one of four bundled samples. DICOM files are scrubbed of PHI before analysis. |
+| **Slice analysis** | Analyse your own PNG/JPEG/DICOM slice, or one of four bundled samples: three held-out test slices, each a typical case for its class, and one corrupted image that should be refused. DICOM files are scrubbed of PHI before analysis. |
 | **Evidence** | Every metric with its CI, the calibration diagnostics, the OOD evaluation, and the v2 → v3 → v3.1 history. |
 | **Case library** | Reserved for the 3D glioma pipeline. It is empty until that model is trained and evaluated (see [rebuild plan](docs/REBUILD_PLAN.md)). |
 
@@ -188,6 +188,9 @@ mistakes is unmeasured.
 - With 35 test patients, every CI is wide.
 - Meningioma vs glioma on a single slice is easier than real pre-operative questions such as grade or molecular
   status.
+- Small lesions that do not enhance with contrast can be missed entirely. One such glioma training slice
+  (`1841.mat`, 247 mask pixels at 256 px, darker than the surrounding brain) gets a top outline probability of 0.003,
+  although its class is still predicted correctly.
 - The "eloquent cortex resectability" values use fixed 2D coordinates without registration and are not validated.
 
 ---

@@ -1,0 +1,51 @@
+{
+  "description": "Demo samples: held-out test slices (never used in training or calibration).",
+  "rule": "Per class: correctly classified and accepted test slice with Dice closest to the class median Dice.",
+  "source": "Figshare brain tumour dataset (Cheng et al., CC BY 4.0); 256x256 model-grid renderings; patient ids aliased.",
+  "model": {
+    "model_id": "neurovision-dualhead-v3",
+    "sha256": "cbd1fcc78a12e18fbb5494eb32b99889e6a3c6fadaa057ce6d12d74e668bacf4"
+  },
+  "samples": [
+    {
+      "file": "meningioma_sample.png",
+      "class": "Meningioma",
+      "explorer_id": 407,
+      "patient": "P25",
+      "class_median_dice": 0.9478,
+      "explorer_dice": 0.9478,
+      "upload_label": "Meningioma",
+      "upload_conformal_set": [
+        "Meningioma"
+      ],
+      "upload_area_mm2": 1751.0
+    },
+    {
+      "file": "glioma_sample.png",
+      "class": "Glioma",
+      "explorer_id": 294,
+      "patient": "P30",
+      "class_median_dice": 0.7992,
+      "explorer_dice": 0.7995,
+      "upload_label": "Glioma",
+      "upload_conformal_set": [
+        "Glioma"
+      ],
+      "upload_area_mm2": 1868.8
+    },
+    {
+      "file": "pituitary_sample.png",
+      "class": "Pituitary",
+      "explorer_id": 84,
+      "patient": "P07",
+      "class_median_dice": 0.9048,
+      "explorer_dice": 0.9048,
+      "upload_label": "Pituitary",
+      "upload_conformal_set": [
+        "Pituitary"
+      ],
+      "upload_area_mm2": 568.3
+    }
+  ],
+  "corrupted_ood_sample.png": "Unchanged. A heavily corrupted image whose source slice was not recorded; it should be rejected as out of distribution."
+}
