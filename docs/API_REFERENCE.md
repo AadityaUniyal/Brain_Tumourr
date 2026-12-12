@@ -5,6 +5,10 @@
 **Azure Target Environment:** `cae-sulcus-clinical-ai` (`rg-sulcus-clinical-ai`, `southeastasia`)  
 **Content-Type:** `application/json` / `multipart/form-data`
 
+The web app uses the `/api/v2` routes; the live interactive reference is at
+[`/docs`](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/docs). `/health`,
+`/api/v2/meta` and the OpenAPI schema all report the version from `api/version.py`.
+
 ---
 
 ## 1. System Health & Telemetry
@@ -22,7 +26,7 @@ curl -X GET "http://localhost:8000/api/v1/health"
 {
   "status": "healthy",
   "app_name": "Sulcus Clinical AI",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "device": "cpu",
   "gpu_available": false
 }
