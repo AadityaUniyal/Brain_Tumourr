@@ -276,3 +276,18 @@ def test_evidence_note_reports_targets_from_the_numbers():
     cov = u["conformal_coverage"]["value"]
     expected = "met" if cov >= u["conformal_target_coverage"] else "not met"
     assert f"conformal coverage {cov:.1%} vs {u['conformal_target_coverage']:.0%} target ({expected})" in u["note"]
+
+
+def test_evidence_reports_where_outlines_fail():
+    sf = client.get("/api/v2/evidence").json()["slice_model"]["segmentation_failures"]
+    assert sf is not None, "reports/metrics/lesion_failure_analysis.json is missing"
+    names = [r["name"] for r in sf["out_of_fold"]["by_contrast"]]
+    assert names == ["darker (<0.95)", "similar (0.95-1.15)", "enhancing (>1.15)"]
+    assert sum(r["n"] for r in sf["out_of_fold"]["by_contrast"]) == sf["out_of_fold"]["n"]
+    for r in sf["out_of_fold"]["by_contrast"] + sf["out_of_fold"]["by_size"]:
+        lo, hi = r["dice_ci"]
+        assert lo <= r["dice_mean"] <= hi
+    assert sf["test"] is not None and sf["threshold"]["current"] == 0.5
+    for t in sf["fix_trials"]:  # each trial compares the same contrast bins, and its verdict matches its flag
+        assert [r["name"] for r in t["by_contrast"]] == names == [r["name"] for r in t["baseline_by_contrast"]]
+        assert t["verdict"].startswith("Kept" if t["kept"] else "Rejected")

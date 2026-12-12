@@ -18,6 +18,16 @@ describe('Evidence page', () => {
     expect(screen.getByTestId('uncertainty-evidence')).toHaveTextContent(/targets not met/i);
     expect(screen.getByTestId('ood-evidence')).toHaveTextContent(/synthetic shapes/i);
     expect(screen.getByText('neurovision-radiogenomics-deepsurv-v3')).toBeInTheDocument();
+    // Outline failures by lesion contrast, with the threshold finding stated.
+    const fails = screen.getByTestId('outline-failures');
+    expect(fails).toHaveTextContent(/darker \(<0\.95\)/);
+    expect(fails).toHaveTextContent('0.62 (0.58–0.67)');
+    expect(fails).toHaveTextContent(/confidently wrong/);
+    const trial = screen.getByTestId('fix-trial');
+    expect(trial).toHaveTextContent(/Tried: Outline loss x2/);
+    expect(trial).toHaveTextContent('0.624');
+    expect(trial).toHaveTextContent('0.623');
+    expect(trial).toHaveTextContent(/Rejected/);
   });
 
   it('renders a results table with confidence intervals when pipeline_3d is present', async () => {

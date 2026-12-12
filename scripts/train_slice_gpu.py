@@ -111,12 +111,33 @@ def augment(img: torch.Tensor, mask: torch.Tensor):
     return img.clamp(0, 1), mask
 
 
-def seg_loss(logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
-    bce = F.binary_cross_entropy_with_logits(logits, target)
+def seg_loss(logits: torch.Tensor, target: torch.Tensor, weight: torch.Tensor | None = None) -> torch.Tensor:
+    """BCE + soft Dice. `weight` [B] reweights slices; None (or all ones) is exactly the v3 loss."""
+    bce = F.binary_cross_entropy_with_logits(logits, target, reduction="none").mean((1, 2, 3))
     p = torch.sigmoid(logits)
     inter = (p * target).sum((1, 2, 3))
     dice = 1 - (2 * inter + 1) / (p.sum((1, 2, 3)) + target.sum((1, 2, 3)) + 1)
-    return bce + dice.mean()
+    per_slice = bce + dice
+    return per_slice.mean() if weight is None else (per_slice * weight).mean()
+
+
+def lesion_contrast(images: np.ndarray, masks: np.ndarray) -> np.ndarray:
+    """Mean input intensity inside the expert mask / mean of a 7 px tissue ring around it (as in
+    scripts/analyze_lesion_failures.py). NaN where the mask is empty."""
+    ring_k = np.ones((15, 15), np.uint8)
+    out = np.full(len(images), np.nan, np.float32)
+    for i, (im, m) in enumerate(zip(images, masks)):
+        gt = m > 0
+        if not gt.any():
+            continue
+        im = im.astype(np.float32)
+        ring = (cv2.dilate(gt.astype(np.uint8), ring_k) > 0) & ~gt & (im > 0.02)
+        if ring.any():
+            out[i] = im[gt].mean() / max(float(im[ring].mean()), 1e-6)
+    return out
+
+
+NON_ENHANCING_BELOW = 1.15  # contrast < 1.15 = darker than or similar to the surrounding tissue
 
 
 @torch.no_grad()
@@ -141,8 +162,8 @@ def evaluate(model, images, masks, labels, batch=64):
             "dice": float(torch.cat(dices).mean())}
 
 
-def train_one(tr_idx, va_idx, data, epochs, batch, seed, log_prefix=""):
-    images, masks, labels = data
+def train_one(tr_idx, va_idx, data, epochs, batch, seed, log_prefix="", seg_w_nonenh=1.0):
+    images, masks, labels = data[:3]
     torch.manual_seed(seed)
     np.random.seed(seed)
     dev = "cuda"
@@ -152,6 +173,12 @@ def train_one(tr_idx, va_idx, data, epochs, batch, seed, log_prefix=""):
     for p in ema.parameters():
         p.requires_grad_(False)
 
+    seg_w = None
+    if seg_w_nonenh != 1.0:  # per-slice outline-loss weight from the training slices' own expert masks
+        nonenh = torch.as_tensor(data[3][tr_idx] < NON_ENHANCING_BELOW)
+        w = torch.where(nonenh, seg_w_nonenh, 1.0).float()
+        seg_w = (w / w.mean()).to(dev)  # average weight 1 over the training set
+        print(f"{log_prefix}non-enhancing training slices: {int(nonenh.sum())}/{len(nonenh)}, weight {seg_w_nonenh}", flush=True)
     freq = torch.bincount(Ytr, minlength=3).float()
     class_w = (freq.sum() / freq) ** 0.5
     class_w = (class_w / class_w.mean()).to(dev)
@@ -175,7 +202,7 @@ def train_one(tr_idx, va_idx, data, epochs, batch, seed, log_prefix=""):
             with torch.autocast("cuda", dtype=torch.bfloat16):
                 out = model(to_input(x))
                 loss = F.cross_entropy(out["logits"].float(), Ytr[idx], weight=class_w, label_smoothing=0.05) \
-                    + seg_loss(out["seg_mask"].float(), m)
+                    + seg_loss(out["seg_mask"].float(), m, None if seg_w is None else seg_w[idx])
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)
@@ -212,6 +239,9 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--save-dir", type=str, default=None, help="--cv only: save each fold's EMA weights here")
     ap.add_argument("--out", type=str, default=str(CV_OUT), help="--cv only: metrics file")
+    ap.add_argument("--seg-weight-nonenhancing", type=float, default=1.0,
+                    help="outline-loss weight for slices whose lesion is darker than or similar to its surroundings "
+                         "(contrast < 1.15); 1.0 = the v3 recipe")
     args = ap.parse_args()
     assert torch.cuda.is_available(), "this recipe expects a CUDA GPU"
     torch.backends.cudnn.benchmark = True
@@ -219,12 +249,16 @@ def main():
     df, images, masks, labels = load_cache(args.size)
     pool = df["split"].to_numpy() != "test"
     fold = df["fold"].to_numpy()
-    data = (torch.from_numpy(images).cuda(), torch.from_numpy(masks).cuda(), torch.from_numpy(labels).cuda())
+    data = (torch.from_numpy(images).cuda(), torch.from_numpy(masks).cuda(), torch.from_numpy(labels).cuda(),
+            lesion_contrast(images, masks) if args.seg_weight_nonenhancing != 1.0 else None)
     recipe = {"size": args.size, "epochs": args.epochs, "batch": args.batch, "seed": args.seed,
               "input": "(img01 - imagenet_mean) / imagenet_std", "encoder": "ResNet-34 (ImageNet), fully fine-tuned",
               "optimiser": "AdamW enc 2e-4 / heads 1e-3, wd 1e-2, 1-epoch warm-up + cosine, EMA 0.998, bf16",
               "loss": "CE (sqrt inverse-frequency weights, label smoothing 0.05) + BCE + soft Dice",
               "augmentation": "affine (rot 15 deg, scale 0.85-1.15, shift 8%, h-flip) + gamma / contrast / noise"}
+    if args.seg_weight_nonenhancing != 1.0:
+        recipe["loss"] += (f"; outline loss x{args.seg_weight_nonenhancing:g} for non-enhancing lesions "
+                           f"(contrast < {NON_ENHANCING_BELOW}), weights rescaled to mean 1")
 
     if args.cv:
         results = []
@@ -232,7 +266,7 @@ def main():
             tr = np.flatnonzero(pool & (fold != k))
             va = np.flatnonzero(pool & (fold == k))
             print(f"=== fold {k}: train {len(tr)} / val {len(va)} slices ===", flush=True)
-            ema, hist = train_one(tr, va, data, args.epochs, args.batch, args.seed + k, f"[fold {k}] ")
+            ema, hist = train_one(tr, va, data, args.epochs, args.batch, args.seed + k, f"[fold {k}] ", args.seg_weight_nonenhancing)
             if args.save_dir:
                 out_dir = ROOT / args.save_dir
                 out_dir.mkdir(parents=True, exist_ok=True)
@@ -253,7 +287,7 @@ def main():
     else:
         tr = np.flatnonzero(pool & (fold != 0))
         print(f"=== final: train on folds 1-4 ({len(tr)} slices), fold 0 held for calibration ===", flush=True)
-        ema, hist = train_one(tr, None, data, args.epochs, args.batch, args.seed, "[final] ")
+        ema, hist = train_one(tr, None, data, args.epochs, args.batch, args.seed, "[final] ", args.seg_weight_nonenhancing)
         CHECKPOINT.parent.mkdir(parents=True, exist_ok=True)
         torch.save({"model_state_dict": {k: v.float().cpu() for k, v in ema.state_dict().items()},
                     "target_size": (args.size, args.size), "preprocessing_version": 2, "recipe": recipe}, CHECKPOINT)

@@ -8,7 +8,7 @@
 **Live demo:** [ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io)
 (scales to zero, so the first request can take ~20 s).
 
-**Status (2026-12-11):** the live site serves model v3 with calibration v3.1. CI on `main` is green, and all 9 regression floors pass.
+**Status (2026-12-12):** the live site serves model v3 with calibration v3.1. CI on `main` is green, and all 9 regression floors pass.
 
 | Link | What it is |
 |---|---|
@@ -30,6 +30,7 @@ training. Each is reported with a patient-level bootstrap 95% CI, including wher
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | **Where the outline fails, and one fix that didn't work.** Out-of-fold error analysis on 2,590 slices: outline Dice is 0.86 on contrast-enhancing lesions but 0.62 on lesions darker than the brain around them, and contrast predicts a missing outline more strongly than size does. Lowering the mask threshold barely helps (0.777 → 0.781), and doubling the outline loss on non-enhancing lesions did not help either (+0.001, rule needed +0.020), so v3 stays. Both results are on the [Evidence page](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/evidence#seg-fail-ev). |
 | 2026-12-11 | **Demo samples replaced with held-out test slices.** The old samples were training slices, and the model drew no outline on the glioma one: a small lesion darker than surrounding brain, missed even though the model trained on it. The new samples follow a fixed rule: per class, the correctly answered test slice with median outline quality (Dice: meningioma 0.95, glioma 0.80, pituitary 0.90). See [build_demo_samples.py](scripts/build_demo_samples.py) and [samples.json](web/public/samples/samples.json). `/health` now reports the same version as the rest of the API. |
 | 2026-12-07 | **v3.1 calibration.** Thresholds refitted on out-of-fold scores from all 198 training patients. Real scans wrongly rejected as unfamiliar fell from 9.9% to 4.9%, and ECE from 0.053 to 0.049. Fixed a bug where the answer could be missing from its own conformal set. Same model weights. |
 | 2026-12-07 | README: live links, CI badges, per-class precision, measured live latency. |
@@ -157,6 +158,32 @@ once after it. The first read gave coverage 92.8% and selective accuracy 94.7%.
 - Nothing was re-tuned on the test set to make a number pass. The earlier "98.9% selective accuracy" was tuned
   on test and has been superseded ([reports/metrics/superseded/](reports/metrics/superseded/)).
 
+### Where the outline fails
+
+[analyze_lesion_failures.py](scripts/analyze_lesion_failures.py) scores every training-pool slice with the fold
+model that did not train on it (2,590 slices, 198 patients), then splits outline quality by lesion contrast (mean
+intensity inside the expert mask ÷ a 7 px ring of brain around it) and by size. CIs are patient-level bootstrap
+([lesion_failure_analysis.json](reports/metrics/lesion_failure_analysis.json)).
+
+| Lesion vs surrounding brain | Slices | Mean Dice (95% CI) | No outline drawn |
+|---|---|---|---|
+| Darker (< 0.95) | 621 | 0.62 (0.58–0.68) | 3.2% |
+| Similar (0.95–1.15) | 299 | 0.64 (0.57–0.70) | 3.3% |
+| Enhancing (> 1.15) | 1,670 | 0.86 (0.84–0.87) | 0.9% |
+
+- The test split shows the same pattern (darker 0.64, enhancing 0.83; 474 slices, so wide CIs).
+- In a logistic model of "no outline drawn", contrast weighs more than size (standardised coefficients −1.26 vs
+  −0.75). Small and dark together is the worst corner: 75 slices, Dice 0.42, 13% with no outline.
+- **Threshold:** the best out-of-fold mask threshold (0.1) lifts mean Dice only from 0.777 to 0.781. The model is
+  confidently wrong on these lesions, not under-confident, so the threshold stays at 0.5.
+- **Tried and rejected:** twice the outline loss for non-enhancing slices, same CV and seed. The rule, set before
+  the run: keep it only if non-enhancing Dice rises by 0.02 or more while enhancing Dice and accuracy each fall by
+  0.01 or less. Result: non-enhancing 0.629 → 0.631, enhancing 0.859 → 0.852, accuracy 95.8% → 95.1%. Rejected
+  ([cv_nonenhancing_w2.json](reports/metrics/cv_nonenhancing_w2.json),
+  [lesion_failure_cv_nonenhancing_w2.json](reports/metrics/lesion_failure_cv_nonenhancing_w2.json)).
+  Reweighting the loss cannot add information the single post-contrast T1 slice lacks; other MRI sequences
+  (FLAIR, T2) would, and this dataset has none.
+
 ### Out-of-distribution check
 
 The classifier is confident on everything (median top-class probability on noise images is 0.95), so a separate
@@ -190,7 +217,7 @@ mistakes is unmeasured.
   status.
 - Small lesions that do not enhance with contrast can be missed entirely. One such glioma training slice
   (`1841.mat`, 247 mask pixels at 256 px, darker than the surrounding brain) gets a top outline probability of 0.003,
-  although its class is still predicted correctly.
+  although its class is still predicted correctly. See [Where the outline fails](#where-the-outline-fails).
 - The "eloquent cortex resectability" values use fixed 2D coordinates without registration and are not validated.
 
 ---

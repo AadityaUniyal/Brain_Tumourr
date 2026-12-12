@@ -178,11 +178,41 @@ def _slice_evidence() -> Optional[Dict[str, Any]]:
             "caveats": ood.get("caveats", []),
         } if ood else None,
         "bootstrap": cal.get("bootstrap"),
+        "segmentation_failures": _segmentation_failures(),
         "history": (_read_json(METRICS_DIR / "model_history.json") or {}).get("models"),
         "leakage": {
             "patient_split_leakage_pct": leak["gold_standard_patient_split"]["patient_leakage_percentage"],
             "naive_split_leakage_pct": leak["naive_slice_split"]["patient_leakage_percentage"],
         } if leak else None,
+    }
+
+
+def _segmentation_failures() -> Optional[Dict[str, Any]]:
+    """reports/metrics/lesion_failure_analysis.json (scripts/analyze_lesion_failures.py), reshaped for the Evidence page."""
+    r = _read_json(METRICS_DIR / "lesion_failure_analysis.json")
+    if not r or "out_of_fold" not in r:
+        return None
+
+    def rows(group: Dict[str, Any]) -> List[Dict[str, Any]]:
+        return [{"name": k, "n": v["n"], "dice_mean": v.get("dice_mean"), "dice_ci": v.get("dice_mean_ci"),
+                 "empty_rate": v.get("empty_rate"), "empty_ci": v.get("empty_rate_ci")} for k, v in group.items() if v.get("n")]
+
+    oof, test = r["out_of_fold"], r.get("test") or {}
+    sweep = r.get("out_of_fold_threshold_sweep") or {}
+    th = sweep.get("thresholds") or {}
+    return {
+        "definitions": r.get("definitions"),
+        "out_of_fold": {"n": oof["overall"]["n"], "by_contrast": rows(oof["by_contrast"]), "by_size": rows(oof["by_size"]),
+                        "logistic": oof.get("empty_logistic_standardised_coef")},
+        "test": {"n": test["overall"]["n"], "by_contrast": rows(test["by_contrast"]), "by_size": rows(test["by_size"])}
+                if test else None,
+        "threshold": {"current": 0.5, "best": sweep.get("best_by_mean_dice"),
+                      "dice_at_current": (th.get("0.5") or {}).get("dice_mean"),
+                      "dice_at_best": (th.get(str(sweep.get("best_by_mean_dice"))) or {}).get("dice_mean")} if th else None,
+        "fix_trials": [{"name": t["name"], "change": t["change"], "verdict": t["verdict"], "kept": t.get("kept"),
+                        "by_contrast": rows(t["candidate_by_contrast"]), "baseline_by_contrast": rows(t["baseline_by_contrast"]),
+                        "classification_accuracy": t.get("classification_accuracy")}
+                       for t in r.get("fix_trials", [])],
     }
 
 

@@ -1,0 +1,2049 @@
+{
+  "description": "5-fold patient-level CV on the training pool (test split not read)",
+  "recipe": {
+    "size": 256,
+    "epochs": 40,
+    "batch": 32,
+    "seed": 0,
+    "input": "(img01 - imagenet_mean) / imagenet_std",
+    "encoder": "ResNet-34 (ImageNet), fully fine-tuned",
+    "optimiser": "AdamW enc 2e-4 / heads 1e-3, wd 1e-2, 1-epoch warm-up + cosine, EMA 0.998, bf16",
+    "loss": "CE (sqrt inverse-frequency weights, label smoothing 0.05) + BCE + soft Dice; outline loss x2 for non-enhancing lesions (contrast < 1.15), weights rescaled to mean 1",
+    "augmentation": "affine (rot 15 deg, scale 0.85-1.15, shift 8%, h-flip) + gamma / contrast / noise"
+  },
+  "summary_at_final_epoch": {
+    "accuracy": {
+      "mean": 0.9524,
+      "sd": 0.0286
+    },
+    "macro_f1": {
+      "mean": 0.9409,
+      "sd": 0.0394
+    },
+    "balanced_accuracy": {
+      "mean": 0.9463,
+      "sd": 0.0373
+    },
+    "dice": {
+      "mean": 0.7746,
+      "sd": 0.0432
+    }
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "train_slices": 2102,
+      "val_slices": 488,
+      "val_patients": 40,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 2.215,
+          "seconds": 187.1,
+          "accuracy": 0.9283,
+          "macro_f1": 0.9033,
+          "balanced_accuracy": 0.9293,
+          "recall": {
+            "Meningioma": 0.9295774647887324,
+            "Glioma": 0.9230769230769231,
+            "Pituitary": 0.9352941176470588
+          },
+          "dice": 0.3489
+        },
+        {
+          "epoch": 2,
+          "train_loss": 1.6762,
+          "seconds": 41.3,
+          "accuracy": 0.9406,
+          "macro_f1": 0.9215,
+          "balanced_accuracy": 0.9545,
+          "recall": {
+            "Meningioma": 0.9859154929577465,
+            "Glioma": 0.9068825910931174,
+            "Pituitary": 0.9705882352941176
+          },
+          "dice": 0.5415
+        },
+        {
+          "epoch": 3,
+          "train_loss": 1.3222,
+          "seconds": 34.1
+        },
+        {
+          "epoch": 4,
+          "train_loss": 1.0674,
+          "seconds": 31.5,
+          "accuracy": 0.9631,
+          "macro_f1": 0.9496,
+          "balanced_accuracy": 0.9511,
+          "recall": {
+            "Meningioma": 0.9014084507042254,
+            "Glioma": 0.9635627530364372,
+            "Pituitary": 0.9882352941176471
+          },
+          "dice": 0.6489
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.8677,
+          "seconds": 39.9
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.6911,
+          "seconds": 33.2,
+          "accuracy": 0.9549,
+          "macro_f1": 0.9411,
+          "balanced_accuracy": 0.9697,
+          "recall": {
+            "Meningioma": 1.0,
+            "Glioma": 0.9149797570850202,
+            "Pituitary": 0.9941176470588236
+          },
+          "dice": 0.7027
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.6157,
+          "seconds": 30.5
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.5753,
+          "seconds": 39.0,
+          "accuracy": 0.9529,
+          "macro_f1": 0.9378,
+          "balanced_accuracy": 0.965,
+          "recall": {
+            "Meningioma": 0.9859154929577465,
+            "Glioma": 0.9149797570850202,
+            "Pituitary": 0.9941176470588236
+          },
+          "dice": 0.7289
+        },
+        {
+          "epoch": 9,
+          "train_loss": 0.5281,
+          "seconds": 44.1
+        },
+        {
+          "epoch": 10,
+          "train_loss": 0.505,
+          "seconds": 30.9,
+          "accuracy": 0.9693,
+          "macro_f1": 0.9574,
+          "balanced_accuracy": 0.9725,
+          "recall": {
+            "Meningioma": 0.971830985915493,
+            "Glioma": 0.951417004048583,
+            "Pituitary": 0.9941176470588236
+          },
+          "dice": 0.7401
+        },
+        {
+          "epoch": 11,
+          "train_loss": 0.4897,
+          "seconds": 46.5
+        },
+        {
+          "epoch": 12,
+          "train_loss": 0.4506,
+          "seconds": 33.4,
+          "accuracy": 0.9734,
+          "macro_f1": 0.9622,
+          "balanced_accuracy": 0.9712,
+          "recall": {
+            "Meningioma": 0.9577464788732394,
+            "Glioma": 0.9676113360323887,
+            "Pituitary": 0.9882352941176471
+          },
+          "dice": 0.7479
+        },
+        {
+          "epoch": 13,
+          "train_loss": 0.438,
+          "seconds": 27.5
+        },
+        {
+          "epoch": 14,
+          "train_loss": 0.4425,
+          "seconds": 28.1,
+          "accuracy": 0.9406,
+          "macro_f1": 0.922,
+          "balanced_accuracy": 0.9539,
+          "recall": {
+            "Meningioma": 0.9859154929577465,
+            "Glioma": 0.9109311740890689,
+            "Pituitary": 0.9647058823529412
+          },
+          "dice": 0.7463
+        },
+        {
+          "epoch": 15,
+          "train_loss": 0.4236,
+          "seconds": 31.2
+        },
+        {
+          "epoch": 16,
+          "train_loss": 0.4238,
+          "seconds": 39.0,
+          "accuracy": 0.9693,
+          "macro_f1": 0.9585,
+          "balanced_accuracy": 0.9746,
+          "recall": {
+            "Meningioma": 0.9859154929577465,
+            "Glioma": 0.9554655870445344,
+            "Pituitary": 0.9823529411764705
+          },
+          "dice": 0.763
+        },
+        {
+          "epoch": 17,
+          "train_loss": 0.4037,
+          "seconds": 28.1
+        },
+        {
+          "epoch": 18,
+          "train_loss": 0.3975,
+          "seconds": 28.7,
+          "accuracy": 0.959,
+          "macro_f1": 0.9446,
+          "balanced_accuracy": 0.9706,
+          "recall": {
+            "Meningioma": 1.0,
+            "Glioma": 0.9352226720647774,
+            "Pituitary": 0.9764705882352941
+          },
+          "dice": 0.7617
+        },
+        {
+          "epoch": 19,
+          "train_loss": 0.3949,
+          "seconds": 33.0
+        },
+        {
+          "epoch": 20,
+          "train_loss": 0.376,
+          "seconds": 33.5,
+          "accuracy": 0.9713,
+          "macro_f1": 0.9621,
+          "balanced_accuracy": 0.9805,
+          "recall": {
+            "Meningioma": 1.0,
+            "Glioma": 0.9473684210526315,
+            "Pituitary": 0.9941176470588236
+          },
+          "dice": 0.7678
+        },
+        {
+          "epoch": 21,
+          "train_loss": 0.3771,
+          "seconds": 31.3
+        },
+        {
+          "epoch": 22,
+          "train_loss": 0.3677,
+          "seconds": 31.4,
+          "accuracy": 0.9693,
+          "macro_f1": 0.9604,
+          "balanced_accuracy": 0.9758,
+          "recall": {
+            "Meningioma": 0.9859154929577465,
+            "Glioma": 0.9473684210526315,
+            "Pituitary": 0.9941176470588236
+          },
+          "dice": 0.769
+        },
+        {
+          "epoch": 23,
+          "train_loss": 0.372,
+          "seconds": 35.6
+        },
+        {
+          "epoch": 24,
+          "train_loss": 0.3507,
+          "seconds": 33.0,
+          "accuracy": 0.9652,
+          "macro_f1": 0.9534,
+          "balanced_accuracy": 0.9725,
+          "recall": {
+            "Meningioma": 0.9859154929577465,
+            "Glioma": 0.9433198380566802,
+            "Pituitary": 0.9882352941176471
+          },
+          "dice": 0.7692
+        },
+        {
+          "epoch": 25,
+          "train_loss": 0.3455,
+          "seconds": 33.0
+        },
+        {
+          "epoch": 26,
+          "train_loss": 0.3435,
+          "seconds": 32.8,
+          "accuracy": 0.9631,
+          "macro_f1": 0.949,
+          "balanced_accuracy": 0.9693,
+          "recall": {
+            "Meningioma": 0.9859154929577465,
+            "Glioma": 0.951417004048583,
+            "Pituitary": 0.9705882352941176
+          },
+          "dice": 0.7732
+        },
+        {
+          "epoch": 27,
+          "train_loss": 0.3426,
+          "seconds": 32.7
+        },
+        {
+          "epoch": 28,
+          "train_loss": 0.3415,
+          "seconds": 29.8,
+          "accuracy": 0.959,
+          "macro_f1": 0.9459,
+          "balanced_accuracy": 0.9672,
+          "recall": {
+            "Meningioma": 0.9859154929577465,
+            "Glioma": 0.9392712550607287,
+            "Pituitary": 0.9764705882352941
+          },
+          "dice": 0.7685
+        },
+        {
+          "epoch": 29,
+          "train_loss": 0.33,
+          "seconds": 35.0
+        },
+        {
+          "epoch": 30,
+          "train_loss": 0.3295,
+          "seconds": 37.6,
+          "accuracy": 0.959,
+          "macro_f1": 0.9459,
+          "balanced_accuracy": 0.9672,
+          "recall": {
+            "Meningioma": 0.9859154929577465,
+            "Glioma": 0.9392712550607287,
+            "Pituitary": 0.9764705882352941
+          },
+          "dice": 0.7698
+        },
+        {
+          "epoch": 31,
+          "train_loss": 0.3203,
+          "seconds": 28.7
+        },
+        {
+          "epoch": 32,
+          "train_loss": 0.3237,
+          "seconds": 30.6,
+          "accuracy": 0.957,
+          "macro_f1": 0.943,
+          "balanced_accuracy": 0.9653,
+          "recall": {
+            "Meningioma": 0.9859154929577465,
+            "Glioma": 0.9392712550607287,
+            "Pituitary": 0.9705882352941176
+          },
+          "dice": 0.7698
+        },
+        {
+          "epoch": 33,
+          "train_loss": 0.319,
+          "seconds": 33.9
+        },
+        {
+          "epoch": 34,
+          "train_loss": 0.3239,
+          "seconds": 34.3,
+          "accuracy": 0.9549,
+          "macro_f1": 0.9402,
+          "balanced_accuracy": 0.9633,
+          "recall": {
+            "Meningioma": 0.9859154929577465,
+            "Glioma": 0.9392712550607287,
+            "Pituitary": 0.9647058823529412
+          },
+          "dice": 0.7664
+        },
+        {
+          "epoch": 35,
+          "train_loss": 0.3173,
+          "seconds": 31.6
+        },
+        {
+          "epoch": 36,
+          "train_loss": 0.3151,
+          "seconds": 31.3,
+          "accuracy": 0.9529,
+          "macro_f1": 0.9373,
+          "balanced_accuracy": 0.9613,
+          "recall": {
+            "Meningioma": 0.9859154929577465,
+            "Glioma": 0.9392712550607287,
+            "Pituitary": 0.9588235294117647
+          },
+          "dice": 0.7639
+        },
+        {
+          "epoch": 37,
+          "train_loss": 0.313,
+          "seconds": 33.9
+        },
+        {
+          "epoch": 38,
+          "train_loss": 0.3149,
+          "seconds": 33.0,
+          "accuracy": 0.957,
+          "macro_f1": 0.943,
+          "balanced_accuracy": 0.9653,
+          "recall": {
+            "Meningioma": 0.9859154929577465,
+            "Glioma": 0.9392712550607287,
+            "Pituitary": 0.9705882352941176
+          },
+          "dice": 0.7644
+        },
+        {
+          "epoch": 39,
+          "train_loss": 0.3133,
+          "seconds": 31.8
+        },
+        {
+          "epoch": 40,
+          "train_loss": 0.3151,
+          "seconds": 36.2,
+          "accuracy": 0.9611,
+          "macro_f1": 0.9485,
+          "balanced_accuracy": 0.9686,
+          "recall": {
+            "Meningioma": 0.9859154929577465,
+            "Glioma": 0.9433198380566802,
+            "Pituitary": 0.9764705882352941
+          },
+          "dice": 0.7618
+        }
+      ],
+      "final": {
+        "accuracy": 0.9611,
+        "macro_f1": 0.9485,
+        "balanced_accuracy": 0.9686,
+        "dice": 0.7618
+      }
+    },
+    {
+      "fold": 1,
+      "train_slices": 1979,
+      "val_slices": 611,
+      "val_patients": 39,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 2.1003,
+          "seconds": 36.0,
+          "accuracy": 0.8985,
+          "macro_f1": 0.8595,
+          "balanced_accuracy": 0.859,
+          "recall": {
+            "Meningioma": 0.7016129032258065,
+            "Glioma": 0.9649122807017544,
+            "Pituitary": 0.9103448275862069
+          },
+          "dice": 0.3886
+        },
+        {
+          "epoch": 2,
+          "train_loss": 1.5748,
+          "seconds": 30.6,
+          "accuracy": 0.9051,
+          "macro_f1": 0.8767,
+          "balanced_accuracy": 0.8873,
+          "recall": {
+            "Meningioma": 0.7419354838709677,
+            "Glioma": 0.9269005847953217,
+            "Pituitary": 0.993103448275862
+          },
+          "dice": 0.5677
+        },
+        {
+          "epoch": 3,
+          "train_loss": 1.3221,
+          "seconds": 29.2
+        },
+        {
+          "epoch": 4,
+          "train_loss": 1.1156,
+          "seconds": 31.2,
+          "accuracy": 0.8903,
+          "macro_f1": 0.8582,
+          "balanced_accuracy": 0.8681,
+          "recall": {
+            "Meningioma": 0.717741935483871,
+            "Glioma": 0.9210526315789473,
+            "Pituitary": 0.9655172413793104
+          },
+          "dice": 0.6189
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.9409,
+          "seconds": 28.0
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.7909,
+          "seconds": 29.0,
+          "accuracy": 0.8871,
+          "macro_f1": 0.8525,
+          "balanced_accuracy": 0.8576,
+          "recall": {
+            "Meningioma": 0.6774193548387096,
+            "Glioma": 0.9298245614035088,
+            "Pituitary": 0.9655172413793104
+          },
+          "dice": 0.6575
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.6577,
+          "seconds": 29.1
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.573,
+          "seconds": 18.0,
+          "accuracy": 0.8887,
+          "macro_f1": 0.8599,
+          "balanced_accuracy": 0.8724,
+          "recall": {
+            "Meningioma": 0.717741935483871,
+            "Glioma": 0.9064327485380117,
+            "Pituitary": 0.993103448275862
+          },
+          "dice": 0.7187
+        },
+        {
+          "epoch": 9,
+          "train_loss": 0.5402,
+          "seconds": 17.6
+        },
+        {
+          "epoch": 10,
+          "train_loss": 0.51,
+          "seconds": 17.1,
+          "accuracy": 0.9002,
+          "macro_f1": 0.8627,
+          "balanced_accuracy": 0.8655,
+          "recall": {
+            "Meningioma": 0.6532258064516129,
+            "Glioma": 0.9502923976608187,
+            "Pituitary": 0.993103448275862
+          },
+          "dice": 0.6717
+        },
+        {
+          "epoch": 11,
+          "train_loss": 0.5053,
+          "seconds": 17.2
+        },
+        {
+          "epoch": 12,
+          "train_loss": 0.4701,
+          "seconds": 17.2,
+          "accuracy": 0.9165,
+          "macro_f1": 0.8862,
+          "balanced_accuracy": 0.8902,
+          "recall": {
+            "Meningioma": 0.7419354838709677,
+            "Glioma": 0.956140350877193,
+            "Pituitary": 0.9724137931034482
+          },
+          "dice": 0.7412
+        },
+        {
+          "epoch": 13,
+          "train_loss": 0.453,
+          "seconds": 17.2
+        },
+        {
+          "epoch": 14,
+          "train_loss": 0.4396,
+          "seconds": 17.3,
+          "accuracy": 0.9198,
+          "macro_f1": 0.8887,
+          "balanced_accuracy": 0.8883,
+          "recall": {
+            "Meningioma": 0.717741935483871,
+            "Glioma": 0.9678362573099415,
+            "Pituitary": 0.9793103448275862
+          },
+          "dice": 0.737
+        },
+        {
+          "epoch": 15,
+          "train_loss": 0.4318,
+          "seconds": 17.3
+        },
+        {
+          "epoch": 16,
+          "train_loss": 0.4278,
+          "seconds": 17.3,
+          "accuracy": 0.8903,
+          "macro_f1": 0.8594,
+          "balanced_accuracy": 0.8708,
+          "recall": {
+            "Meningioma": 0.7741935483870968,
+            "Glioma": 0.9210526315789473,
+            "Pituitary": 0.9172413793103448
+          },
+          "dice": 0.7578
+        },
+        {
+          "epoch": 17,
+          "train_loss": 0.4141,
+          "seconds": 17.5
+        },
+        {
+          "epoch": 18,
+          "train_loss": 0.3987,
+          "seconds": 17.3,
+          "accuracy": 0.9051,
+          "macro_f1": 0.8746,
+          "balanced_accuracy": 0.882,
+          "recall": {
+            "Meningioma": 0.7419354838709677,
+            "Glioma": 0.9385964912280702,
+            "Pituitary": 0.9655172413793104
+          },
+          "dice": 0.745
+        },
+        {
+          "epoch": 19,
+          "train_loss": 0.4074,
+          "seconds": 17.3
+        },
+        {
+          "epoch": 20,
+          "train_loss": 0.3965,
+          "seconds": 17.4,
+          "accuracy": 0.8642,
+          "macro_f1": 0.8374,
+          "balanced_accuracy": 0.8578,
+          "recall": {
+            "Meningioma": 0.717741935483871,
+            "Glioma": 0.8625730994152047,
+            "Pituitary": 0.993103448275862
+          },
+          "dice": 0.7431
+        },
+        {
+          "epoch": 21,
+          "train_loss": 0.3815,
+          "seconds": 17.6
+        },
+        {
+          "epoch": 22,
+          "train_loss": 0.3728,
+          "seconds": 17.2,
+          "accuracy": 0.9296,
+          "macro_f1": 0.9019,
+          "balanced_accuracy": 0.8995,
+          "recall": {
+            "Meningioma": 0.7741935483870968,
+            "Glioma": 0.97953216374269,
+            "Pituitary": 0.9448275862068966
+          },
+          "dice": 0.7644
+        },
+        {
+          "epoch": 23,
+          "train_loss": 0.3666,
+          "seconds": 17.3
+        },
+        {
+          "epoch": 24,
+          "train_loss": 0.3653,
+          "seconds": 17.4,
+          "accuracy": 0.9133,
+          "macro_f1": 0.8841,
+          "balanced_accuracy": 0.8886,
+          "recall": {
+            "Meningioma": 0.75,
+            "Glioma": 0.9502923976608187,
+            "Pituitary": 0.9655172413793104
+          },
+          "dice": 0.7489
+        },
+        {
+          "epoch": 25,
+          "train_loss": 0.3577,
+          "seconds": 17.3
+        },
+        {
+          "epoch": 26,
+          "train_loss": 0.3506,
+          "seconds": 17.2,
+          "accuracy": 0.9198,
+          "macro_f1": 0.8918,
+          "balanced_accuracy": 0.8942,
+          "recall": {
+            "Meningioma": 0.7580645161290323,
+            "Glioma": 0.9590643274853801,
+            "Pituitary": 0.9655172413793104
+          },
+          "dice": 0.7505
+        },
+        {
+          "epoch": 27,
+          "train_loss": 0.3416,
+          "seconds": 17.2
+        },
+        {
+          "epoch": 28,
+          "train_loss": 0.3397,
+          "seconds": 17.3,
+          "accuracy": 0.8936,
+          "macro_f1": 0.8671,
+          "balanced_accuracy": 0.8826,
+          "recall": {
+            "Meningioma": 0.7580645161290323,
+            "Glioma": 0.9035087719298246,
+            "Pituitary": 0.9862068965517241
+          },
+          "dice": 0.7415
+        },
+        {
+          "epoch": 29,
+          "train_loss": 0.3394,
+          "seconds": 17.2
+        },
+        {
+          "epoch": 30,
+          "train_loss": 0.3327,
+          "seconds": 17.3,
+          "accuracy": 0.9018,
+          "macro_f1": 0.8742,
+          "balanced_accuracy": 0.8848,
+          "recall": {
+            "Meningioma": 0.7580645161290323,
+            "Glioma": 0.9239766081871345,
+            "Pituitary": 0.9724137931034482
+          },
+          "dice": 0.7415
+        },
+        {
+          "epoch": 31,
+          "train_loss": 0.3333,
+          "seconds": 17.3
+        },
+        {
+          "epoch": 32,
+          "train_loss": 0.3285,
+          "seconds": 17.5,
+          "accuracy": 0.9034,
+          "macro_f1": 0.8754,
+          "balanced_accuracy": 0.8858,
+          "recall": {
+            "Meningioma": 0.7580645161290323,
+            "Glioma": 0.9269005847953217,
+            "Pituitary": 0.9724137931034482
+          },
+          "dice": 0.7378
+        },
+        {
+          "epoch": 33,
+          "train_loss": 0.3289,
+          "seconds": 17.3
+        },
+        {
+          "epoch": 34,
+          "train_loss": 0.3254,
+          "seconds": 17.6,
+          "accuracy": 0.9051,
+          "macro_f1": 0.8767,
+          "balanced_accuracy": 0.8851,
+          "recall": {
+            "Meningioma": 0.75,
+            "Glioma": 0.9327485380116959,
+            "Pituitary": 0.9724137931034482
+          },
+          "dice": 0.7386
+        },
+        {
+          "epoch": 35,
+          "train_loss": 0.3266,
+          "seconds": 17.5
+        },
+        {
+          "epoch": 36,
+          "train_loss": 0.3249,
+          "seconds": 17.2,
+          "accuracy": 0.9067,
+          "macro_f1": 0.8793,
+          "balanced_accuracy": 0.8864,
+          "recall": {
+            "Meningioma": 0.7580645161290323,
+            "Glioma": 0.935672514619883,
+            "Pituitary": 0.9655172413793104
+          },
+          "dice": 0.744
+        },
+        {
+          "epoch": 37,
+          "train_loss": 0.3246,
+          "seconds": 17.2
+        },
+        {
+          "epoch": 38,
+          "train_loss": 0.3236,
+          "seconds": 17.9,
+          "accuracy": 0.9051,
+          "macro_f1": 0.8767,
+          "balanced_accuracy": 0.8851,
+          "recall": {
+            "Meningioma": 0.75,
+            "Glioma": 0.9327485380116959,
+            "Pituitary": 0.9724137931034482
+          },
+          "dice": 0.7405
+        },
+        {
+          "epoch": 39,
+          "train_loss": 0.3235,
+          "seconds": 17.3
+        },
+        {
+          "epoch": 40,
+          "train_loss": 0.3238,
+          "seconds": 17.3,
+          "accuracy": 0.9018,
+          "macro_f1": 0.8724,
+          "balanced_accuracy": 0.8814,
+          "recall": {
+            "Meningioma": 0.7419354838709677,
+            "Glioma": 0.9298245614035088,
+            "Pituitary": 0.9724137931034482
+          },
+          "dice": 0.7385
+        }
+      ],
+      "final": {
+        "accuracy": 0.9018,
+        "macro_f1": 0.8724,
+        "balanced_accuracy": 0.8814,
+        "dice": 0.7385
+      }
+    },
+    {
+      "fold": 2,
+      "train_slices": 2112,
+      "val_slices": 478,
+      "val_patients": 39,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 1.9738,
+          "seconds": 18.8,
+          "accuracy": 0.9205,
+          "macro_f1": 0.9071,
+          "balanced_accuracy": 0.9051,
+          "recall": {
+            "Meningioma": 0.8571428571428571,
+            "Glioma": 0.8627450980392157,
+            "Pituitary": 0.9953051643192489
+          },
+          "dice": 0.3979
+        },
+        {
+          "epoch": 2,
+          "train_loss": 1.4847,
+          "seconds": 19.0,
+          "accuracy": 0.9372,
+          "macro_f1": 0.9254,
+          "balanced_accuracy": 0.9171,
+          "recall": {
+            "Meningioma": 0.8035714285714286,
+            "Glioma": 0.9477124183006536,
+            "Pituitary": 1.0
+          },
+          "dice": 0.6367
+        },
+        {
+          "epoch": 3,
+          "train_loss": 1.1851,
+          "seconds": 18.8
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.9087,
+          "seconds": 19.0,
+          "accuracy": 0.9393,
+          "macro_f1": 0.9297,
+          "balanced_accuracy": 0.9233,
+          "recall": {
+            "Meningioma": 0.8482142857142857,
+            "Glioma": 0.9215686274509803,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7571
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.7294,
+          "seconds": 18.8
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.6568,
+          "seconds": 18.9,
+          "accuracy": 0.9456,
+          "macro_f1": 0.9374,
+          "balanced_accuracy": 0.9274,
+          "recall": {
+            "Meningioma": 0.8214285714285714,
+            "Glioma": 0.9607843137254902,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7846
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.5927,
+          "seconds": 18.7
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.5519,
+          "seconds": 18.7,
+          "accuracy": 0.9498,
+          "macro_f1": 0.9404,
+          "balanced_accuracy": 0.9356,
+          "recall": {
+            "Meningioma": 0.8571428571428571,
+            "Glioma": 0.954248366013072,
+            "Pituitary": 0.9953051643192489
+          },
+          "dice": 0.7911
+        },
+        {
+          "epoch": 9,
+          "train_loss": 0.5359,
+          "seconds": 18.8
+        },
+        {
+          "epoch": 10,
+          "train_loss": 0.5103,
+          "seconds": 18.8,
+          "accuracy": 0.9498,
+          "macro_f1": 0.9416,
+          "balanced_accuracy": 0.935,
+          "recall": {
+            "Meningioma": 0.8571428571428571,
+            "Glioma": 0.9477124183006536,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7809
+        },
+        {
+          "epoch": 11,
+          "train_loss": 0.4972,
+          "seconds": 19.8
+        },
+        {
+          "epoch": 12,
+          "train_loss": 0.4748,
+          "seconds": 19.3,
+          "accuracy": 0.9561,
+          "macro_f1": 0.9486,
+          "balanced_accuracy": 0.9431,
+          "recall": {
+            "Meningioma": 0.875,
+            "Glioma": 0.954248366013072,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8142
+        },
+        {
+          "epoch": 13,
+          "train_loss": 0.4651,
+          "seconds": 18.6
+        },
+        {
+          "epoch": 14,
+          "train_loss": 0.4611,
+          "seconds": 18.7,
+          "accuracy": 0.9519,
+          "macro_f1": 0.9443,
+          "balanced_accuracy": 0.9379,
+          "recall": {
+            "Meningioma": 0.8660714285714286,
+            "Glioma": 0.9477124183006536,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8209
+        },
+        {
+          "epoch": 15,
+          "train_loss": 0.4394,
+          "seconds": 18.9
+        },
+        {
+          "epoch": 16,
+          "train_loss": 0.4348,
+          "seconds": 18.7,
+          "accuracy": 0.9603,
+          "macro_f1": 0.9525,
+          "balanced_accuracy": 0.9466,
+          "recall": {
+            "Meningioma": 0.8660714285714286,
+            "Glioma": 0.9738562091503268,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8202
+        },
+        {
+          "epoch": 17,
+          "train_loss": 0.4138,
+          "seconds": 19.5
+        },
+        {
+          "epoch": 18,
+          "train_loss": 0.3905,
+          "seconds": 18.9,
+          "accuracy": 0.954,
+          "macro_f1": 0.946,
+          "balanced_accuracy": 0.9393,
+          "recall": {
+            "Meningioma": 0.8571428571428571,
+            "Glioma": 0.9607843137254902,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8245
+        },
+        {
+          "epoch": 19,
+          "train_loss": 0.3956,
+          "seconds": 18.6
+        },
+        {
+          "epoch": 20,
+          "train_loss": 0.3884,
+          "seconds": 18.9,
+          "accuracy": 0.9498,
+          "macro_f1": 0.9402,
+          "balanced_accuracy": 0.9326,
+          "recall": {
+            "Meningioma": 0.8303571428571429,
+            "Glioma": 0.9673202614379085,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8231
+        },
+        {
+          "epoch": 21,
+          "train_loss": 0.3894,
+          "seconds": 18.6
+        },
+        {
+          "epoch": 22,
+          "train_loss": 0.3843,
+          "seconds": 18.7,
+          "accuracy": 0.9519,
+          "macro_f1": 0.944,
+          "balanced_accuracy": 0.9379,
+          "recall": {
+            "Meningioma": 0.8660714285714286,
+            "Glioma": 0.9477124183006536,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8209
+        },
+        {
+          "epoch": 23,
+          "train_loss": 0.3731,
+          "seconds": 18.8
+        },
+        {
+          "epoch": 24,
+          "train_loss": 0.3717,
+          "seconds": 18.7,
+          "accuracy": 0.9644,
+          "macro_f1": 0.9576,
+          "balanced_accuracy": 0.9534,
+          "recall": {
+            "Meningioma": 0.8928571428571429,
+            "Glioma": 0.9673202614379085,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8219
+        },
+        {
+          "epoch": 25,
+          "train_loss": 0.3611,
+          "seconds": 18.9
+        },
+        {
+          "epoch": 26,
+          "train_loss": 0.36,
+          "seconds": 19.4,
+          "accuracy": 0.9603,
+          "macro_f1": 0.9523,
+          "balanced_accuracy": 0.9466,
+          "recall": {
+            "Meningioma": 0.8660714285714286,
+            "Glioma": 0.9738562091503268,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8266
+        },
+        {
+          "epoch": 27,
+          "train_loss": 0.3496,
+          "seconds": 18.6
+        },
+        {
+          "epoch": 28,
+          "train_loss": 0.3449,
+          "seconds": 18.6,
+          "accuracy": 0.9603,
+          "macro_f1": 0.9525,
+          "balanced_accuracy": 0.9466,
+          "recall": {
+            "Meningioma": 0.8660714285714286,
+            "Glioma": 0.9738562091503268,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8287
+        },
+        {
+          "epoch": 29,
+          "train_loss": 0.345,
+          "seconds": 18.8
+        },
+        {
+          "epoch": 30,
+          "train_loss": 0.3429,
+          "seconds": 18.6,
+          "accuracy": 0.9582,
+          "macro_f1": 0.9507,
+          "balanced_accuracy": 0.9445,
+          "recall": {
+            "Meningioma": 0.8660714285714286,
+            "Glioma": 0.9673202614379085,
+            "Pituitary": 1.0
+          },
+          "dice": 0.83
+        },
+        {
+          "epoch": 31,
+          "train_loss": 0.3394,
+          "seconds": 18.9
+        },
+        {
+          "epoch": 32,
+          "train_loss": 0.3342,
+          "seconds": 20.4,
+          "accuracy": 0.9623,
+          "macro_f1": 0.9562,
+          "balanced_accuracy": 0.9504,
+          "recall": {
+            "Meningioma": 0.8839285714285714,
+            "Glioma": 0.9673202614379085,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8264
+        },
+        {
+          "epoch": 33,
+          "train_loss": 0.3348,
+          "seconds": 19.8
+        },
+        {
+          "epoch": 34,
+          "train_loss": 0.3321,
+          "seconds": 18.9,
+          "accuracy": 0.9686,
+          "macro_f1": 0.9637,
+          "balanced_accuracy": 0.9593,
+          "recall": {
+            "Meningioma": 0.9107142857142857,
+            "Glioma": 0.9673202614379085,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8266
+        },
+        {
+          "epoch": 35,
+          "train_loss": 0.3294,
+          "seconds": 18.6
+        },
+        {
+          "epoch": 36,
+          "train_loss": 0.3324,
+          "seconds": 18.6,
+          "accuracy": 0.9603,
+          "macro_f1": 0.9534,
+          "balanced_accuracy": 0.9474,
+          "recall": {
+            "Meningioma": 0.875,
+            "Glioma": 0.9673202614379085,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8273
+        },
+        {
+          "epoch": 37,
+          "train_loss": 0.3276,
+          "seconds": 18.6
+        },
+        {
+          "epoch": 38,
+          "train_loss": 0.3275,
+          "seconds": 18.5,
+          "accuracy": 0.9707,
+          "macro_f1": 0.9661,
+          "balanced_accuracy": 0.9623,
+          "recall": {
+            "Meningioma": 0.9196428571428571,
+            "Glioma": 0.9673202614379085,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8276
+        },
+        {
+          "epoch": 39,
+          "train_loss": 0.3283,
+          "seconds": 18.6
+        },
+        {
+          "epoch": 40,
+          "train_loss": 0.3278,
+          "seconds": 18.6,
+          "accuracy": 0.9665,
+          "macro_f1": 0.961,
+          "balanced_accuracy": 0.9564,
+          "recall": {
+            "Meningioma": 0.9017857142857143,
+            "Glioma": 0.9673202614379085,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8276
+        }
+      ],
+      "final": {
+        "accuracy": 0.9665,
+        "macro_f1": 0.961,
+        "balanced_accuracy": 0.9564,
+        "dice": 0.8276
+      }
+    },
+    {
+      "fold": 3,
+      "train_slices": 2069,
+      "val_slices": 521,
+      "val_patients": 40,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 2.1703,
+          "seconds": 18.1,
+          "accuracy": 0.906,
+          "macro_f1": 0.9067,
+          "balanced_accuracy": 0.9121,
+          "recall": {
+            "Meningioma": 0.8248587570621468,
+            "Glioma": 0.9113300492610837,
+            "Pituitary": 1.0
+          },
+          "dice": 0.2126
+        },
+        {
+          "epoch": 2,
+          "train_loss": 1.678,
+          "seconds": 18.1,
+          "accuracy": 0.9655,
+          "macro_f1": 0.9673,
+          "balanced_accuracy": 0.9671,
+          "recall": {
+            "Meningioma": 0.9209039548022598,
+            "Glioma": 0.9802955665024631,
+            "Pituitary": 1.0
+          },
+          "dice": 0.5945
+        },
+        {
+          "epoch": 3,
+          "train_loss": 1.3852,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 4,
+          "train_loss": 1.1261,
+          "seconds": 18.0,
+          "accuracy": 0.9405,
+          "macro_f1": 0.9407,
+          "balanced_accuracy": 0.9462,
+          "recall": {
+            "Meningioma": 0.9322033898305084,
+            "Glioma": 0.9064039408866995,
+            "Pituitary": 1.0
+          },
+          "dice": 0.6689
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.9442,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.763,
+          "seconds": 18.0,
+          "accuracy": 0.9674,
+          "macro_f1": 0.969,
+          "balanced_accuracy": 0.9709,
+          "recall": {
+            "Meningioma": 0.9717514124293786,
+            "Glioma": 0.9408866995073891,
+            "Pituitary": 1.0
+          },
+          "dice": 0.75
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.6909,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.5852,
+          "seconds": 18.2,
+          "accuracy": 0.9731,
+          "macro_f1": 0.9743,
+          "balanced_accuracy": 0.9748,
+          "recall": {
+            "Meningioma": 0.9661016949152542,
+            "Glioma": 0.9655172413793104,
+            "Pituitary": 0.9929078014184397
+          },
+          "dice": 0.758
+        },
+        {
+          "epoch": 9,
+          "train_loss": 0.5871,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 10,
+          "train_loss": 0.5468,
+          "seconds": 18.0,
+          "accuracy": 0.977,
+          "macro_f1": 0.9777,
+          "balanced_accuracy": 0.9793,
+          "recall": {
+            "Meningioma": 0.9774011299435028,
+            "Glioma": 0.9605911330049262,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7661
+        },
+        {
+          "epoch": 11,
+          "train_loss": 0.5162,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 12,
+          "train_loss": 0.5032,
+          "seconds": 18.0,
+          "accuracy": 0.977,
+          "macro_f1": 0.9782,
+          "balanced_accuracy": 0.9788,
+          "recall": {
+            "Meningioma": 0.9661016949152542,
+            "Glioma": 0.9704433497536946,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7997
+        },
+        {
+          "epoch": 13,
+          "train_loss": 0.4842,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 14,
+          "train_loss": 0.4664,
+          "seconds": 18.0,
+          "accuracy": 0.952,
+          "macro_f1": 0.9506,
+          "balanced_accuracy": 0.9563,
+          "recall": {
+            "Meningioma": 0.9378531073446328,
+            "Glioma": 0.9310344827586207,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8
+        },
+        {
+          "epoch": 15,
+          "train_loss": 0.4457,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 16,
+          "train_loss": 0.4372,
+          "seconds": 18.0,
+          "accuracy": 0.9827,
+          "macro_f1": 0.9831,
+          "balanced_accuracy": 0.9835,
+          "recall": {
+            "Meningioma": 0.96045197740113,
+            "Glioma": 0.9901477832512315,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8081
+        },
+        {
+          "epoch": 17,
+          "train_loss": 0.423,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 18,
+          "train_loss": 0.4087,
+          "seconds": 18.0,
+          "accuracy": 0.9789,
+          "macro_f1": 0.9796,
+          "balanced_accuracy": 0.981,
+          "recall": {
+            "Meningioma": 0.9774011299435028,
+            "Glioma": 0.9655172413793104,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8161
+        },
+        {
+          "epoch": 19,
+          "train_loss": 0.4063,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 20,
+          "train_loss": 0.3922,
+          "seconds": 18.0,
+          "accuracy": 0.9808,
+          "macro_f1": 0.9818,
+          "balanced_accuracy": 0.9829,
+          "recall": {
+            "Meningioma": 0.9830508474576272,
+            "Glioma": 0.9655172413793104,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8147
+        },
+        {
+          "epoch": 21,
+          "train_loss": 0.39,
+          "seconds": 18.1
+        },
+        {
+          "epoch": 22,
+          "train_loss": 0.3901,
+          "seconds": 18.0,
+          "accuracy": 0.9731,
+          "macro_f1": 0.9738,
+          "balanced_accuracy": 0.9741,
+          "recall": {
+            "Meningioma": 0.9322033898305084,
+            "Glioma": 0.9901477832512315,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8106
+        },
+        {
+          "epoch": 23,
+          "train_loss": 0.3778,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 24,
+          "train_loss": 0.3701,
+          "seconds": 18.0,
+          "accuracy": 0.9731,
+          "macro_f1": 0.9738,
+          "balanced_accuracy": 0.9741,
+          "recall": {
+            "Meningioma": 0.9322033898305084,
+            "Glioma": 0.9901477832512315,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8121
+        },
+        {
+          "epoch": 25,
+          "train_loss": 0.3602,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 26,
+          "train_loss": 0.3608,
+          "seconds": 18.1,
+          "accuracy": 0.9789,
+          "macro_f1": 0.9792,
+          "balanced_accuracy": 0.9802,
+          "recall": {
+            "Meningioma": 0.96045197740113,
+            "Glioma": 0.9802955665024631,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8103
+        },
+        {
+          "epoch": 27,
+          "train_loss": 0.351,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 28,
+          "train_loss": 0.3514,
+          "seconds": 18.0,
+          "accuracy": 0.9789,
+          "macro_f1": 0.9793,
+          "balanced_accuracy": 0.9807,
+          "recall": {
+            "Meningioma": 0.9717514124293786,
+            "Glioma": 0.9704433497536946,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8141
+        },
+        {
+          "epoch": 29,
+          "train_loss": 0.3445,
+          "seconds": 18.3
+        },
+        {
+          "epoch": 30,
+          "train_loss": 0.3428,
+          "seconds": 18.1,
+          "accuracy": 0.975,
+          "macro_f1": 0.9757,
+          "balanced_accuracy": 0.9767,
+          "recall": {
+            "Meningioma": 0.9548022598870056,
+            "Glioma": 0.9753694581280788,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8154
+        },
+        {
+          "epoch": 31,
+          "train_loss": 0.3366,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 32,
+          "train_loss": 0.3353,
+          "seconds": 18.1,
+          "accuracy": 0.9731,
+          "macro_f1": 0.9739,
+          "balanced_accuracy": 0.9748,
+          "recall": {
+            "Meningioma": 0.9491525423728814,
+            "Glioma": 0.9753694581280788,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8173
+        },
+        {
+          "epoch": 33,
+          "train_loss": 0.332,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 34,
+          "train_loss": 0.333,
+          "seconds": 18.0,
+          "accuracy": 0.9712,
+          "macro_f1": 0.9721,
+          "balanced_accuracy": 0.973,
+          "recall": {
+            "Meningioma": 0.943502824858757,
+            "Glioma": 0.9753694581280788,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8164
+        },
+        {
+          "epoch": 35,
+          "train_loss": 0.3303,
+          "seconds": 17.9
+        },
+        {
+          "epoch": 36,
+          "train_loss": 0.3284,
+          "seconds": 18.1,
+          "accuracy": 0.9712,
+          "macro_f1": 0.9721,
+          "balanced_accuracy": 0.973,
+          "recall": {
+            "Meningioma": 0.943502824858757,
+            "Glioma": 0.9753694581280788,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8141
+        },
+        {
+          "epoch": 37,
+          "train_loss": 0.3277,
+          "seconds": 18.1
+        },
+        {
+          "epoch": 38,
+          "train_loss": 0.3281,
+          "seconds": 18.1,
+          "accuracy": 0.9712,
+          "macro_f1": 0.9721,
+          "balanced_accuracy": 0.973,
+          "recall": {
+            "Meningioma": 0.943502824858757,
+            "Glioma": 0.9753694581280788,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8145
+        },
+        {
+          "epoch": 39,
+          "train_loss": 0.3305,
+          "seconds": 18.0
+        },
+        {
+          "epoch": 40,
+          "train_loss": 0.3304,
+          "seconds": 18.0,
+          "accuracy": 0.9712,
+          "macro_f1": 0.9721,
+          "balanced_accuracy": 0.973,
+          "recall": {
+            "Meningioma": 0.943502824858757,
+            "Glioma": 0.9753694581280788,
+            "Pituitary": 1.0
+          },
+          "dice": 0.8124
+        }
+      ],
+      "final": {
+        "accuracy": 0.9712,
+        "macro_f1": 0.9721,
+        "balanced_accuracy": 0.973,
+        "dice": 0.8124
+      }
+    },
+    {
+      "fold": 4,
+      "train_slices": 2098,
+      "val_slices": 492,
+      "val_patients": 40,
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 2.1259,
+          "seconds": 18.5,
+          "accuracy": 0.9431,
+          "macro_f1": 0.9321,
+          "balanced_accuracy": 0.9379,
+          "recall": {
+            "Meningioma": 0.8878504672897196,
+            "Glioma": 0.9507575757575758,
+            "Pituitary": 0.9752066115702479
+          },
+          "dice": 0.2477
+        },
+        {
+          "epoch": 2,
+          "train_loss": 1.6159,
+          "seconds": 18.3,
+          "accuracy": 0.9573,
+          "macro_f1": 0.9454,
+          "balanced_accuracy": 0.9494,
+          "recall": {
+            "Meningioma": 0.8785046728971962,
+            "Glioma": 0.9696969696969697,
+            "Pituitary": 1.0
+          },
+          "dice": 0.5709
+        },
+        {
+          "epoch": 3,
+          "train_loss": 1.2853,
+          "seconds": 18.2
+        },
+        {
+          "epoch": 4,
+          "train_loss": 1.0588,
+          "seconds": 18.4,
+          "accuracy": 0.9431,
+          "macro_f1": 0.9261,
+          "balanced_accuracy": 0.9276,
+          "recall": {
+            "Meningioma": 0.8130841121495327,
+            "Glioma": 0.9696969696969697,
+            "Pituitary": 1.0
+          },
+          "dice": 0.642
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.8478,
+          "seconds": 18.3
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.6839,
+          "seconds": 18.3,
+          "accuracy": 0.9634,
+          "macro_f1": 0.955,
+          "balanced_accuracy": 0.9606,
+          "recall": {
+            "Meningioma": 0.9158878504672897,
+            "Glioma": 0.9659090909090909,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7132
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.5903,
+          "seconds": 18.3
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.5614,
+          "seconds": 18.2,
+          "accuracy": 0.9715,
+          "macro_f1": 0.9633,
+          "balanced_accuracy": 0.9656,
+          "recall": {
+            "Meningioma": 0.9158878504672897,
+            "Glioma": 0.9810606060606061,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7021
+        },
+        {
+          "epoch": 9,
+          "train_loss": 0.5163,
+          "seconds": 18.3
+        },
+        {
+          "epoch": 10,
+          "train_loss": 0.5046,
+          "seconds": 18.3,
+          "accuracy": 0.9553,
+          "macro_f1": 0.9424,
+          "balanced_accuracy": 0.9444,
+          "recall": {
+            "Meningioma": 0.8598130841121495,
+            "Glioma": 0.9734848484848485,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7169
+        },
+        {
+          "epoch": 11,
+          "train_loss": 0.4861,
+          "seconds": 18.2
+        },
+        {
+          "epoch": 12,
+          "train_loss": 0.4634,
+          "seconds": 18.3,
+          "accuracy": 0.9512,
+          "macro_f1": 0.9378,
+          "balanced_accuracy": 0.9401,
+          "recall": {
+            "Meningioma": 0.8504672897196262,
+            "Glioma": 0.9696969696969697,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7229
+        },
+        {
+          "epoch": 13,
+          "train_loss": 0.4537,
+          "seconds": 18.4
+        },
+        {
+          "epoch": 14,
+          "train_loss": 0.4395,
+          "seconds": 18.4,
+          "accuracy": 0.9736,
+          "macro_f1": 0.9673,
+          "balanced_accuracy": 0.9706,
+          "recall": {
+            "Meningioma": 0.9345794392523364,
+            "Glioma": 0.9772727272727273,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7243
+        },
+        {
+          "epoch": 15,
+          "train_loss": 0.4392,
+          "seconds": 18.3
+        },
+        {
+          "epoch": 16,
+          "train_loss": 0.4234,
+          "seconds": 18.3,
+          "accuracy": 0.9472,
+          "macro_f1": 0.9395,
+          "balanced_accuracy": 0.9505,
+          "recall": {
+            "Meningioma": 0.9158878504672897,
+            "Glioma": 0.9356060606060606,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7271
+        },
+        {
+          "epoch": 17,
+          "train_loss": 0.4128,
+          "seconds": 18.3
+        },
+        {
+          "epoch": 18,
+          "train_loss": 0.415,
+          "seconds": 18.3,
+          "accuracy": 0.9675,
+          "macro_f1": 0.9601,
+          "balanced_accuracy": 0.9631,
+          "recall": {
+            "Meningioma": 0.9158878504672897,
+            "Glioma": 0.9734848484848485,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7435
+        },
+        {
+          "epoch": 19,
+          "train_loss": 0.3848,
+          "seconds": 18.4
+        },
+        {
+          "epoch": 20,
+          "train_loss": 0.382,
+          "seconds": 18.4,
+          "accuracy": 0.9411,
+          "macro_f1": 0.9278,
+          "balanced_accuracy": 0.9356,
+          "recall": {
+            "Meningioma": 0.8598130841121495,
+            "Glioma": 0.946969696969697,
+            "Pituitary": 1.0
+          },
+          "dice": 0.732
+        },
+        {
+          "epoch": 21,
+          "train_loss": 0.3693,
+          "seconds": 18.2
+        },
+        {
+          "epoch": 22,
+          "train_loss": 0.3611,
+          "seconds": 18.2,
+          "accuracy": 0.9593,
+          "macro_f1": 0.9472,
+          "balanced_accuracy": 0.9507,
+          "recall": {
+            "Meningioma": 0.8785046728971962,
+            "Glioma": 0.9734848484848485,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7339
+        },
+        {
+          "epoch": 23,
+          "train_loss": 0.3619,
+          "seconds": 18.4
+        },
+        {
+          "epoch": 24,
+          "train_loss": 0.356,
+          "seconds": 18.3,
+          "accuracy": 0.9675,
+          "macro_f1": 0.9586,
+          "balanced_accuracy": 0.9631,
+          "recall": {
+            "Meningioma": 0.9158878504672897,
+            "Glioma": 0.9734848484848485,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7485
+        },
+        {
+          "epoch": 25,
+          "train_loss": 0.3515,
+          "seconds": 18.3
+        },
+        {
+          "epoch": 26,
+          "train_loss": 0.3465,
+          "seconds": 18.3,
+          "accuracy": 0.937,
+          "macro_f1": 0.922,
+          "balanced_accuracy": 0.9275,
+          "recall": {
+            "Meningioma": 0.8317757009345794,
+            "Glioma": 0.9507575757575758,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7382
+        },
+        {
+          "epoch": 27,
+          "train_loss": 0.3455,
+          "seconds": 18.3
+        },
+        {
+          "epoch": 28,
+          "train_loss": 0.3357,
+          "seconds": 18.4,
+          "accuracy": 0.9634,
+          "macro_f1": 0.9527,
+          "balanced_accuracy": 0.955,
+          "recall": {
+            "Meningioma": 0.8878504672897196,
+            "Glioma": 0.9772727272727273,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7401
+        },
+        {
+          "epoch": 29,
+          "train_loss": 0.3346,
+          "seconds": 18.3
+        },
+        {
+          "epoch": 30,
+          "train_loss": 0.3303,
+          "seconds": 18.3,
+          "accuracy": 0.9553,
+          "macro_f1": 0.943,
+          "balanced_accuracy": 0.9463,
+          "recall": {
+            "Meningioma": 0.8691588785046729,
+            "Glioma": 0.9696969696969697,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7436
+        },
+        {
+          "epoch": 31,
+          "train_loss": 0.3319,
+          "seconds": 18.2
+        },
+        {
+          "epoch": 32,
+          "train_loss": 0.327,
+          "seconds": 18.3,
+          "accuracy": 0.9553,
+          "macro_f1": 0.9441,
+          "balanced_accuracy": 0.9481,
+          "recall": {
+            "Meningioma": 0.8785046728971962,
+            "Glioma": 0.9659090909090909,
+            "Pituitary": 1.0
+          },
+          "dice": 0.74
+        },
+        {
+          "epoch": 33,
+          "train_loss": 0.3254,
+          "seconds": 18.3
+        },
+        {
+          "epoch": 34,
+          "train_loss": 0.3202,
+          "seconds": 18.2,
+          "accuracy": 0.9533,
+          "macro_f1": 0.9411,
+          "balanced_accuracy": 0.945,
+          "recall": {
+            "Meningioma": 0.8691588785046729,
+            "Glioma": 0.9659090909090909,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7387
+        },
+        {
+          "epoch": 35,
+          "train_loss": 0.3205,
+          "seconds": 18.5
+        },
+        {
+          "epoch": 36,
+          "train_loss": 0.319,
+          "seconds": 18.4,
+          "accuracy": 0.9593,
+          "macro_f1": 0.9489,
+          "balanced_accuracy": 0.9525,
+          "recall": {
+            "Meningioma": 0.8878504672897196,
+            "Glioma": 0.9696969696969697,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7342
+        },
+        {
+          "epoch": 37,
+          "train_loss": 0.3195,
+          "seconds": 18.2
+        },
+        {
+          "epoch": 38,
+          "train_loss": 0.319,
+          "seconds": 18.3,
+          "accuracy": 0.9573,
+          "macro_f1": 0.9451,
+          "balanced_accuracy": 0.9475,
+          "recall": {
+            "Meningioma": 0.8691588785046729,
+            "Glioma": 0.9734848484848485,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7313
+        },
+        {
+          "epoch": 39,
+          "train_loss": 0.3157,
+          "seconds": 18.4
+        },
+        {
+          "epoch": 40,
+          "train_loss": 0.3198,
+          "seconds": 18.3,
+          "accuracy": 0.9614,
+          "macro_f1": 0.9505,
+          "balanced_accuracy": 0.9519,
+          "recall": {
+            "Meningioma": 0.8785046728971962,
+            "Glioma": 0.9772727272727273,
+            "Pituitary": 1.0
+          },
+          "dice": 0.7326
+        }
+      ],
+      "final": {
+        "accuracy": 0.9614,
+        "macro_f1": 0.9505,
+        "balanced_accuracy": 0.9519,
+        "dice": 0.7326
+      }
+    }
+  ]
+}

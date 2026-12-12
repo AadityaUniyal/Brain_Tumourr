@@ -213,6 +213,42 @@ export const evidenceFixture: Evidence = {
       "replicates": 2000,
       "interval": "95% percentile"
     },
+    "segmentation_failures": {
+      "out_of_fold": {
+        "n": 2590,
+        "by_contrast": [
+          { "name": "darker (<0.95)", "n": 621, "dice_mean": 0.6241, "dice_ci": [0.58, 0.67], "empty_rate": 0.0322, "empty_ci": [0.0164, 0.0509] },
+          { "name": "similar (0.95-1.15)", "n": 299, "dice_mean": 0.6397, "dice_ci": [0.59, 0.69], "empty_rate": 0.0334, "empty_ci": [0.0112, 0.064] },
+          { "name": "enhancing (>1.15)", "n": 1670, "dice_mean": 0.8585, "dice_ci": [0.84, 0.88], "empty_rate": 0.009, "empty_ci": [0.0035, 0.0148] }
+        ],
+        "by_size": [
+          { "name": "< 429 px", "n": 647, "dice_mean": 0.759, "empty_rate": 0.0309 },
+          { "name": ">= 1544 px", "n": 648, "dice_mean": 0.7468, "empty_rate": 0.0139 }
+        ],
+        "logistic": { "log_area": -0.746, "contrast": -1.257 }
+      },
+      "test": null,
+      "threshold": { "current": 0.5, "best": 0.1, "dice_at_current": 0.777, "dice_at_best": 0.7815 },
+      "fix_trials": [
+        {
+          "name": "Outline loss x2 for non-enhancing lesions",
+          "change": "Slices whose lesion contrast is < 1.15 get twice the outline loss; same 5-fold CV and seed as v3",
+          "kept": false,
+          "verdict": "Rejected: non-enhancing Dice 0.629 -> 0.631 (+0.001; needed +0.020), enhancing 0.859 -> 0.852, classification accuracy 0.958 -> 0.951. The deployed model stays v3.",
+          "by_contrast": [
+            { "name": "darker (<0.95)", "n": 621, "dice_mean": 0.6233, "empty_rate": 0.037 },
+            { "name": "similar (0.95-1.15)", "n": 299, "dice_mean": 0.6456, "empty_rate": 0.0268 },
+            { "name": "enhancing (>1.15)", "n": 1670, "dice_mean": 0.8516, "empty_rate": 0.0102 }
+          ],
+          "baseline_by_contrast": [
+            { "name": "darker (<0.95)", "n": 621, "dice_mean": 0.6241, "empty_rate": 0.0322 },
+            { "name": "similar (0.95-1.15)", "n": 299, "dice_mean": 0.6397, "empty_rate": 0.0334 },
+            { "name": "enhancing (>1.15)", "n": 1670, "dice_mean": 0.8585, "empty_rate": 0.009 }
+          ],
+          "classification_accuracy": { "baseline": 0.9583, "candidate": 0.9506 }
+        }
+      ]
+    },
     "leakage": {
       "patient_split_leakage_pct": 0.0,
       "naive_split_leakage_pct": 98.9

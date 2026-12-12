@@ -1,0 +1,826 @@
+{
+  "description": "Where does the segmentation head fail? Dice and the \"no outline at all\" rate by lesion size and lesion contrast.",
+  "oof_dir": "models\\cv",
+  "checkpoint": "models\\checkpoints\\neurovision_dualhead_best.pt",
+  "definitions": {
+    "area_px": "expert-mask pixels on the 256x256 model grid",
+    "contrast": "mean input intensity inside the expert mask / mean of a 7 px tissue ring around it",
+    "empty": "predicted mask (sigmoid > 0.5) has no pixels while the expert mask does",
+    "size_bin_edges_px": [
+      429.0,
+      862.5,
+      1543.5
+    ],
+    "contrast_bin_edges": [
+      0.95,
+      1.15
+    ],
+    "ci": "patient-level bootstrap, 95% percentile"
+  },
+  "out_of_fold": {
+    "overall": {
+      "n": 2590,
+      "dice_mean": 0.777,
+      "dice_median": 0.8844,
+      "empty_rate": 0.0174,
+      "class_accuracy": 0.9583,
+      "empty_rate_ci": [
+        0.0105,
+        0.0253
+      ],
+      "dice_mean_ci": [
+        0.7522,
+        0.8036
+      ]
+    },
+    "by_size": {
+      "< 429 px": {
+        "n": 647,
+        "dice_mean": 0.759,
+        "dice_median": 0.8721,
+        "empty_rate": 0.0309,
+        "class_accuracy": 0.9567,
+        "empty_rate_ci": [
+          0.0154,
+          0.0514
+        ],
+        "dice_mean_ci": [
+          0.7251,
+          0.789
+        ]
+      },
+      "429-862 px": {
+        "n": 648,
+        "dice_mean": 0.8094,
+        "dice_median": 0.9066,
+        "empty_rate": 0.0123,
+        "class_accuracy": 0.9336,
+        "empty_rate_ci": [
+          0.0044,
+          0.0234
+        ],
+        "dice_mean_ci": [
+          0.778,
+          0.8385
+        ]
+      },
+      "862-1544 px": {
+        "n": 647,
+        "dice_mean": 0.7929,
+        "dice_median": 0.8945,
+        "empty_rate": 0.0124,
+        "class_accuracy": 0.9645,
+        "empty_rate_ci": [
+          0.0033,
+          0.0237
+        ],
+        "dice_mean_ci": [
+          0.7562,
+          0.8233
+        ]
+      },
+      ">= 1544 px": {
+        "n": 648,
+        "dice_mean": 0.7468,
+        "dice_median": 0.8368,
+        "empty_rate": 0.0139,
+        "class_accuracy": 0.9784,
+        "empty_rate_ci": [
+          0.0034,
+          0.0282
+        ],
+        "dice_mean_ci": [
+          0.6951,
+          0.7913
+        ]
+      }
+    },
+    "by_contrast": {
+      "darker (<0.95)": {
+        "n": 621,
+        "dice_mean": 0.6241,
+        "dice_median": 0.7429,
+        "empty_rate": 0.0322,
+        "class_accuracy": 0.9791,
+        "empty_rate_ci": [
+          0.0164,
+          0.0509
+        ],
+        "dice_mean_ci": [
+          0.576,
+          0.6751
+        ]
+      },
+      "similar (0.95-1.15)": {
+        "n": 299,
+        "dice_mean": 0.6397,
+        "dice_median": 0.7445,
+        "empty_rate": 0.0334,
+        "class_accuracy": 0.9732,
+        "empty_rate_ci": [
+          0.0112,
+          0.064
+        ],
+        "dice_mean_ci": [
+          0.5737,
+          0.7005
+        ]
+      },
+      "enhancing (>1.15)": {
+        "n": 1670,
+        "dice_mean": 0.8585,
+        "dice_median": 0.9152,
+        "empty_rate": 0.009,
+        "class_accuracy": 0.9479,
+        "empty_rate_ci": [
+          0.0035,
+          0.0148
+        ],
+        "dice_mean_ci": [
+          0.843,
+          0.872
+        ]
+      }
+    },
+    "by_class": {
+      "Glioma": {
+        "n": 1209,
+        "dice_mean": 0.6595,
+        "dice_median": 0.7763,
+        "empty_rate": 0.0298,
+        "class_accuracy": 0.9644,
+        "empty_rate_ci": [
+          0.0166,
+          0.0446
+        ],
+        "dice_mean_ci": [
+          0.6243,
+          0.6948
+        ]
+      },
+      "Meningioma": {
+        "n": 591,
+        "dice_mean": 0.9039,
+        "dice_median": 0.9457,
+        "empty_rate": 0.0085,
+        "class_accuracy": 0.9036,
+        "empty_rate_ci": [
+          0.0,
+          0.0194
+        ],
+        "dice_mean_ci": [
+          0.8846,
+          0.9215
+        ]
+      },
+      "Pituitary": {
+        "n": 790,
+        "dice_mean": 0.8619,
+        "dice_median": 0.909,
+        "empty_rate": 0.0051,
+        "class_accuracy": 0.9899,
+        "empty_rate_ci": [
+          0.0012,
+          0.0101
+        ],
+        "dice_mean_ci": [
+          0.8392,
+          0.8793
+        ]
+      }
+    },
+    "size_x_contrast": {
+      "< 429 px | darker (<0.95)": {
+        "n": 75,
+        "dice_mean": 0.4214,
+        "dice_median": 0.519,
+        "empty_rate": 0.1333,
+        "class_accuracy": 0.9867
+      },
+      "< 429 px | similar (0.95-1.15)": {
+        "n": 31,
+        "dice_mean": 0.5328,
+        "dice_median": 0.6865,
+        "empty_rate": 0.0645,
+        "class_accuracy": 0.9677
+      },
+      "< 429 px | enhancing (>1.15)": {
+        "n": 541,
+        "dice_mean": 0.8187,
+        "dice_median": 0.887,
+        "empty_rate": 0.0148,
+        "class_accuracy": 0.9519
+      },
+      "429-862 px | darker (<0.95)": {
+        "n": 113,
+        "dice_mean": 0.5867,
+        "dice_median": 0.7373,
+        "empty_rate": 0.0354,
+        "class_accuracy": 0.9381
+      },
+      "429-862 px | similar (0.95-1.15)": {
+        "n": 46,
+        "dice_mean": 0.6117,
+        "dice_median": 0.7569,
+        "empty_rate": 0.0652,
+        "class_accuracy": 1.0
+      },
+      "429-862 px | enhancing (>1.15)": {
+        "n": 489,
+        "dice_mean": 0.8795,
+        "dice_median": 0.9214,
+        "empty_rate": 0.002,
+        "class_accuracy": 0.9264
+      },
+      "862-1544 px | darker (<0.95)": {
+        "n": 172,
+        "dice_mean": 0.6655,
+        "dice_median": 0.7742,
+        "empty_rate": 0.0233,
+        "class_accuracy": 0.9767
+      },
+      "862-1544 px | similar (0.95-1.15)": {
+        "n": 86,
+        "dice_mean": 0.6549,
+        "dice_median": 0.7707,
+        "empty_rate": 0.0116,
+        "class_accuracy": 0.9767
+      },
+      "862-1544 px | enhancing (>1.15)": {
+        "n": 389,
+        "dice_mean": 0.8797,
+        "dice_median": 0.9363,
+        "empty_rate": 0.0077,
+        "class_accuracy": 0.9563
+      },
+      ">= 1544 px | darker (<0.95)": {
+        "n": 261,
+        "dice_mean": 0.6712,
+        "dice_median": 0.7672,
+        "empty_rate": 0.0077,
+        "class_accuracy": 0.9962
+      },
+      ">= 1544 px | similar (0.95-1.15)": {
+        "n": 136,
+        "dice_mean": 0.6638,
+        "dice_median": 0.7351,
+        "empty_rate": 0.0294,
+        "class_accuracy": 0.9632
+      },
+      ">= 1544 px | enhancing (>1.15)": {
+        "n": 251,
+        "dice_mean": 0.8703,
+        "dice_median": 0.9515,
+        "empty_rate": 0.012,
+        "class_accuracy": 0.9681
+      }
+    },
+    "empty_logistic_standardised_coef": {
+      "log_area": -0.746,
+      "contrast": -1.257
+    }
+  },
+  "out_of_fold_threshold_sweep": {
+    "thresholds": {
+      "0.1": {
+        "dice_mean": 0.7815,
+        "empty_rate": 0.0154,
+        "dice_mean | darker (<0.95)": 0.6358,
+        "dice_mean | similar (0.95-1.15)": 0.6517,
+        "dice_mean | enhancing (>1.15)": 0.859
+      },
+      "0.2": {
+        "dice_mean": 0.7799,
+        "empty_rate": 0.0166,
+        "dice_mean | darker (<0.95)": 0.6309,
+        "dice_mean | similar (0.95-1.15)": 0.6468,
+        "dice_mean | enhancing (>1.15)": 0.8592
+      },
+      "0.3": {
+        "dice_mean": 0.7789,
+        "empty_rate": 0.0166,
+        "dice_mean | darker (<0.95)": 0.6283,
+        "dice_mean | similar (0.95-1.15)": 0.6439,
+        "dice_mean | enhancing (>1.15)": 0.859
+      },
+      "0.4": {
+        "dice_mean": 0.7779,
+        "empty_rate": 0.017,
+        "dice_mean | darker (<0.95)": 0.626,
+        "dice_mean | similar (0.95-1.15)": 0.6417,
+        "dice_mean | enhancing (>1.15)": 0.8588
+      },
+      "0.5": {
+        "dice_mean": 0.777,
+        "empty_rate": 0.0174,
+        "dice_mean | darker (<0.95)": 0.6241,
+        "dice_mean | similar (0.95-1.15)": 0.6397,
+        "dice_mean | enhancing (>1.15)": 0.8585
+      },
+      "0.6": {
+        "dice_mean": 0.776,
+        "empty_rate": 0.0174,
+        "dice_mean | darker (<0.95)": 0.6221,
+        "dice_mean | similar (0.95-1.15)": 0.6375,
+        "dice_mean | enhancing (>1.15)": 0.858
+      }
+    },
+    "best_by_mean_dice": 0.1,
+    "note": "chosen on out-of-fold data only; the test split is not used to choose"
+  },
+  "out_of_fold_worst_empty": [
+    {
+      "file": "2099.mat",
+      "truth": "Glioma",
+      "area_px": 90,
+      "contrast": 0.732,
+      "correct": true
+    },
+    {
+      "file": "34.mat",
+      "truth": "Meningioma",
+      "area_px": 96,
+      "contrast": 1.452,
+      "correct": true
+    },
+    {
+      "file": "2080.mat",
+      "truth": "Glioma",
+      "area_px": 113,
+      "contrast": 0.872,
+      "correct": true
+    },
+    {
+      "file": "2702.mat",
+      "truth": "Glioma",
+      "area_px": 166,
+      "contrast": 1.226,
+      "correct": false
+    },
+    {
+      "file": "531.mat",
+      "truth": "Meningioma",
+      "area_px": 174,
+      "contrast": 1.35,
+      "correct": true
+    },
+    {
+      "file": "2616.mat",
+      "truth": "Glioma",
+      "area_px": 194,
+      "contrast": 1.256,
+      "correct": true
+    },
+    {
+      "file": "72.mat",
+      "truth": "Meningioma",
+      "area_px": 202,
+      "contrast": 1.33,
+      "correct": true
+    },
+    {
+      "file": "1441.mat",
+      "truth": "Pituitary",
+      "area_px": 207,
+      "contrast": 1.12,
+      "correct": true
+    },
+    {
+      "file": "2286.mat",
+      "truth": "Glioma",
+      "area_px": 243,
+      "contrast": 0.618,
+      "correct": true
+    },
+    {
+      "file": "1841.mat",
+      "truth": "Glioma",
+      "area_px": 247,
+      "contrast": 0.944,
+      "correct": true
+    },
+    {
+      "file": "2119.mat",
+      "truth": "Glioma",
+      "area_px": 254,
+      "contrast": 0.966,
+      "correct": true
+    },
+    {
+      "file": "2748.mat",
+      "truth": "Glioma",
+      "area_px": 284,
+      "contrast": 0.783,
+      "correct": true
+    },
+    {
+      "file": "2229.mat",
+      "truth": "Glioma",
+      "area_px": 287,
+      "contrast": 0.749,
+      "correct": true
+    },
+    {
+      "file": "2083.mat",
+      "truth": "Glioma",
+      "area_px": 321,
+      "contrast": 0.794,
+      "correct": true
+    },
+    {
+      "file": "1339.mat",
+      "truth": "Pituitary",
+      "area_px": 340,
+      "contrast": 1.193,
+      "correct": true
+    }
+  ],
+  "fix_trials": [
+    {
+      "name": "Outline loss x2 for non-enhancing lesions",
+      "change": "train_slice_gpu.py --seg-weight-nonenhancing 2: slices whose lesion contrast is < 1.15 get twice the BCE + Dice outline weight (weights rescaled to mean 1); same 5-fold CV, seed and 40 epochs as v3",
+      "cv_metrics": "reports/metrics/cv_nonenhancing_w2.json",
+      "oof_report": "reports/metrics/lesion_failure_cv_nonenhancing_w2.json",
+      "kept": false,
+      "verdict": "Rejected: non-enhancing Dice 0.629 -> 0.631 (+0.001; needed +0.020), enhancing 0.859 -> 0.852, classification accuracy 0.958 -> 0.951. The deployed model stays v3.",
+      "rule": "keep if non-enhancing Dice +0.02 or more, enhancing Dice and accuracy each down 0.01 or less",
+      "candidate_by_contrast": {
+        "darker (<0.95)": {
+          "n": 621,
+          "dice_mean": 0.6233,
+          "dice_median": 0.7476,
+          "empty_rate": 0.037,
+          "class_accuracy": 0.9565,
+          "empty_rate_ci": [
+            0.0177,
+            0.0624
+          ],
+          "dice_mean_ci": [
+            0.5747,
+            0.6713
+          ]
+        },
+        "similar (0.95-1.15)": {
+          "n": 299,
+          "dice_mean": 0.6456,
+          "dice_median": 0.7584,
+          "empty_rate": 0.0268,
+          "class_accuracy": 0.9699,
+          "empty_rate_ci": [
+            0.0031,
+            0.0671
+          ],
+          "dice_mean_ci": [
+            0.5773,
+            0.7036
+          ]
+        },
+        "enhancing (>1.15)": {
+          "n": 1670,
+          "dice_mean": 0.8516,
+          "dice_median": 0.9109,
+          "empty_rate": 0.0102,
+          "class_accuracy": 0.9449,
+          "empty_rate_ci": [
+            0.0039,
+            0.0173
+          ],
+          "dice_mean_ci": [
+            0.8348,
+            0.8668
+          ]
+        }
+      },
+      "baseline_by_contrast": {
+        "darker (<0.95)": {
+          "n": 621,
+          "dice_mean": 0.6241,
+          "dice_median": 0.7429,
+          "empty_rate": 0.0322,
+          "class_accuracy": 0.9791,
+          "empty_rate_ci": [
+            0.0164,
+            0.0509
+          ],
+          "dice_mean_ci": [
+            0.576,
+            0.6751
+          ]
+        },
+        "similar (0.95-1.15)": {
+          "n": 299,
+          "dice_mean": 0.6397,
+          "dice_median": 0.7445,
+          "empty_rate": 0.0334,
+          "class_accuracy": 0.9732,
+          "empty_rate_ci": [
+            0.0112,
+            0.064
+          ],
+          "dice_mean_ci": [
+            0.5737,
+            0.7005
+          ]
+        },
+        "enhancing (>1.15)": {
+          "n": 1670,
+          "dice_mean": 0.8585,
+          "dice_median": 0.9152,
+          "empty_rate": 0.009,
+          "class_accuracy": 0.9479,
+          "empty_rate_ci": [
+            0.0035,
+            0.0148
+          ],
+          "dice_mean_ci": [
+            0.843,
+            0.872
+          ]
+        }
+      },
+      "classification_accuracy": {
+        "baseline": 0.9583,
+        "candidate": 0.9506
+      }
+    }
+  ],
+  "test": {
+    "overall": {
+      "n": 474,
+      "dice_mean": 0.7812,
+      "dice_median": 0.8826,
+      "empty_rate": 0.038,
+      "class_accuracy": 0.9114,
+      "empty_rate_ci": [
+        0.0085,
+        0.0774
+      ],
+      "dice_mean_ci": [
+        0.7165,
+        0.8371
+      ]
+    },
+    "by_size": {
+      "< 429 px": {
+        "n": 121,
+        "dice_mean": 0.7446,
+        "dice_median": 0.8676,
+        "empty_rate": 0.0744,
+        "class_accuracy": 0.9008,
+        "empty_rate_ci": [
+          0.0,
+          0.1702
+        ],
+        "dice_mean_ci": [
+          0.6268,
+          0.83
+        ]
+      },
+      "429-862 px": {
+        "n": 148,
+        "dice_mean": 0.7729,
+        "dice_median": 0.8951,
+        "empty_rate": 0.0473,
+        "class_accuracy": 0.8986,
+        "empty_rate_ci": [
+          0.0149,
+          0.0897
+        ],
+        "dice_mean_ci": [
+          0.6654,
+          0.8475
+        ]
+      },
+      "862-1544 px": {
+        "n": 103,
+        "dice_mean": 0.8395,
+        "dice_median": 0.9089,
+        "empty_rate": 0.0,
+        "class_accuracy": 0.8835,
+        "empty_rate_ci": [
+          0.0,
+          0.0
+        ],
+        "dice_mean_ci": [
+          0.7675,
+          0.8947
+        ]
+      },
+      ">= 1544 px": {
+        "n": 102,
+        "dice_mean": 0.778,
+        "dice_median": 0.8463,
+        "empty_rate": 0.0196,
+        "class_accuracy": 0.9706,
+        "empty_rate_ci": [
+          0.0,
+          0.0732
+        ],
+        "dice_mean_ci": [
+          0.6918,
+          0.8559
+        ]
+      }
+    },
+    "by_contrast": {
+      "darker (<0.95)": {
+        "n": 76,
+        "dice_mean": 0.6358,
+        "dice_median": 0.7469,
+        "empty_rate": 0.0789,
+        "class_accuracy": 1.0,
+        "empty_rate_ci": [
+          0.0,
+          0.1952
+        ],
+        "dice_mean_ci": [
+          0.4586,
+          0.7958
+        ]
+      },
+      "similar (0.95-1.15)": {
+        "n": 60,
+        "dice_mean": 0.6979,
+        "dice_median": 0.798,
+        "empty_rate": 0.0667,
+        "class_accuracy": 0.95,
+        "empty_rate_ci": [
+          0.0,
+          0.2917
+        ],
+        "dice_mean_ci": [
+          0.4938,
+          0.7903
+        ]
+      },
+      "enhancing (>1.15)": {
+        "n": 338,
+        "dice_mean": 0.8287,
+        "dice_median": 0.908,
+        "empty_rate": 0.0237,
+        "class_accuracy": 0.8846,
+        "empty_rate_ci": [
+          0.0028,
+          0.0577
+        ],
+        "dice_mean_ci": [
+          0.7714,
+          0.8742
+        ]
+      }
+    },
+    "by_class": {
+      "Glioma": {
+        "n": 217,
+        "dice_mean": 0.7002,
+        "dice_median": 0.7992,
+        "empty_rate": 0.0507,
+        "class_accuracy": 0.9401,
+        "empty_rate_ci": [
+          0.0,
+          0.1297
+        ],
+        "dice_mean_ci": [
+          0.5931,
+          0.7843
+        ]
+      },
+      "Meningioma": {
+        "n": 117,
+        "dice_mean": 0.905,
+        "dice_median": 0.9478,
+        "empty_rate": 0.0085,
+        "class_accuracy": 0.8632,
+        "empty_rate_ci": [
+          0.0,
+          0.0284
+        ],
+        "dice_mean_ci": [
+          0.8506,
+          0.9406
+        ]
+      },
+      "Pituitary": {
+        "n": 140,
+        "dice_mean": 0.8034,
+        "dice_median": 0.9048,
+        "empty_rate": 0.0429,
+        "class_accuracy": 0.9071,
+        "empty_rate_ci": [
+          0.0,
+          0.1151
+        ],
+        "dice_mean_ci": [
+          0.6821,
+          0.8875
+        ]
+      }
+    },
+    "size_x_contrast": {
+      "< 429 px | darker (<0.95)": {
+        "n": 10,
+        "dice_mean": 0.5119,
+        "dice_median": 0.6779,
+        "empty_rate": 0.3,
+        "class_accuracy": 1.0
+      },
+      "< 429 px | similar (0.95-1.15)": {
+        "n": 5,
+        "dice_mean": 0.4399,
+        "dice_median": 0.3211,
+        "empty_rate": 0.4,
+        "class_accuracy": 1.0
+      },
+      "< 429 px | enhancing (>1.15)": {
+        "n": 106,
+        "dice_mean": 0.7809,
+        "dice_median": 0.8767,
+        "empty_rate": 0.0377,
+        "class_accuracy": 0.8868
+      },
+      "429-862 px | darker (<0.95)": {
+        "n": 15,
+        "dice_mean": 0.3837,
+        "dice_median": 0.5342,
+        "empty_rate": 0.1333,
+        "class_accuracy": 1.0
+      },
+      "429-862 px | similar (0.95-1.15)": {
+        "n": 11,
+        "dice_mean": 0.5577,
+        "dice_median": 0.7235,
+        "empty_rate": 0.1818,
+        "class_accuracy": 0.9091
+      },
+      "429-862 px | enhancing (>1.15)": {
+        "n": 122,
+        "dice_mean": 0.8402,
+        "dice_median": 0.9122,
+        "empty_rate": 0.0246,
+        "class_accuracy": 0.8852
+      },
+      "862-1544 px | darker (<0.95)": {
+        "n": 24,
+        "dice_mean": 0.7204,
+        "dice_median": 0.8075,
+        "empty_rate": 0.0,
+        "class_accuracy": 1.0
+      },
+      "862-1544 px | similar (0.95-1.15)": {
+        "n": 6,
+        "dice_mean": 0.8021,
+        "dice_median": 0.8645,
+        "empty_rate": 0.0,
+        "class_accuracy": 1.0
+      },
+      "862-1544 px | enhancing (>1.15)": {
+        "n": 73,
+        "dice_mean": 0.8817,
+        "dice_median": 0.9407,
+        "empty_rate": 0.0,
+        "class_accuracy": 0.8356
+      },
+      ">= 1544 px | darker (<0.95)": {
+        "n": 27,
+        "dice_mean": 0.7467,
+        "dice_median": 0.8191,
+        "empty_rate": 0.037,
+        "class_accuracy": 1.0
+      },
+      ">= 1544 px | similar (0.95-1.15)": {
+        "n": 38,
+        "dice_mean": 0.756,
+        "dice_median": 0.807,
+        "empty_rate": 0.0,
+        "class_accuracy": 0.9474
+      },
+      ">= 1544 px | enhancing (>1.15)": {
+        "n": 37,
+        "dice_mean": 0.8236,
+        "dice_median": 0.9082,
+        "empty_rate": 0.027,
+        "class_accuracy": 0.973
+      }
+    },
+    "empty_logistic_standardised_coef": {
+      "log_area": -0.795,
+      "contrast": -0.624
+    }
+  },
+  "test_at_threshold": {
+    "0.1": {
+      "dice_mean": 0.7837,
+      "empty_rate": 0.0359,
+      "dice_mean | darker (<0.95)": 0.6445,
+      "dice_mean | similar (0.95-1.15)": 0.7092,
+      "dice_mean | enhancing (>1.15)": 0.8282
+    },
+    "0.5": {
+      "dice_mean": 0.7812,
+      "empty_rate": 0.038,
+      "dice_mean | darker (<0.95)": 0.6358,
+      "dice_mean | similar (0.95-1.15)": 0.6979,
+      "dice_mean | enhancing (>1.15)": 0.8287
+    }
+  }
+}

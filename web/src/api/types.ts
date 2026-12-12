@@ -81,6 +81,8 @@ export interface SliceModelEvidence {
     caveats: string[];
   } | null;
   bootstrap: { unit: string; replicates: number; interval: string } | null;
+  /** Where the outline fails, by lesion contrast and size (absent in older API builds). */
+  segmentation_failures?: SegmentationFailures | null;
   leakage: { patient_split_leakage_pct: number; naive_split_leakage_pct: number } | null;
   /** Earlier deployed models, oldest first, with test metrics from the same split (absent in older API builds). */
   history?: ModelHistoryEntry[] | null;
@@ -340,4 +342,33 @@ export interface Explorer {
     ood_histogram: Histogram;
   };
   records: ExplorerRecord[];
+}
+
+export interface FailureRow {
+  name: string;
+  n: number;
+  dice_mean: number | null;
+  dice_ci?: [number, number] | null;
+  empty_rate: number | null;
+  empty_ci?: [number, number] | null;
+}
+
+export interface FixTrial {
+  name: string;
+  change: string;
+  verdict: string;
+  /** Same out-of-fold rows as the baseline, for the candidate recipe. */
+  by_contrast: FailureRow[];
+  baseline_by_contrast: FailureRow[];
+  classification_accuracy?: { baseline: number; candidate: number } | null;
+  /** Whether the fix met its pre-stated rule and was adopted. */
+  kept?: boolean | null;
+}
+
+export interface SegmentationFailures {
+  definitions?: Record<string, unknown> | null;
+  out_of_fold: { n: number; by_contrast: FailureRow[]; by_size: FailureRow[]; logistic?: { log_area: number; contrast: number } | string | null };
+  test: { n: number; by_contrast: FailureRow[]; by_size: FailureRow[] } | null;
+  threshold: { current: number; best: number | null; dice_at_current: number | null; dice_at_best: number | null } | null;
+  fix_trials: FixTrial[];
 }
