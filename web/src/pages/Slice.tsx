@@ -149,7 +149,8 @@ export default function Slice() {
               </div>
               <p className="small faint" style={{ margin: '10px 0 0' }}>
                 The three tumour samples are held-out test slices the model never trained on, each a typical case for its
-                class (median outline quality). The corrupted sample is there to show the model refusing. Use anonymised
+                class (median outline quality; <a href={sampleUrl('samples.json')}>provenance</a>). The corrupted sample is
+                there to show the model refusing. Use anonymised
                 images only.
               </p>
             </fieldset>
