@@ -1,6 +1,7 @@
-import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { evidenceFixture, meta } from './fixtures';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { api } from '../api/client';
+import { evidenceFixture, meta, sliceResult } from './fixtures';
 import { renderRoute, stubFetch } from './utils';
 
 describe('Evidence page', () => {
@@ -85,5 +86,37 @@ describe('3D upload', () => {
     expect(await screen.findByText('3D upload is not available')).toBeInTheDocument();
     expect(screen.queryByLabelText('FLAIR')).toBeNull();
     expect(screen.queryByRole('link', { name: '3D upload' })).toBeNull();
+  });
+});
+
+describe('Slice analysis', () => {
+  it('opens on a worked sample instead of an empty viewport', async () => {
+    stubFetch((url) => {
+      if (url.pathname === '/api/v2/meta') return { status: 200, body: meta };
+      if (url.pathname.endsWith('/samples/glioma_sample.png')) return { status: 200, body: 'png' };
+      return undefined;
+    });
+    // jsdom's FormData rejects Node's Blob, so the upload itself is stubbed at the client.
+    const analyze = vi.spyOn(api, 'analyzeSlice').mockResolvedValue(sliceResult(true));
+    renderRoute('/slice');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Glioma' })).toBeInTheDocument();
+    expect(analyze).toHaveBeenCalledTimes(1);
+    expect(analyze.mock.calls[0]?.[1]).toBe('glioma_sample.png');
+    expect(screen.getByRole('button', { name: /Glioma/ })).toHaveAttribute('aria-pressed', 'true');
+    analyze.mockRestore();
+  });
+});
+
+describe('Phone navigation', () => {
+  it('opens and closes the menu from its button', async () => {
+    stubFetch((url) => (url.pathname === '/api/v2/meta' ? { status: 200, body: meta } : undefined));
+    renderRoute('/cases');
+    const toggle = await screen.findByRole('button', { name: 'Menu' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('navigation', { name: 'Main' })).toHaveClass('is-open');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
   });
 });

@@ -45,16 +45,45 @@ export default function Slice() {
     setError(null);
   };
 
-  const pickSample = async (file: string) => {
+  const run = async (sel: Selected, focus = true) => {
+    setBusy(true);
+    setError(null);
+    setResult(null);
+    const t0 = performance.now();
+    try {
+      const r = await api.analyzeSlice(sel.blob, sel.name, spacingNum);
+      setElapsed(performance.now() - t0);
+      setResult(r);
+      if (focus) requestAnimationFrame(() => resultRef.current?.focus());
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // A sample is a known, anonymised test slice, so picking one runs it straight away.
+  const pickSample = async (file: string, focus = true) => {
     setError(null);
     try {
       const res = await fetch(sampleUrl(file));
       if (!res.ok) throw new Error('Sample image could not be loaded.');
-      choose({ blob: await res.blob(), name: file, previewUrl: sampleUrl(file), source: 'sample' });
+      const sel: Selected = { blob: await res.blob(), name: file, previewUrl: sampleUrl(file), source: 'sample' };
+      choose(sel);
+      await run(sel, focus);
     } catch (e) {
       setError(e);
     }
   };
+
+  // Open on a worked example instead of an empty viewport (skipped with ?blank).
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || new URLSearchParams(window.location.search).has('blank')) return;
+    opened.current = true;
+    void pickSample(SAMPLES[0].file, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const onFile = (f: File | undefined) => {
     if (!f) return;
@@ -74,20 +103,7 @@ export default function Slice() {
   const analyze = async (e: FormEvent) => {
     e.preventDefault();
     if (!selected || spacingInvalid) return;
-    setBusy(true);
-    setError(null);
-    setResult(null);
-    const t0 = performance.now();
-    try {
-      const r = await api.analyzeSlice(selected.blob, selected.name, spacingNum);
-      setElapsed(performance.now() - t0);
-      setResult(r);
-      requestAnimationFrame(() => resultRef.current?.focus());
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusy(false);
-    }
+    await run(selected);
   };
 
   return (
@@ -138,6 +154,7 @@ export default function Slice() {
                       type="button"
                       className={`sample ${active ? 'is-active' : ''}`}
                       aria-pressed={active}
+                      disabled={busy}
                       onClick={() => void pickSample(s.file)}
                       title={s.label}
                     >
@@ -207,6 +224,7 @@ export default function Slice() {
             </>
           ) : (
             <div className="result-placeholder">
+              {selected?.previewUrl && <img className="result-placeholder__img" src={selected.previewUrl} alt="" />}
               {busy ? (
                 <div>
                   <span className="crosshair" aria-hidden="true" />

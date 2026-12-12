@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
 import { isMock } from '../lib/format';
@@ -37,6 +37,7 @@ export function Layout() {
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
+  const [menuOpen, setMenuOpen] = useState(false);
   const show3dUpload = meta.status === 'ok' && model3d(meta.data)?.status === 'active';
 
   // Move focus to the main region on navigation so keyboard and screen-reader users land on the new page.
@@ -48,6 +49,15 @@ export function Layout() {
     mainRef.current?.focus();
     window.scrollTo(0, 0);
   }, [location.pathname]);
+
+  // The phone menu closes on navigation and on Escape.
+  useEffect(() => setMenuOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   return (
     <div className="app">
@@ -68,7 +78,7 @@ export function Layout() {
             <Logo />
             <span>Sulcus</span>
           </NavLink>
-          <nav aria-label="Main" className="nav">
+          <nav aria-label="Main" id="main-nav" className={`nav ${menuOpen ? 'is-open' : ''}`}>
             <ul>
               <li><NavLink to="/slice">Slice analysis</NavLink></li>
               <li><NavLink to="/explorer">Test-set explorer</NavLink></li>
@@ -79,6 +89,15 @@ export function Layout() {
             </ul>
           </nav>
           <div className="site-header__actions">
+            <button
+              type="button"
+              className="btn btn--small btn--ghost nav-toggle"
+              aria-expanded={menuOpen}
+              aria-controls="main-nav"
+              onClick={() => setMenuOpen((o) => !o)}
+            >
+              {menuOpen ? 'Close' : 'Menu'}
+            </button>
             <ThemeToggle />
             <AuthControl />
           </div>

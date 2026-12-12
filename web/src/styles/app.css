@@ -2374,3 +2374,118 @@ a.feature:hover {
     outline: 3px solid Mark;
   }
 }
+
+/* ------------------------------------------------------------------------------- responsive repairs */
+/* Sample labels: keep "Meningioma" inside its tile. */
+.sample {
+  min-width: 0;
+}
+.sample > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sample:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* While a slice runs, show it in the viewport under a moving scan line instead of an empty grid. */
+.result-placeholder__img {
+  position: absolute !important;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+.result-placeholder:has(.result-placeholder__img)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 90px;
+  top: -90px;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--accent) 22%, transparent), transparent);
+  animation: placeholder-scan 1.8s linear infinite;
+}
+@keyframes placeholder-scan {
+  to {
+    top: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .result-placeholder:has(.result-placeholder__img)::after {
+    animation: none;
+    display: none;
+  }
+}
+
+/* Filter chips: one scrollable row, not a wrapped blob, on narrow screens. */
+@media (max-width: 640px) {
+  .segmented {
+    display: flex;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .segmented button {
+    flex: none;
+  }
+  .segmented {
+    /* fade the right edge so the row reads as scrollable */
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+}
+
+/* Phone navigation: a menu button and a drop-down panel instead of a clipped scrolling strip. */
+.nav-toggle {
+  display: none;
+}
+@media (max-width: 720px) {
+  .nav-toggle {
+    display: inline-flex;
+  }
+  .nav {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    display: none;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  }
+  .nav.is-open {
+    display: block;
+  }
+  .nav ul {
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    overflow: visible;
+  }
+  .nav a {
+    padding: 12px 14px;
+    font-size: 1rem;
+    border-radius: var(--radius-sm);
+  }
+  .site-header__inner {
+    position: relative;
+  }
+  .site-header__actions {
+    margin-left: auto;
+  }
+}
+
+/* Explorer cards: the label gives way (ellipsis) so the Dice figure is never cut. */
+.thumb__meta > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.thumb__meta > .num {
+  flex: none;
+}

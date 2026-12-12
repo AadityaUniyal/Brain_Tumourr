@@ -1090,3 +1090,43 @@
     mask-image: linear-gradient(90deg, #000 80%, transparent);
   }
 }
+
+/* Version table: fit five columns on a phone instead of cutting the newest one off. */
+@media (max-width: 640px) {
+  .progress__head {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+    padding: var(--space-4);
+  }
+  .progress__arrow {
+    display: none;
+  }
+  .progress__table th,
+  .progress__table td {
+    padding: 10px 8px;
+    font-size: 0.8rem;
+  }
+  .progress__table th:first-child {
+    padding-left: var(--space-4);
+  }
+  .progress__table td.up,
+  .progress__table td.down {
+    width: auto;
+    white-space: nowrap;
+  }
+  .progress__table th,
+  .progress__table td {
+    padding: 9px 5px;
+    font-size: 0.74rem;
+  }
+  .progress__table thead th {
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
+  }
+  .progress__table tbody th {
+    hyphens: auto;
+  }
+  .progress__bar {
+    display: none;
+  }
+}
