@@ -775,3 +775,104 @@
 .seq--still .seq__drop {
   grid-row: 4;
 }
+
+.seq__read-head {
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+
+/* Phones: the side column dissolves and its parts keep their own placement. */
+.seq__side {
+  display: contents;
+}
+
+/* Desktop: step text, readout and call to action stack in the left column in normal flow, so they can never
+   overlap each other, and nothing sits over the scan (on a visitor's own scan the lesion can be anywhere). */
+@media (min-width: 861px) {
+  .seq__side {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 22px;
+    min-height: 0;
+    align-self: stretch;
+  }
+  .seq__copy {
+    grid-column: auto;
+    grid-row: auto;
+    align-self: stretch;
+    min-height: 290px;
+    transition: min-height 500ms var(--ease);
+  }
+  .seq[data-stage='4'] .seq__copy,
+  .seq[data-stage='5'] .seq__copy {
+    min-height: 0;
+    height: auto;
+  }
+  /* from the weigh step on, only the active step stays in flow (the others are absolutely stacked) */
+  .seq[data-stage='4'] .seq__step.is-on,
+  .seq[data-stage='5'] .seq__step.is-on {
+    position: relative;
+  }
+  .seq[data-stage='4'] .seq__step p {
+    display: none;
+  }
+  .seq__read,
+  .seq__drop {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: min(440px, 100%);
+    max-width: none;
+  }
+  .seq__read {
+    display: none;
+  }
+  .seq[data-stage='4'] .seq__read,
+  .seq[data-stage='5'] .seq__read {
+    display: grid;
+  }
+  .seq__drop {
+    display: none;
+    width: auto;
+  }
+  .seq[data-stage='5'] .seq__drop {
+    display: flex;
+  }
+  .seq__stage {
+    transform: scale(calc(0.7 + min(1, var(--s0) * 1.6) * 0.3));
+  }
+}
+/* short desktop screens: tighter type and readout */
+@media (min-width: 861px) and (max-height: 820px) {
+  .seq__side {
+    gap: 14px;
+  }
+  .seq__read {
+    gap: 8px;
+    padding: 12px 14px;
+  }
+  .seq__probs {
+    gap: 6px;
+  }
+  .seq__step h2 {
+    font-size: clamp(2rem, 1.2rem + 2.4vw, 3.2rem);
+    margin-bottom: var(--space-2);
+  }
+  .seq[data-stage='5'] .seq__step p {
+    display: none;
+  }
+}
+.seq--still .seq__side {
+  grid-row: 2;
+}
+.seq--still .seq__read {
+  display: grid;
+}
+.seq--still .seq__drop {
+  display: flex;
+}

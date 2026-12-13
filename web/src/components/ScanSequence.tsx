@@ -421,6 +421,7 @@ export function ScanSequence({
           </div>
         </div>
 
+        <div className="seq__side">
         <div className="seq__copy" aria-live="polite">
           {copy.map((c, i) => (
             <article key={c.k} className={`seq__step ${i === stage ? 'is-on' : ''}`} aria-hidden={!still && i !== stage}>
@@ -435,6 +436,9 @@ export function ScanSequence({
 
         {a && (
           <div className="seq__read" aria-label="Model readout">
+            <span className="seq__read-head mono">
+              CALIBRATED{temperature ? ` · T ${temperature.toFixed(2)}` : ''} · {Math.round(a.prediction.coverage_target * 100)}% CONFORMAL SET
+            </span>
             <div className="seq__probs">
               {classes.map((c) => (
                 <div key={c} className={`seq__bar ${set.includes(c) ? 'in-set' : ''}`} style={{ '--v': (probs[c] ?? 0).toFixed(4), '--c': classColor(c) } as CSSProperties}>
@@ -481,15 +485,6 @@ export function ScanSequence({
           </div>
         )}
 
-        <div className="seq__rail" aria-hidden="true">
-          {STAGES.map((st, i) => (
-            <span key={st.key} className={i <= stage ? 'on' : ''}>
-              <i />
-              {copy[i]!.k}
-            </span>
-          ))}
-        </div>
-
         <div className="seq__drop" data-own-drop>
           <button type="button" className="btn btn--primary btn--large" onClick={() => fileRef.current?.click()} disabled={busy}>
             {busy ? 'Running…' : 'Run it on your scan'} <span className="arrow" aria-hidden="true">↑</span>
@@ -516,6 +511,17 @@ export function ScanSequence({
             }}
           />
         </div>
+        </div>
+
+        <div className="seq__rail" aria-hidden="true">
+          {STAGES.map((st, i) => (
+            <span key={st.key} className={i <= stage ? 'on' : ''}>
+              <i />
+              {copy[i]!.k}
+            </span>
+          ))}
+        </div>
+
       </div>
     </section>
   );
