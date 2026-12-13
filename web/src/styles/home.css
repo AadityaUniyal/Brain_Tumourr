@@ -157,7 +157,7 @@
   margin: 0 auto;
   padding: clamp(32px, 6vw, 80px) clamp(16px, 4vw, 32px) clamp(40px, 6vw, 72px);
 }
-.lightbox h1 {
+.lightbox .lightbox__title {
   margin-bottom: var(--space-5);
   max-width: 13ch;
 }
@@ -983,7 +983,7 @@
     display: contents;
   }
   .lightbox .kicker,
-  .lightbox h1,
+  .lightbox .lightbox__title,
   .lightbox__lede {
     order: 0;
   }
@@ -1000,7 +1000,7 @@
     gap: 20px;
   }
   .lightbox__lede,
-  .lightbox h1 {
+  .lightbox .lightbox__title {
     margin-bottom: 0;
   }
   .story__steps li,

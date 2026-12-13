@@ -1,10 +1,14 @@
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api/client';
 import type { Evidence, Explorer, MetricCI } from '../api/types';
 import { ContactSheet } from '../components/ContactSheet';
 import { DecisionStory } from '../components/DecisionStory';
-import { LightboxHero } from '../components/LightboxHero';
+import { LightboxHero, curate } from '../components/LightboxHero';
+import { ScanSequence, type SequenceSource } from '../components/ScanSequence';
+import { CountUp } from '../components/CountUp';
+import { errorMessage } from '../api/client';
+import { isScanFile, useDropTarget } from '../lib/liveDrop';
 import { Progress } from '../components/Progress';
 import { pct } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
@@ -43,7 +47,9 @@ function Figure({ label, m, target, digits = 1, note }: { label: string; m: Metr
   return (
     <div className="fig">
       <span className="fig__label">{label}</span>
-      <span className="fig__value">{pct(m.value, digits)}</span>
+      <span className="fig__value">
+        <CountUp value={m.value * 100} digits={digits} suffix="%" />
+      </span>
       <span className="fig__ci" aria-hidden="true">
         {m.ci_low != null && m.ci_high != null && <span className="fig__band" style={{ left: x(m.ci_low), width: `calc(${x(m.ci_high)} - ${x(m.ci_low)})` }} />}
         <span className="fig__dot" style={{ left: x(m.value) }} />
@@ -94,9 +100,60 @@ export default function Home() {
   const errors = ex ? ex.records.filter((r) => !r.correct) : [];
   const caught = errors.filter((r) => !r.accepted).length;
 
+  // The landing sequence runs on one real held-out slice, or on a scan the visitor drops on the page.
+  const [seq, setSeq] = useState<SequenceSource | null>(null);
+  const [seqBusy, setSeqBusy] = useState(false);
+  const [seqErr, setSeqErr] = useState<string | null>(null);
+  const own = useRef(false);
+  useEffect(() => {
+    if (!ex || own.current) return;
+    const r = curate(ex)[0];
+    if (!r) return;
+    let off = false;
+    const t0 = performance.now();
+    api
+      .analyzeExplorerSlice(r.id)
+      .then((analysis) => {
+        if (!off && !own.current)
+          setSeq({ analysis, tag: `TEST #${r.id} · ${r.patient}`, truth: r.truth, ms: Math.round(performance.now() - t0) });
+      })
+      .catch(() => undefined);
+    return () => {
+      off = true;
+    };
+  }, [ex]);
+
+  const runOwn = useCallback(async (f: File) => {
+    if (!isScanFile(f)) {
+      setSeqErr('That file type is not supported: use PNG, JPG, DICOM, NIfTI or MAT.');
+      return;
+    }
+    own.current = true;
+    setSeqBusy(true);
+    setSeqErr(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const t0 = performance.now();
+    try {
+      const analysis = await api.analyzeSlice(f, f.name);
+      setSeq({ analysis, tag: f.name.length > 28 ? `${f.name.slice(0, 25)}…` : f.name, truth: null, ms: Math.round(performance.now() - t0) });
+    } catch (e) {
+      setSeqErr(errorMessage(e));
+    } finally {
+      setSeqBusy(false);
+    }
+  }, []);
+  useDropTarget((f) => void runOwn(f));
+
   return (
     <div className="home">
-      <LightboxHero explorer={ex} temperature={cal?.temperature} />
+      <ScanSequence
+        source={seq}
+        temperature={cal?.temperature}
+        confidence={cal?.confidence_threshold}
+        onFile={(f) => void runOwn(f)}
+        busy={seqBusy}
+        error={seqErr}
+      />
 
       {ev && (
         <div className="ticker" aria-label="Model at a glance">
@@ -122,6 +179,10 @@ export default function Home() {
           </div>
         </div>
       )}
+
+      <div className="sect--live">
+        <LightboxHero explorer={ex} temperature={cal?.temperature} />
+      </div>
 
       <section className="sect" aria-labelledby="results-title">
         <div className="container">

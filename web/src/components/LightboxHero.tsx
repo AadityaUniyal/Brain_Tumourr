@@ -94,14 +94,14 @@ export function LightboxHero({ explorer, temperature }: { explorer: Explorer | n
     <section className="lightbox" aria-labelledby="hero-title">
       <div className="lightbox__copy">
         <p className="kicker">
-          <span className="kicker__dot" aria-hidden="true" /> Brain MRI · research prototype
+          <span className="kicker__dot" aria-hidden="true" /> Live viewer · held-out test slices
         </p>
-        <h1 id="hero-title">
-          A tumour classifier that knows when to say <em>“I’m not sure.”</em>
-        </h1>
+        <h2 id="hero-title" className="lightbox__title">
+          Eight real cases, <em>including its mistakes.</em>
+        </h2>
         <p className="lightbox__lede">
-          Sulcus reads a contrast-enhanced T1 slice, names the tumour, outlines it, and attaches calibrated uncertainty to every answer. When
-          the evidence is thin, it hands the case to a person instead of guessing.
+          Each one is re-run through the deployed model when you open it: clean answers, an honest abstention and a confident error. Drag the
+          image to change window and level; toggle the model mask, the expert outline and Grad-CAM.
         </p>
 
         <div className="readout" aria-live="polite">

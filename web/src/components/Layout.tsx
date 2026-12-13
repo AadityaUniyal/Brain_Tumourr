@@ -1,7 +1,8 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
 import { isMock } from '../lib/format';
+import { deliverFile, isScanFile } from '../lib/liveDrop';
 import { model3d, useMeta } from '../lib/MetaContext';
 import { Logo } from './Logo';
 import { MockPanel } from './MockPanel';
@@ -38,6 +39,8 @@ export function Layout() {
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const navigate = useNavigate();
   // The 3D case library and upload only appear once the 3D model is trained; until then they would be empty pages.
   const show3dUpload = meta.status === 'ok' && model3d(meta.data)?.status === 'active';
 
@@ -50,6 +53,59 @@ export function Layout() {
     mainRef.current?.focus();
     window.scrollTo(0, 0);
   }, [location.pathname]);
+
+  // Drop or paste a scan anywhere: the page takes it if it can analyse in place, otherwise Slice analysis opens with it.
+  useEffect(() => {
+    let depth = 0;
+    const hasFiles = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+    const take = (f: File | null | undefined) => {
+      if (!f || !isScanFile(f)) return;
+      if (!deliverFile(f)) navigate('/slice', { viewTransition: true });
+    };
+    const onEnter = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      depth++;
+      setDragging(true);
+    };
+    const onLeave = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setDragging(false);
+    };
+    const onOver = (e: DragEvent) => {
+      if (hasFiles(e)) e.preventDefault();
+    };
+    const onDrop = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      depth = 0;
+      setDragging(false);
+      // A drop on a page's own drop zone is handled there.
+      if ((e.target as HTMLElement | null)?.closest?.('[data-own-drop]')) return;
+      e.preventDefault();
+      take(e.dataTransfer?.files?.[0]);
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      const f = [...(e.clipboardData?.files ?? [])][0];
+      if (f) {
+        e.preventDefault();
+        take(f.name && f.name !== 'image.png' ? f : new File([f], 'pasted.png', { type: f.type || 'image/png' }));
+      }
+    };
+    window.addEventListener('dragenter', onEnter);
+    window.addEventListener('dragleave', onLeave);
+    window.addEventListener('dragover', onOver);
+    window.addEventListener('drop', onDrop);
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('dragenter', onEnter);
+      window.removeEventListener('dragleave', onLeave);
+      window.removeEventListener('dragover', onOver);
+      window.removeEventListener('drop', onDrop);
+      window.removeEventListener('paste', onPaste);
+    };
+  }, [navigate]);
 
   // The phone menu closes on navigation and on Escape.
   useEffect(() => setMenuOpen(false), [location.pathname]);
@@ -75,18 +131,18 @@ export function Layout() {
       </div>
       <header className="site-header">
         <div className="container site-header__inner">
-          <NavLink to="/" className="brand" aria-label="Sulcus home">
+          <NavLink to="/" className="brand" aria-label="Sulcus home" viewTransition>
             <Logo />
             <span>Sulcus</span>
           </NavLink>
           <nav aria-label="Main" id="main-nav" className={`nav ${menuOpen ? 'is-open' : ''}`}>
             <ul>
-              <li><NavLink to="/slice">Slice analysis</NavLink></li>
-              <li><NavLink to="/explorer">Test-set explorer</NavLink></li>
-              <li><NavLink to="/evidence">Evidence</NavLink></li>
-              {show3dUpload && <li><NavLink to="/cases">Case library</NavLink></li>}
-              {show3dUpload && <li><NavLink to="/upload">3D upload</NavLink></li>}
-              {session?.role === 'attending' && <li><NavLink to="/admin">Audit</NavLink></li>}
+              <li><NavLink to="/slice" viewTransition>Slice analysis</NavLink></li>
+              <li><NavLink to="/explorer" viewTransition>Test-set explorer</NavLink></li>
+              <li><NavLink to="/evidence" viewTransition>Evidence</NavLink></li>
+              {show3dUpload && <li><NavLink to="/cases" viewTransition>Case library</NavLink></li>}
+              {show3dUpload && <li><NavLink to="/upload" viewTransition>3D upload</NavLink></li>}
+              {session?.role === 'attending' && <li><NavLink to="/admin" viewTransition>Audit</NavLink></li>}
             </ul>
           </nav>
           <div className="site-header__actions">
@@ -105,6 +161,13 @@ export function Layout() {
         </div>
       </header>
       {isMock && <MockPanel />}
+      <div className={`dropveil ${dragging ? 'is-on' : ''}`} aria-hidden="true">
+        <div className="dropveil__frame">
+          <span className="dropveil__k mono">LIVE MODEL · ONNX · AZURE</span>
+          <strong>Drop the scan to analyse it</strong>
+          <span className="small">PNG · JPG · DICOM · NIfTI · MAT. Runs on the deployed model. The image is not stored.</span>
+        </div>
+      </div>
       <main id="main" ref={mainRef} tabIndex={-1} className="main">
         <Suspense fallback={<div className="page"><Loading label="Loading view…" /></div>}>
           <Outlet />

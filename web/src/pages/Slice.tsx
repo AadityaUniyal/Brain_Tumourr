@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type DragEvent, type FormEvent } from 'react';
+import { SCAN_ACCEPT, takePendingFile, useDropTarget } from '../lib/liveDrop';
 import { api } from '../api/client';
 import type { SliceAnalysis } from '../api/types';
 import { SliceResult } from '../components/SliceResult';
@@ -12,7 +13,7 @@ const SAMPLES = [
   { file: 'corrupted_ood_sample.png', label: 'Corrupted (OOD test)' },
 ] as const;
 
-const ACCEPT = '.png,.jpg,.jpeg,.dcm,.nii,.nii.gz,.mat,image/png,image/jpeg,application/dicom';
+const ACCEPT = SCAN_ACCEPT;
 const sampleUrl = (f: string) => `${import.meta.env.BASE_URL}samples/${f}`;
 
 interface Selected {
@@ -79,17 +80,31 @@ export default function Slice() {
   // Open on a worked example instead of an empty viewport (skipped with ?blank).
   const opened = useRef(false);
   useEffect(() => {
-    if (opened.current || new URLSearchParams(window.location.search).has('blank')) return;
+    if (opened.current) return;
     opened.current = true;
-    void pickSample(SAMPLES[0].file, false);
+    const dropped = takePendingFile(); // dropped on another page, which sent it here
+    if (dropped) {
+      const sel = fromFile(dropped);
+      choose(sel);
+      void run(sel);
+    } else if (!new URLSearchParams(window.location.search).has('blank')) void pickSample(SAMPLES[0].file, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const fromFile = (f: File): Selected => {
+    const previewable = /^image\/(png|jpe?g)$/.test(f.type);
+    return { blob: f, name: f.name, previewUrl: previewable ? URL.createObjectURL(f) : null, source: 'upload' };
+  };
   const onFile = (f: File | undefined) => {
     if (!f) return;
-    const previewable = /^image\/(png|jpe?g)$/.test(f.type);
-    choose({ blob: f, name: f.name, previewUrl: previewable ? URL.createObjectURL(f) : null, source: 'upload' });
+    choose(fromFile(f));
   };
+  // A scan dropped or pasted anywhere on this page runs straight away.
+  useDropTarget((f) => {
+    const sel = fromFile(f);
+    choose(sel);
+    void run(sel);
+  });
 
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
@@ -125,6 +140,7 @@ export default function Slice() {
             <fieldset className="samples">
               <legend>1 · Choose an image</legend>
               <label
+                data-own-drop
                 className={`dropzone ${over ? 'is-over' : ''}`}
                 onDragOver={(e) => {
                   e.preventDefault();
