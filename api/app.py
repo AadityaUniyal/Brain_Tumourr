@@ -6,6 +6,7 @@ FastAPI entry point.
              The legacy frontend is then served at /legacy/.
 """
 import importlib.util
+import mimetypes
 import os
 from pathlib import Path
 
@@ -29,19 +30,47 @@ def _v1_enabled() -> bool:
     return importlib.util.find_spec("torch") is not None
 
 
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+
+# Vite content-hashes everything under assets/, so it can be cached for a year. The page shell and the
+# service worker must be revalidated on every visit, or a deploy would not reach returning users.
+IMMUTABLE = "public, max-age=31536000, immutable"
+REVALIDATE = "no-cache"
+SHORT = "public, max-age=3600"
+
+
+def cache_policy(path: str) -> str:
+    path = path.replace("\\", "/").lstrip("/")  # StaticFiles hands over an OS path ("assets\\x.js", "." for the root)
+    if path == ".":
+        path = ""
+    if path.startswith("assets/"):
+        return IMMUTABLE
+    if path in ("", "index.html", "sw.js", "manifest.webmanifest") or path.endswith(".html"):
+        return REVALIDATE
+    return SHORT
+
+
 class SPAStaticFiles(StaticFiles):
-    """Serves index.html for unknown paths so client-side routes survive a reload."""
+    """Serves index.html for unknown paths so client-side routes survive a reload, with cache headers."""
 
     async def get_response(self, path, scope):
         try:
-            return await super().get_response(path, scope)
+            response = await super().get_response(path, scope)
+            policy = cache_policy(path)
         except StarletteHTTPException as exc:
             request_path = scope.get("path", "")
             if exc.status_code == 404 and request_path.startswith(("/api/", "/health")):
                 return JSONResponse({"detail": "Not Found"}, status_code=404)
+            # A chunk from an older deploy must 404, not come back as HTML that the browser then fails to parse.
+            if exc.status_code == 404 and request_path.startswith("/assets/"):
+                return JSONResponse({"detail": "Not Found"}, status_code=404, headers={"Cache-Control": REVALIDATE})
             if exc.status_code == 404:
-                return await super().get_response("index.html", scope)
-            raise
+                response = await super().get_response("index.html", scope)
+                policy = REVALIDATE
+            else:
+                raise
+        response.headers["Cache-Control"] = policy
+        return response
 
 
 app = FastAPI(

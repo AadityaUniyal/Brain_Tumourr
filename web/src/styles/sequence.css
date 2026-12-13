@@ -876,3 +876,23 @@
 .seq--still .seq__drop {
   display: flex;
 }
+
+/* ---------- Installed-app touches ---------- */
+.notice--offline {
+  background: color-mix(in srgb, var(--abstain-fg) 12%, var(--bg));
+  color: var(--text);
+}
+@media (max-width: 520px) {
+  .install-btn {
+    display: none;
+  }
+}
+/* Standalone (installed) window: respect the notch and the home indicator. */
+@media (display-mode: standalone) {
+  .notice {
+    padding-top: env(safe-area-inset-top);
+  }
+  .site-footer {
+    padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
+  }
+}

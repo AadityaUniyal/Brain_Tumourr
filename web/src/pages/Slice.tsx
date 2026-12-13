@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { SCAN_ACCEPT, takePendingFile, useDropTarget } from '../lib/liveDrop';
+import { takeSharedFile } from '../lib/pwa';
 import { api } from '../api/client';
 import type { SliceAnalysis } from '../api/types';
 import { SliceResult } from '../components/SliceResult';
@@ -82,12 +83,22 @@ export default function Slice() {
   useEffect(() => {
     if (opened.current) return;
     opened.current = true;
+    const params = new URLSearchParams(window.location.search);
     const dropped = takePendingFile(); // dropped on another page, which sent it here
     if (dropped) {
       const sel = fromFile(dropped);
       choose(sel);
       void run(sel);
-    } else if (!new URLSearchParams(window.location.search).has('blank')) void pickSample(SAMPLES[0].file, false);
+    } else if (params.has('shared')) {
+      // Shared to the installed app from another app (the service worker parked it).
+      window.history.replaceState(window.history.state, '', window.location.pathname);
+      void takeSharedFile().then((f) => {
+        if (!f) return void pickSample(SAMPLES[0].file, false);
+        const sel = fromFile(f);
+        choose(sel);
+        void run(sel);
+      });
+    } else if (!params.has('blank')) void pickSample(SAMPLES[0].file, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

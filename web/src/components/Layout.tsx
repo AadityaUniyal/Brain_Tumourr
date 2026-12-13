@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { isMock } from '../lib/format';
 import { deliverFile, isScanFile } from '../lib/liveDrop';
 import { model3d, useMeta } from '../lib/MetaContext';
+import { useInstallPrompt, useOnline } from '../lib/pwa';
 import { Logo } from './Logo';
 import { MockPanel } from './MockPanel';
 import { SignInDialog } from './SignInDialog';
@@ -41,6 +42,8 @@ export function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const navigate = useNavigate();
+  const { install } = useInstallPrompt();
+  const online = useOnline();
   // The 3D case library and upload only appear once the 3D model is trained; until then they would be empty pages.
   const show3dUpload = meta.status === 'ok' && model3d(meta.data)?.status === 'active';
 
@@ -129,6 +132,15 @@ export function Layout() {
           {isMock && <span className="tag tag--mock">MOCK DATA mode</span>}
         </div>
       </div>
+      {!online && (
+        <div className="notice notice--offline" role="status">
+          <div className="container notice__inner">
+            <span>
+              <strong>Offline.</strong> Pages you have opened still show, but analysis needs the live model. It reconnects on its own.
+            </span>
+          </div>
+        </div>
+      )}
       <header className="site-header">
         <div className="container site-header__inner">
           <NavLink to="/" className="brand" aria-label="Sulcus home" viewTransition>
@@ -155,6 +167,11 @@ export function Layout() {
             >
               {menuOpen ? 'Close' : 'Menu'}
             </button>
+            {install && (
+              <button type="button" className="btn btn--small btn--ghost install-btn" onClick={() => void install()}>
+                Install app
+              </button>
+            )}
             <ThemeToggle />
             <AuthControl />
           </div>
