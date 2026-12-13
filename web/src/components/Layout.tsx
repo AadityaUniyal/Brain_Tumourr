@@ -38,6 +38,7 @@ export function Layout() {
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
   const [menuOpen, setMenuOpen] = useState(false);
+  // The 3D case library and upload only appear once the 3D model is trained; until then they would be empty pages.
   const show3dUpload = meta.status === 'ok' && model3d(meta.data)?.status === 'active';
 
   // Move focus to the main region on navigation so keyboard and screen-reader users land on the new page.
@@ -83,7 +84,7 @@ export function Layout() {
               <li><NavLink to="/slice">Slice analysis</NavLink></li>
               <li><NavLink to="/explorer">Test-set explorer</NavLink></li>
               <li><NavLink to="/evidence">Evidence</NavLink></li>
-              <li><NavLink to="/cases">Case library</NavLink></li>
+              {show3dUpload && <li><NavLink to="/cases">Case library</NavLink></li>}
               {show3dUpload && <li><NavLink to="/upload">3D upload</NavLink></li>}
               {session?.role === 'attending' && <li><NavLink to="/admin">Audit</NavLink></li>}
             </ul>
@@ -127,7 +128,7 @@ export function Layout() {
               <ul>
                 <li><Link to="/slice">Slice analysis</Link></li>
                 <li><Link to="/explorer">Test-set explorer</Link></li>
-                <li><Link to="/cases">Case library (3D)</Link></li>
+                {show3dUpload && <li><Link to="/cases">Case library (3D)</Link></li>}
               </ul>
             </div>
             <div>

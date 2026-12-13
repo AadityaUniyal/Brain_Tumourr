@@ -1130,3 +1130,42 @@
     display: none;
   }
 }
+
+/* Decision story on phones and tablets: keep the scan pinned under the header while the steps scroll
+   beneath it, so each step's text sits next to the picture it describes. */
+@media (max-width: 1080px) {
+  .story__sticky {
+    position: sticky;
+    top: 60px;
+    z-index: 2;
+    gap: 8px;
+    padding-block: 10px 12px;
+    background: linear-gradient(#050505 88%, transparent);
+  }
+  :root[data-theme='light'] .story__sticky {
+    background: linear-gradient(#121210 88%, transparent);
+  }
+  .story__sticky .pacs {
+    width: min(100%, 42vh);
+    margin-inline: auto;
+  }
+  .story__switch {
+    margin-inline: auto;
+  }
+  .story__panel {
+    display: none;
+  }
+  .story__steps li,
+  .story__steps li:first-child,
+  .story__steps li:last-child {
+    min-height: 38vh;
+    justify-content: center;
+    opacity: 0.35;
+  }
+  .story__steps li:last-child {
+    min-height: 55vh;
+  }
+  .story__steps li.is-active {
+    opacity: 1;
+  }
+}

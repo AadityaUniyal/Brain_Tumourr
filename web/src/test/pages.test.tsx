@@ -116,6 +116,8 @@ describe('Phone navigation', () => {
     fireEvent.click(toggle);
     expect(screen.getByRole('button', { name: 'Close' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('navigation', { name: 'Main' })).toHaveClass('is-open');
+    // The 3D model is not trained in this fixture, so its empty case library is not offered in the nav.
+    expect(screen.queryByRole('link', { name: 'Case library' })).toBeNull();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
   });

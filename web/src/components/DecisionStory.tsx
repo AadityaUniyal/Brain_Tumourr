@@ -61,7 +61,8 @@ export function DecisionStory({ explorer, calib }: { explorer: Explorer; calib: 
       (entries) => {
         for (const e of entries) if (e.isIntersecting) setStep(Number((e.target as HTMLElement).dataset.step));
       },
-      { rootMargin: '-45% 0px -45% 0px' },
+      // On narrow screens the scan is pinned over the upper half, so the step is read just below it.
+      { rootMargin: window.matchMedia?.('(max-width: 1080px)').matches ? '-66% 0px -24% 0px' : '-45% 0px -45% 0px' },
     );
     stepRefs.current.forEach((el) => el && io.observe(el));
     return () => io.disconnect();
