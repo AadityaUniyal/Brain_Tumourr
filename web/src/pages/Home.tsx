@@ -114,12 +114,10 @@ export default function Home() {
     const r = curate(ex)[0];
     if (!r) return;
     let off = false;
-    const t0 = performance.now();
     api
-      .analyzeExplorerSlice(r.id)
-      .then((analysis) => {
-        if (!off && !own.current)
-          setSeq({ analysis, tag: `TEST #${r.id} · ${r.patient}`, truth: r.truth, ms: Math.round(performance.now() - t0) });
+      .runExplorerSlice(r.id)
+      .then(({ analysis, ms }) => {
+        if (!off && !own.current) setSeq({ analysis, tag: `TEST #${r.id} · ${r.patient}`, truth: r.truth, ms });
       })
       .catch(() => undefined);
     return () => {

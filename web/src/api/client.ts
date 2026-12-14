@@ -147,6 +147,43 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   }
 }
 
+/**
+ * A held-out test slice's analysis depends only on the slice and the deployed model, and the landing page shows the same
+ * slice three ways (scan sequence, light box, decision story). One request per slice serves them all; `ms` is that request's
+ * measured round trip, so every caller shows a real latency. The last few results are kept; a failed request is not.
+ */
+export type ExplorerRun = { analysis: SliceAnalysis; ms: number };
+const explorerRuns = new Map<number, Promise<ExplorerRun>>();
+const EXPLORER_RUNS_KEPT = 8;
+
+function runExplorerSlice(id: number): Promise<ExplorerRun> {
+  const kept = explorerRuns.get(id);
+  if (kept) {
+    explorerRuns.delete(id); // most recently used goes last
+    explorerRuns.set(id, kept);
+    return kept;
+  }
+  const t0 = performance.now();
+  const run = request<SliceAnalysis>(`${API_BASE}/explorer/${id}/analyze`, { method: 'POST' }).then((analysis) => ({
+    analysis,
+    ms: Math.round(performance.now() - t0),
+  }));
+  explorerRuns.set(id, run);
+  run.catch(() => {
+    if (explorerRuns.get(id) === run) explorerRuns.delete(id);
+  });
+  for (const k of explorerRuns.keys()) {
+    if (explorerRuns.size <= EXPLORER_RUNS_KEPT) break;
+    explorerRuns.delete(k);
+  }
+  return run;
+}
+
+/** For tests: forget kept explorer analyses. */
+export function forgetExplorerRuns() {
+  explorerRuns.clear();
+}
+
 export const api = {
   meta: (signal?: AbortSignal) => request<Meta>(`${API_BASE}/meta`, { signal }),
   evidence: (signal?: AbortSignal) => request<Evidence>(`${API_BASE}/evidence`, { signal }),
@@ -160,7 +197,9 @@ export const api = {
     });
   },
   explorer: (signal?: AbortSignal) => request<Explorer>(`${API_BASE}/explorer`, { signal }),
-  analyzeExplorerSlice: (id: number) => request<SliceAnalysis>(`${API_BASE}/explorer/${id}/analyze`, { method: 'POST' }),
+  analyzeExplorerSlice: (id: number) => runExplorerSlice(id).then((r) => r.analysis),
+  /** The same shared request, with its measured round trip. */
+  runExplorerSlice,
   cases: (signal?: AbortSignal) => request<CaseList>(`${API_BASE}/cases`, { signal }),
   caseDetail: (id: string, signal?: AbortSignal) =>
     request<CaseDetail>(`${API_BASE}/cases/${encodeURIComponent(id)}`, { signal }),

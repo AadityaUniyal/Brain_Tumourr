@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+import { forgetExplorerRuns } from '../api/client';
 
 // Lazy route chunks can take more than the default 1 s to load when every test file runs in parallel.
 configure({ asyncUtilTimeout: 8000 });
@@ -11,6 +12,7 @@ afterEach(() => {
   localStorage.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  forgetExplorerRuns();
 });
 
 // jsdom lacks <dialog> modal methods and canvas; provide minimal stand-ins.

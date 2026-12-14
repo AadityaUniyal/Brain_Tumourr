@@ -61,10 +61,8 @@ export function LightboxHero({ explorer, temperature }: { explorer: Explorer | n
       if (cancelled) return;
       const first: Loaded = { layers: { image, truth }, analysis: null, ms: null };
       setLoaded(first);
-      const t0 = performance.now();
       try {
-        const analysis = await api.analyzeExplorerSlice(record.id);
-        const ms = Math.round(performance.now() - t0);
+        const { analysis, ms } = await api.runExplorerSlice(record.id);
         const [mask, cam] = await Promise.all([loadImage(analysis.images.mask_png), loadImage(analysis.images.cam_png)]);
         const full: Loaded = { layers: { image, truth, mask, cam }, analysis, ms };
         cache.current.set(record.id, full);
