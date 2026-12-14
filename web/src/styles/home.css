@@ -1169,3 +1169,100 @@
     opacity: 1;
   }
 }
+
+/* -------------------------------------------------------------------------------------------- walkthrough video */
+.tour {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  gap: clamp(24px, 3vw, 48px);
+  align-items: start;
+}
+.tour__media {
+  margin: 0;
+}
+.tour__video,
+.tour__fallback img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  background: #000;
+  box-shadow: var(--glow);
+}
+.tour__fallback p {
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+}
+.tour__note {
+  margin-top: var(--space-3);
+  color: var(--text-faint);
+  max-width: 70ch;
+}
+.tour__transcript .sub {
+  margin: 0 0 var(--space-3);
+}
+.tour__chapters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+.tour__chapters li {
+  border-bottom: 1px solid var(--border);
+}
+.tour__chapter {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  column-gap: var(--space-3);
+  width: 100%;
+  padding: 10px 8px 10px 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-left: 2px solid transparent;
+  padding-left: 10px;
+}
+button.tour__chapter {
+  cursor: pointer;
+}
+button.tour__chapter:hover {
+  background: var(--accent-soft);
+}
+button.tour__chapter:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.tour__chapters li.is-active .tour__chapter {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+.tour__time {
+  grid-row: span 2;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-faint);
+  padding-top: 2px;
+}
+.tour__chapters li.is-active .tour__time {
+  color: var(--accent);
+}
+.tour__kicker {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.tour__text {
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+@media (max-width: 960px) {
+  .tour {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -6,6 +6,7 @@ import { ContactSheet } from '../components/ContactSheet';
 import { DecisionStory } from '../components/DecisionStory';
 import { LightboxHero, curate } from '../components/LightboxHero';
 import { PrivateByDesign } from '../components/PrivateByDesign';
+import { ProductTour } from '../components/ProductTour';
 import { ScanSequence, type SequenceSource } from '../components/ScanSequence';
 import { CountUp } from '../components/CountUp';
 import { errorMessage } from '../api/client';
@@ -222,9 +223,23 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="sect sect--rule" aria-labelledby="tour-title">
+        <div className="container">
+          <SectionHead index="02" kicker="Walkthrough" title={<span id="tour-title">The whole app in under a minute.</span>}>
+            <p>
+              A scan dropped on this page, the workbench, a refusal, the history kept in your browser and the printable report. Recorded from this
+              site; nothing in it is mocked.
+            </p>
+          </SectionHead>
+          <Reveal>
+            <ProductTour />
+          </Reveal>
+        </div>
+      </section>
+
       <section className="sect" aria-labelledby="results-title">
         <div className="container">
-          <SectionHead index="02" kicker="Results" title={<span id="results-title">Measured once, on patients it never saw.</span>}>
+          <SectionHead index="03" kicker="Results" title={<span id="results-title">Measured once, on patients it never saw.</span>}>
             <p>
               {ev ? ev.slice_model.test_set.slices : 474} slices from {ev ? ev.slice_model.test_set.patients : 35} held-out patients. Every threshold was
               fitted on patients held out from training, never on the test split, which was read once. Intervals resample patients, not slices.
@@ -245,7 +260,7 @@ export default function Home() {
 
       <section className="sect sect--dark" aria-labelledby="story-title">
         <div className="container">
-          <SectionHead index="03" kicker="Method" title={<span id="story-title">Anatomy of a decision.</span>}>
+          <SectionHead index="04" kicker="Method" title={<span id="story-title">Anatomy of a decision.</span>}>
             <p>Seven steps from pixels to an answer. Scroll through them on a real held-out slice; four are about uncertainty.</p>
           </SectionHead>
           {ex && cal ? (
@@ -267,7 +282,7 @@ export default function Home() {
 
       <section className="sect" aria-labelledby="sheet-title">
         <div className="container">
-          <SectionHead index="04" kicker="Every answer" title={<span id="sheet-title">All {ex?.summary.n ?? 474} test slices, nothing hidden.</span>}>
+          <SectionHead index="05" kicker="Every answer" title={<span id="sheet-title">All {ex?.summary.n ?? 474} test slices, nothing hidden.</span>}>
             {ex && (
               <p>
                 Amber frames are abstentions, red frames are confident mistakes. The top class is wrong on {errors.length} slices; abstaining catches{' '}
@@ -281,7 +296,7 @@ export default function Home() {
 
       <section className="sect sect--rule" aria-labelledby="honesty-title">
         <div className="container honesty">
-          <SectionHead index="05" kicker="Integrity" title={<span id="honesty-title">What this project stopped claiming.</span>} />
+          <SectionHead index="06" kicker="Integrity" title={<span id="honesty-title">What this project stopped claiming.</span>} />
           <div className="honesty__grid">
             {leak && (
               <Reveal className="honesty__item">
@@ -319,7 +334,7 @@ export default function Home() {
 
       <section className="sect sect--rule" aria-labelledby="spec-title">
         <div className="container">
-          <SectionHead index="06" kicker="Engineering" title={<span id="spec-title">Spec sheet.</span>} />
+          <SectionHead index="07" kicker="Engineering" title={<span id="spec-title">Spec sheet.</span>} />
           <dl className="spec">
             {SPEC.map(([k, v]) => (
               <div key={k} className="spec__row">
