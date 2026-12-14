@@ -5,7 +5,20 @@ import { api } from '../api/client';
 import type { SliceAnalysis } from '../api/types';
 import { SliceResult } from '../components/SliceResult';
 import { ErrorBlock, Loading } from '../components/Status';
+import { RunsOn, Provenance, type Ran } from '../components/RunsOn';
+import { analyseOnDevice, canRunOnDevice, engineSupported, useEngine } from '../engine/client';
+import { historyEnabled, saveAnalysis, type Where } from '../lib/workspace';
 import { useTitle } from '../lib/useTitle';
+
+const WHERE_KEY = 'sulcus.where';
+function initialWhere(): Where {
+  if (!engineSupported()) return 'server';
+  try {
+    return localStorage.getItem(WHERE_KEY) === 'server' ? 'server' : 'device';
+  } catch {
+    return 'device';
+  }
+}
 
 const SAMPLES = [
   { file: 'glioma_sample.png', label: 'Glioma' },
@@ -32,7 +45,19 @@ export default function Slice() {
   const [over, setOver] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [result, setResult] = useState<SliceAnalysis | null>(null);
-  const [elapsed, setElapsed] = useState<number | null>(null);
+  const [ran, setRan] = useState<Ran | null>(null);
+  const [where, setWhereState] = useState<Where>(initialWhere);
+  const [consent, setConsent] = useState<Selected | null>(null);
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const engine = useEngine();
+  const setWhere = (w: Where) => {
+    setWhereState(w);
+    try {
+      localStorage.setItem(WHERE_KEY, w);
+    } catch {
+      // private mode: the choice lasts for this page
+    }
+  };
   const fileRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const spacingId = useId();
@@ -47,15 +72,44 @@ export default function Slice() {
     setError(null);
   };
 
-  const run = async (sel: Selected, focus = true) => {
+  /**
+   * Runs where the user chose. On-device runs never send the image. A file the browser cannot decode (DICOM, NIfTI,
+   * MAT) is only uploaded after the user agrees; the opening sample may use the server so a first visit does not
+   * download the model unasked.
+   */
+  const run = async (sel: Selected, focus = true, opts: { serverOk?: boolean; auto?: boolean } = {}) => {
+    const onDevice =
+      where === 'device' && engineSupported() && canRunOnDevice({ name: sel.name, type: sel.blob.type }) && !(opts.auto && engine.status !== 'ready');
+    if (!onDevice && where === 'device' && sel.source === 'upload' && !opts.serverOk) {
+      setConsent(sel);
+      setResult(null);
+      return;
+    }
+    setConsent(null);
     setBusy(true);
     setError(null);
     setResult(null);
+    setSavedId(null);
     const t0 = performance.now();
     try {
-      const r = await api.analyzeSlice(sel.blob, sel.name, spacingNum);
-      setElapsed(performance.now() - t0);
+      let r: SliceAnalysis;
+      let info: Ran;
+      if (onDevice) {
+        const out = await analyseOnDevice(sel.blob, { pixelSpacingMm: spacingNum ?? 0.8 });
+        r = out.result;
+        info = { where: 'device', ms: performance.now() - t0, timings: out.timings, threads: out.info.threads };
+      } else {
+        r = await api.analyzeSlice(sel.blob, sel.name, spacingNum);
+        info = { where: 'server', ms: performance.now() - t0 };
+      }
+      setRan(info);
       setResult(r);
+      if (sel.source === 'upload' && historyEnabled()) {
+        saveAnalysis({ name: sel.name, where: info.where, ms: Math.round(info.ms), result: r }).then(
+          (rec) => setSavedId(rec.id),
+          () => undefined, // storage full or blocked: the result is still on screen
+        );
+      }
       if (focus) requestAnimationFrame(() => resultRef.current?.focus());
     } catch (err) {
       setError(err);
@@ -72,7 +126,7 @@ export default function Slice() {
       if (!res.ok) throw new Error('Sample image could not be loaded.');
       const sel: Selected = { blob: await res.blob(), name: file, previewUrl: sampleUrl(file), source: 'sample' };
       choose(sel);
-      await run(sel, focus);
+      await run(sel, focus, { auto: !focus });
     } catch (e) {
       setError(e);
     }
@@ -222,6 +276,11 @@ export default function Slice() {
               </div>
             </fieldset>
 
+            <fieldset>
+              <legend>3 · Where it runs</legend>
+              <RunsOn where={where} onChange={setWhere} supported={engineSupported()} />
+            </fieldset>
+
             <div className="slice-form__submit">
               {selected && (
                 <div className="selected">
@@ -240,14 +299,32 @@ export default function Slice() {
 
         <div ref={resultRef} tabIndex={-1} className="result-region" aria-live="polite">
           {error != null && <ErrorBlock error={error} />}
-          {result ? (
-            <>
-              <SliceResult result={result} />
-              {elapsed != null && (
-                <p className="small faint mono" style={{ marginTop: 12 }}>
-                  Round trip {Math.round(elapsed)} ms (network + inference + Grad-CAM). The first request after an idle period includes a cold start.
+          {consent ? (
+            <section className="consent panel" aria-labelledby="consent-title">
+              <p className="eyebrow">Needs the server</p>
+              <h2 id="consent-title">Send {consent.name} to the server?</h2>
+              <p>
+                Your browser cannot read this format, so it cannot be analysed on this device. If you send it, it goes over HTTPS, is
+                analysed in memory and discarded. Nothing is stored; only the predicted label and the decision are logged.
+              </p>
+              {/\.dcm$/i.test(consent.name) && (
+                <p className="consent__warn">
+                  DICOM headers can hold names, IDs and dates. Send only files you are allowed to share, ideally anonymised.
                 </p>
               )}
+              <div className="consent__actions">
+                <button type="button" className="btn btn--primary" onClick={() => void run(consent, true, { serverOk: true })}>
+                  Send to server
+                </button>
+                <button type="button" className="btn btn--ghost" onClick={() => setConsent(null)}>
+                  Cancel
+                </button>
+              </div>
+            </section>
+          ) : result ? (
+            <>
+              {ran && <Provenance ran={ran} savedId={savedId} />}
+              <SliceResult result={result} />
             </>
           ) : (
             <div className="result-placeholder">
@@ -255,7 +332,15 @@ export default function Slice() {
               {busy ? (
                 <div>
                   <span className="crosshair" aria-hidden="true" />
-                  <Loading label="Running the slice model…" />
+                  <Loading
+                    label={
+                      engine.status === 'loading' && where === 'device'
+                        ? engine.total
+                          ? `Downloading the on-device model… ${Math.round((100 * engine.loaded) / engine.total)}%`
+                          : 'Starting the on-device model…'
+                        : 'Running the slice model…'
+                    }
+                  />
                 </div>
               ) : (
                 <div>

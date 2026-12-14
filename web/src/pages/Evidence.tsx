@@ -2,6 +2,7 @@ import { api } from '../api/client';
 import type { Evidence as EvidenceT, Pipeline3dRow } from '../api/types';
 import { ConfusionMatrix, HBar } from '../components/Charts';
 import { Dumbbell, ForestPlot } from '../components/Viz';
+import { OnDeviceEvidence } from '../components/OnDeviceEvidence';
 import { OutlineFailures } from '../components/OutlineFailures';
 import { Progress } from '../components/Progress';
 import { ErrorBlock, Loading } from '../components/Status';
@@ -75,6 +76,7 @@ export function EvidenceView({ e }: { e: EvidenceT }) {
           {sm.leakage && <li><a href="#leak-ev">Leakage check</a></li>}
           {sm.ood && <li><a href="#ood-ev">Out-of-distribution</a></li>}
           {sm.segmentation_failures && <li><a href="#seg-fail-ev">Where outlines fail</a></li>}
+          {sm.on_device && <li><a href="#dev-ev">On-device model</a></li>}
           <li><a href="#p3d-ev">3D glioma pipeline</a></li>
           <li><a href="#lim-ev">Limitations</a></li>
           <li><a href="#wd-ev">Withdrawn models</a></li>
@@ -263,6 +265,8 @@ export function EvidenceView({ e }: { e: EvidenceT }) {
       )}
 
       {sm.segmentation_failures && <OutlineFailures f={sm.segmentation_failures} />}
+
+      {sm.on_device && <OnDeviceEvidence d={sm.on_device} />}
 
       <section className="panel" aria-labelledby="p3d-ev">
         <h2 id="p3d-ev">3D glioma pipeline</h2>

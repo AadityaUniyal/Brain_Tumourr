@@ -8,11 +8,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Body, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Body, Depends, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
 from api import auth
+from api.ratelimit import client_ip, limit_analysis
 from api.version import APP_VERSION  # also re-exported for api.app
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -179,11 +180,32 @@ def _slice_evidence() -> Optional[Dict[str, Any]]:
         } if ood else None,
         "bootstrap": cal.get("bootstrap"),
         "segmentation_failures": _segmentation_failures(),
+        "on_device": _on_device_evidence(),
         "history": (_read_json(METRICS_DIR / "model_history.json") or {}).get("models"),
         "leakage": {
             "patient_split_leakage_pct": leak["gold_standard_patient_split"]["patient_leakage_percentage"],
             "naive_split_leakage_pct": leak["naive_slice_split"]["patient_leakage_percentage"],
         } if leak else None,
+    }
+
+
+def _on_device_evidence() -> Optional[Dict[str, Any]]:
+    """reports/metrics/on_device_int8.json (scripts/quantize_for_browser.py): the browser model against the server's."""
+    r = _read_json(METRICS_DIR / "on_device_int8.json")
+    if not r:
+        return None
+    flips = r.get("disagreements", [])
+    return {
+        "method": r["method"],
+        "size_mb": r["size_mb"],
+        "agreement": r["agreement"],
+        "test_metrics": r["test_metrics"],
+        "n_slices": 474,
+        "n_disagreements": len(flips),
+        # The costly kind: the browser answers (wrongly) where the server would have abstained.
+        "new_wrong_answers": sum(1 for f in flips if f["int8_accepted"] and not f["fp32_accepted"] and f["int8"] != f["truth"]),
+        "new_abstentions": sum(1 for f in flips if f["fp32_accepted"] and not f["int8_accepted"]),
+        "model_sha256": r["model_sha256"]["int8"],
     }
 
 
@@ -240,7 +262,7 @@ def get_evidence() -> Dict[str, Any]:
 
 
 # ------------------------------------------------------------------------------------------------ slice analysis
-@router.post("/slice/analyze")
+@router.post("/slice/analyze", dependencies=[Depends(limit_analysis)])
 async def analyze_slice(
     file: UploadFile = File(...),
     pixel_spacing_mm: float = Query(0.8, gt=0.05, le=5.0),
@@ -353,7 +375,7 @@ def get_explorer_image(slice_id: int, kind: str):
     return Response(content=buf.tobytes(), media_type="image/png", headers=_IMMUTABLE)
 
 
-@router.post("/explorer/{slice_id}/analyze")
+@router.post("/explorer/{slice_id}/analyze", dependencies=[Depends(limit_analysis)])
 async def analyze_explorer_slice(slice_id: int) -> Dict[str, Any]:
     """Re-runs a stored test slice through the live model on the model grid (same result as the original file)."""
     from src.serving.slice_service import ServingBundleMissing, get_slice_service
@@ -443,7 +465,7 @@ def get_job(job_id: str) -> Dict[str, Any]:
 # ------------------------------------------------------------------------------------------------------------ auth
 @router.post("/auth/session")
 def create_session(request: Request, payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
-    client_key = request.client.host if request.client else "unknown"
+    client_key = client_ip(request)
     is_guest = bool(payload.get("is_guest", False))
     session = auth.issue_session(
         client_key, payload.get("name"), payload.get("name"), is_guest, payload.get("access_code")

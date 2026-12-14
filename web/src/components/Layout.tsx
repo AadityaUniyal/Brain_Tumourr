@@ -127,7 +127,7 @@ export function Layout() {
       <div className="notice" role="note">
         <div className="container notice__inner">
           <span>
-            <strong>Research prototype</strong> — not for clinical use.<span className="notice__extra"> Do not upload identifiable patient data.</span>
+            <strong>Research prototype</strong> — not for clinical use.<span className="notice__extra"> Your own scans can be analysed on your device, never uploaded. <Link to="/privacy">How data is handled</Link></span>
           </span>
           {isMock && <span className="tag tag--mock">MOCK DATA mode</span>}
         </div>
@@ -152,6 +152,7 @@ export function Layout() {
               <li><NavLink to="/slice" viewTransition>Slice analysis</NavLink></li>
               <li><NavLink to="/explorer" viewTransition>Test-set explorer</NavLink></li>
               <li><NavLink to="/evidence" viewTransition>Evidence</NavLink></li>
+              <li><NavLink to="/history" viewTransition>History</NavLink></li>
               {show3dUpload && <li><NavLink to="/cases" viewTransition>Case library</NavLink></li>}
               {show3dUpload && <li><NavLink to="/upload" viewTransition>3D upload</NavLink></li>}
               {session?.role === 'attending' && <li><NavLink to="/admin" viewTransition>Audit</NavLink></li>}
@@ -208,6 +209,8 @@ export function Layout() {
               <ul>
                 <li><Link to="/slice">Slice analysis</Link></li>
                 <li><Link to="/explorer">Test-set explorer</Link></li>
+                <li><Link to="/history">History (this device)</Link></li>
+                <li><Link to="/privacy">Privacy &amp; data</Link></li>
                 {show3dUpload && <li><Link to="/cases">Case library (3D)</Link></li>}
               </ul>
             </div>

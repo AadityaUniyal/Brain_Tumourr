@@ -5,6 +5,7 @@ import type { Evidence, Explorer, MetricCI } from '../api/types';
 import { ContactSheet } from '../components/ContactSheet';
 import { DecisionStory } from '../components/DecisionStory';
 import { LightboxHero, curate } from '../components/LightboxHero';
+import { PrivateByDesign } from '../components/PrivateByDesign';
 import { ScanSequence, type SequenceSource } from '../components/ScanSequence';
 import { CountUp } from '../components/CountUp';
 import { errorMessage } from '../api/client';
@@ -184,9 +185,23 @@ export default function Home() {
         <LightboxHero explorer={ex} temperature={cal?.temperature} />
       </div>
 
+      <section className="sect sect--private" aria-labelledby="private-title">
+        <div className="container">
+          <SectionHead index="01" kicker="Private by design" title={<span id="private-title">Your scan never leaves your device.</span>}>
+            <p>
+              The same model that runs on the server also runs inside your browser. Nobody has to trust a promise not to keep your image,
+              because it is never sent.
+            </p>
+          </SectionHead>
+          <Reveal>
+            <PrivateByDesign d={ev?.slice_model.on_device} />
+          </Reveal>
+        </div>
+      </section>
+
       <section className="sect" aria-labelledby="results-title">
         <div className="container">
-          <SectionHead index="01" kicker="Results" title={<span id="results-title">Measured once, on patients it never saw.</span>}>
+          <SectionHead index="02" kicker="Results" title={<span id="results-title">Measured once, on patients it never saw.</span>}>
             <p>
               {ev ? ev.slice_model.test_set.slices : 474} slices from {ev ? ev.slice_model.test_set.patients : 35} held-out patients. Every threshold was
               fitted on patients held out from training, never on the test split, which was read once. Intervals resample patients, not slices.
@@ -207,7 +222,7 @@ export default function Home() {
 
       <section className="sect sect--dark" aria-labelledby="story-title">
         <div className="container">
-          <SectionHead index="02" kicker="Method" title={<span id="story-title">Anatomy of a decision.</span>}>
+          <SectionHead index="03" kicker="Method" title={<span id="story-title">Anatomy of a decision.</span>}>
             <p>Seven steps from pixels to an answer. Scroll through them on a real held-out slice; four are about uncertainty.</p>
           </SectionHead>
           {ex && cal ? (
@@ -229,7 +244,7 @@ export default function Home() {
 
       <section className="sect" aria-labelledby="sheet-title">
         <div className="container">
-          <SectionHead index="03" kicker="Every answer" title={<span id="sheet-title">All {ex?.summary.n ?? 474} test slices, nothing hidden.</span>}>
+          <SectionHead index="04" kicker="Every answer" title={<span id="sheet-title">All {ex?.summary.n ?? 474} test slices, nothing hidden.</span>}>
             {ex && (
               <p>
                 Amber frames are abstentions, red frames are confident mistakes. The top class is wrong on {errors.length} slices; abstaining catches{' '}
@@ -243,7 +258,7 @@ export default function Home() {
 
       <section className="sect sect--rule" aria-labelledby="honesty-title">
         <div className="container honesty">
-          <SectionHead index="04" kicker="Integrity" title={<span id="honesty-title">What this project stopped claiming.</span>} />
+          <SectionHead index="05" kicker="Integrity" title={<span id="honesty-title">What this project stopped claiming.</span>} />
           <div className="honesty__grid">
             {leak && (
               <Reveal className="honesty__item">
@@ -281,7 +296,7 @@ export default function Home() {
 
       <section className="sect sect--rule" aria-labelledby="spec-title">
         <div className="container">
-          <SectionHead index="05" kicker="Engineering" title={<span id="spec-title">Spec sheet.</span>} />
+          <SectionHead index="06" kicker="Engineering" title={<span id="spec-title">Spec sheet.</span>} />
           <dl className="spec">
             {SPEC.map(([k, v]) => (
               <div key={k} className="spec__row">

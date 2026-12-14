@@ -14,6 +14,7 @@ on:
       - src/**
       - web/**
       - scripts/export_serving_bundle.py
+      - scripts/build_browser_model.py
       - models/checkpoints/**
       - models/model_registry.json
       - reports/metrics/**
@@ -50,6 +51,8 @@ jobs:
           curl -fs http://localhost:8000/api/v2/evidence > /dev/null
           curl -fs -F "file=@slice.png" http://localhost:8000/api/v2/slice/analyze | python3 -c "import json, sys; d = json.load(sys.stdin); print(d['prediction'], d['decision'])"
           curl -fs http://localhost:8000/ | grep -q 'id="root"'
+          curl -fs http://localhost:8000/model/slice_bundle.json | python3 -c "import json, sys; d = json.load(sys.stdin); print(d['model_file'], d['model_bytes'], d['model_sha256'][:12])"
+          curl -fsI -H "Accept-Encoding: gzip" http://localhost:8000/model/slice_int8.onnx | grep -i "content-encoding: gzip"
           docker logs sulcus | tail -20
 
       - name: Push to GHCR

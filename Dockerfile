@@ -3,7 +3,8 @@
 # Three stages so the runtime image carries no torch and no node:
 #   web     builds the React frontend (web/ -> web/dist)
 #   export  loads the git-tracked PyTorch checkpoint, verifies its sha256 against models/model_registry.json, and
-#           exports the ONNX serving bundle with ONNX-vs-PyTorch parity checks (the build fails on drift)
+#           exports the ONNX serving bundle with ONNX-vs-PyTorch parity checks (the build fails on drift), then the
+#           int8 copy the browser runs on the user's device
 #   runtime ONNX Runtime + numpy + FastAPI, serving /api/v2 and the built frontend
 
 # ---------------------------------------------------------------------------------------------------------- web
@@ -25,10 +26,12 @@ COPY models/checkpoints/neurovision_dualhead_best.pt models/checkpoints/neurovis
 COPY src/__init__.py src/__init__.py
 COPY src/models/ src/models/
 COPY src/serving/__init__.py src/serving/gradcam.py src/serving/
-COPY scripts/export_serving_bundle.py scripts/
+COPY scripts/export_serving_bundle.py scripts/build_browser_model.py scripts/
 # Refuse to build from a checkpoint that does not match the registry.
 RUN python -c "import hashlib, json, sys; m = json.load(open('models/model_registry.json'))['active_production_models'][0]; h = hashlib.sha256(open(m['checkpoint_relpath'], 'rb').read()).hexdigest(); sys.exit(0 if h == m['sha256'] else 'checkpoint sha256 mismatch: ' + h)"
 RUN python scripts/export_serving_bundle.py
+# The on-device (browser) copy: int8 network, calibration, Grad-CAM head and OOD statistics, plus .gz copies.
+RUN python scripts/build_browser_model.py --serving models/serving --out /app/web_model
 
 # ------------------------------------------------------------------------------------------------------ runtime
 FROM python:3.11-slim AS runtime
@@ -55,6 +58,7 @@ COPY reports/metrics/ ./reports/metrics/
 COPY reports/explorer/ ./reports/explorer/
 COPY --from=export /app/models/serving/ ./models/serving/
 COPY --from=web /web/dist/ ./web/dist/
+COPY --from=export /app/web_model/ ./web/dist/model/
 
 USER sulcus
 EXPOSE 8000

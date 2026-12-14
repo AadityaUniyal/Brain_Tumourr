@@ -83,6 +83,8 @@ export interface SliceModelEvidence {
   bootstrap: { unit: string; replicates: number; interval: string } | null;
   /** Where the outline fails, by lesion contrast and size (absent in older API builds). */
   segmentation_failures?: SegmentationFailures | null;
+  /** The int8 browser model against the fp32 server model (absent in older API builds). */
+  on_device?: OnDeviceEvidence | null;
   leakage: { patient_split_leakage_pct: number; naive_split_leakage_pct: number } | null;
   /** Earlier deployed models, oldest first, with test metrics from the same split (absent in older API builds). */
   history?: ModelHistoryEntry[] | null;
@@ -140,6 +142,34 @@ export interface Evidence {
 
 // POST /api/v2/slice/analyze
 export type Point = [number, number];
+export interface OnDeviceMetrics {
+  accuracy: number;
+  answered: number;
+  accuracy_when_answered: number;
+  conformal_coverage: number;
+  mean_dice: number;
+  ood_flagged: number;
+}
+export interface OnDeviceEvidence {
+  method: string;
+  size_mb: { fp32: number; int8: number };
+  agreement: {
+    same_label: number;
+    same_answer_or_abstain: number;
+    same_conformal_set: number;
+    same_ood_flag: number;
+    max_prob_diff_median: number;
+    max_prob_diff_p95: number;
+    mask_dice_vs_fp32_mean: number;
+  };
+  test_metrics: { fp32: OnDeviceMetrics; int8: OnDeviceMetrics };
+  n_slices: number;
+  n_disagreements: number;
+  new_wrong_answers: number;
+  new_abstentions: number;
+  model_sha256: string;
+}
+
 export interface SliceAnalysis {
   prediction: {
     label: string;

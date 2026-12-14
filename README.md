@@ -8,12 +8,15 @@
 **Live demo:** [ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io)
 (scales to zero, so the first request can take ~20 s).
 
-**Status (2026-12-12):** the live site serves model v3 with calibration v3.1. CI on `main` is green, and all 9 regression floors pass.
+**Status (2026-12-14):** the live site serves model v3 with calibration v3.1, and runs an int8 copy of it inside the
+browser so PNG and JPEG scans are analysed without being uploaded. CI on `main` is green, and all 9 regression floors pass.
 
 | Link | What it is |
 |---|---|
 | [Home](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/) | Live PACS-style viewer on curated test slices, decision walkthrough, 474-slice contact sheet |
-| [Slice analysis](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/slice) | Upload a PNG/JPEG/DICOM slice, or try the glioma, meningioma, pituitary and corrupted samples |
+| [Slice analysis](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/slice) | Analyse your own slice: PNG/JPEG run in your browser and are never uploaded; DICOM/NIfTI go to the server only after you agree. Or try the four samples |
+| [History](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/history) | Your past analyses, kept only in this browser: notes, printable report, overlay/mask/JSON export, erase everything |
+| [Privacy & data](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/privacy) | Exactly where a scan goes in each mode, and how to check it in the network tab |
 | [Test-set explorer](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/explorer) | Every held-out slice, scored and re-runnable on the server |
 | [Evidence](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/evidence) | Every metric with its CI, calibration, OOD evaluation, v2 → v3 → v3.1 history |
 | [API docs (OpenAPI)](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/docs) | Interactive FastAPI reference; [`/api/v2/evidence`](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/api/v2/evidence) returns the metrics as JSON |
@@ -30,6 +33,8 @@ training. Each is reported with a patient-level bootstrap 95% CI, including wher
 
 | Date | Change |
 |---|---|
+| 2026-12-14 | **Your scan never leaves your device.** The model now also runs in the browser: an int8 copy (22.6 MB, down from 89.6 MB) on onnxruntime-web in a background thread, with the calibration, conformal set, OOD check, outline and RANO measurements re-implemented in TypeScript and unit-tested against the Python service. On the 474 test slices it gives the same top class as the server on 98.7% and the same answer-or-abstain decision on 96.2%; it abstains on 12 slices the server answers and answers 2 wrongly where the server would have abstained ([on_device_int8.json](reports/metrics/on_device_int8.json)). Analyses are kept in a history on the device, with a printable report. The server gained security headers (CSP, HSTS, cross-origin isolation) and a per-IP rate limit on analysis. Plan: [PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md). |
+| 2026-12-13 | **Installable web app.** Add Sulcus to a phone or desktop, share an image to it from another app, and open the app shell offline. A scroll-driven landing sequence runs the live model. |
 | 2026-12-12 | **Where the outline fails, and one fix that didn't work.** Out-of-fold error analysis on 2,590 slices: outline Dice is 0.86 on contrast-enhancing lesions but 0.62 on lesions darker than the brain around them, and contrast predicts a missing outline more strongly than size does. Lowering the mask threshold barely helps (0.777 → 0.781), and doubling the outline loss on non-enhancing lesions did not help either (+0.001, rule needed +0.020), so v3 stays. Both results are on the [Evidence page](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/evidence#seg-fail-ev). |
 | 2026-12-11 | **Demo samples replaced with held-out test slices.** The old samples were training slices, and the model drew no outline on the glioma one: a small lesion darker than surrounding brain, missed even though the model trained on it. The new samples follow a fixed rule: per class, the correctly answered test slice with median outline quality (Dice: meningioma 0.95, glioma 0.80, pituitary 0.90). See [build_demo_samples.py](scripts/build_demo_samples.py) and [samples.json](web/public/samples/samples.json). `/health` now reports the same version as the rest of the API. |
 | 2026-12-07 | **v3.1 calibration.** Thresholds refitted on out-of-fold scores from all 198 training patients. Real scans wrongly rejected as unfamiliar fell from 9.9% to 4.9%, and ECE from 0.053 to 0.049. Fixed a bug where the answer could be missing from its own conformal set. Same model weights. |
@@ -54,7 +59,9 @@ Full history: [commit log](https://github.com/AadityaUniyal/Brain_Tumourr/commit
 |---|---|
 | **Home** | Run the model live on curated test slices in a PACS-style viewer: drag to change window/level, press M/E/H to toggle the mask, ground truth and saliency. A scrolling walkthrough follows one slice through each decision step. A contact sheet shows all 474 test slices, coloured by outcome. |
 | **Explorer** | Open any held-out slice, re-run it on the server, and compare the prediction with the radiologist's mask. |
-| **Slice analysis** | Analyse your own PNG/JPEG/DICOM slice, or one of four bundled samples: three held-out test slices, each a typical case for its class, and one corrupted image that should be refused. DICOM files are scrubbed of PHI before analysis. |
+| **Slice analysis** | Analyse your own slice, or one of four bundled samples: three held-out test slices, each a typical case for its class, and one corrupted image that should be refused. PNG and JPEG run on your device by default; the first run downloads the model once (about 20 MB) and it is cached for offline use. DICOM, NIfTI and MAT need the server's readers, so the app asks before sending them; DICOM files are scrubbed of PHI before analysis. |
+| **History** | Every analysis of your own scans is saved in the browser (IndexedDB), never on the server. Add a note, print a one-page report, download the overlay, mask or JSON, or erase everything. Saving can be switched off. |
+| **Privacy & data** | What happens to a scan in each mode, what the server keeps (an audit record with the label and decision only), and how to check it yourself. |
 | **Evidence** | Every metric with its CI, the calibration diagnostics, the OOD evaluation, and the v2 → v3 → v3.1 history. |
 | **Case library** | Reserved for the 3D glioma pipeline. It is empty until that model is trained and evaluated (see [rebuild plan](docs/REBUILD_PLAN.md)). |
 
@@ -230,7 +237,9 @@ mistakes is unmeasured.
 | DualHead network | ResNet-34 encoder plus an attention-gated U-Net decoder: class and mask from one pass. | [dual_head_net.py](src/models/dual_head_net.py) |
 | Safety layer | Temperature scaling, Mondrian conformal sets, Mahalanobis OOD, selective answering | [slice_service.py](src/serving/slice_service.py) |
 | Serving | ONNX Runtime, torch-free image, FastAPI. A parity script replays the test split through the production service. | [api/](api/), [verify_serving_parity.py](scripts/verify_serving_parity.py) |
-| Frontend | React + Vite: PACS viewer, scrollytelling walkthrough, test-set atlas | [web/](web/) |
+| On-device engine | Int8 model on onnxruntime-web (WASM, multi-threaded when the page is cross-origin isolated) in a Web Worker. The model file is checked against its SHA-256 before use. Pre- and post-processing ported to TypeScript and tested against fixtures produced by the Python service (resize, normalisation, calibration, conformal set, Mahalanobis, mask, RANO). | [web/src/engine/](web/src/engine/), [build_browser_model.py](scripts/build_browser_model.py), [quantize_for_browser.py](scripts/quantize_for_browser.py) |
+| Frontend | React + Vite installable web app: PACS viewer, scrollytelling walkthrough, test-set atlas, on-device history and reports | [web/](web/) |
+| Server hardening | CSP without inline scripts, HSTS, COOP/COEP, nosniff, no referrer; per-IP sliding-window rate limit on the analysis routes (429 with Retry-After); large model files served precompressed | [app.py](api/app.py), [ratelimit.py](api/ratelimit.py), [test_security.py](tests/test_security.py) |
 | Robustness | Simulated bias field, Rician noise and motion artefacts | [physics_robustness_results.json](reports/metrics/physics_robustness_results.json) |
 | Pipeline | DVC stages: CV → train → calibrate → export → OOD → explorer → history | [dvc.yaml](dvc.yaml) |
 | CI | On every push: backend and frontend tests, the regression gate on test metrics ([ci_regression_gate.py](scripts/ci_regression_gate.py)), and the image published to GHCR | [.github/workflows/](.github/workflows/) |
@@ -240,15 +249,22 @@ sample took **1.64 s median end to end (p95 2.44 s)** on the 0.5 vCPU container.
 `/health` request from the same client took 0.97 s, so the model and its safety checks take well under a second.
 
 Model-only CPU latency ([onnx_benchmark.json](benchmarks/onnx_benchmark.json)) is still the v2 measurement at
-128 px: ONNX Runtime FP32 22.4 ms p50 against 35.7 ms for PyTorch. INT8 is 75% smaller but about 16× slower on that
-CPU and distorts the mask, so it is not used. It has not been re-measured for the 256 px v3 model. A first run gave
-84 ms for both runtimes, but repeat runs on the same laptop varied more than tenfold, so that figure is not
-reported as a result.
+128 px: ONNX Runtime FP32 22.4 ms p50 against 35.7 ms for PyTorch. It has not been re-measured for the 256 px v3
+model. A first run gave 84 ms for both runtimes, but repeat runs on the same laptop varied more than tenfold, so
+that figure is not reported as a result.
+
+That benchmark also found INT8 slower and its mask distorted, for the v2 model with a different quantisation
+recipe. The v3 browser model uses dynamic quantisation (weights only, activations at run time) and was checked on the
+whole test split instead: outline Dice 0.781 for both, and the int8 masks overlap the fp32 ones at Dice 0.970. In the
+browser on one laptop (4 threads), a slice took about 0.3 s after the model was loaded; this has not been measured
+across devices. The fp32 figures in [on_device_int8.json](reports/metrics/on_device_int8.json) come from the serving
+path on the explorer PNGs, so they can differ from the tables above by a slice or two.
 
 ## Run locally
 
 ```bash
 pip install -r requirements-serve.txt
+python scripts/build_browser_model.py     # int8 browser model -> web/public/model/ (needs models/serving/)
 cd web && npm ci && npm run build && cd ..
 uvicorn api.app:app --host 0.0.0.0 --port 8000
 # open http://localhost:8000
@@ -291,6 +307,7 @@ records are stored in Azure Table Storage. The image is built by GitHub Actions 
 ## Documents
 
 - [Model card](docs/MODEL_CARD.md)
+- [Product plan (local-first web app)](docs/PRODUCT_PLAN.md)
 - [Rebuild plan (3D glioma pipeline)](docs/REBUILD_PLAN.md)
 - [Validation notes](docs/CLINICAL_VALIDATION.md)
 - [CLAIM checklist](docs/CLAIM_CHECKLIST.md)

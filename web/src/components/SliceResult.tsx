@@ -158,7 +158,7 @@ export function SliceResult({ result, truthMaskUrl }: { result: SliceAnalysis; t
                 </>
               )}
             </dl>
-            <p className="small muted">Mask-based measurements depend on segmentation quality (test Dice 0.53) and on the spacing being correct.</p>
+            <p className="small muted">Mask-based measurements depend on segmentation quality (test Dice 0.78) and on the spacing being correct.</p>
           </div>
           <div className="panel">
             <h3>Model</h3>

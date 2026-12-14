@@ -15,6 +15,8 @@ cases/
 Machine-Learning-Projects/
 web/node_modules/
 web/dist/
+# Built inside the image from the verified checkpoint, never copied from a workstation.
+web/public/model/
 # Only evaluation metrics ship (read by /api/v2/evidence); figures and withdrawn material stay out.
 reports/*
 !reports/metrics/

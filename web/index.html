@@ -18,13 +18,7 @@
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>Sulcus — brain tumour MRI research prototype</title>
-    <script>
-      // Apply a saved theme before first paint to avoid a flash.
-      try {
-        var t = localStorage.getItem('sulcus.theme');
-        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
-      } catch (e) {}
-    </script>
+    <script src="./theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

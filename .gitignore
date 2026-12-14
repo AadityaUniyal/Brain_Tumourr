@@ -93,3 +93,7 @@ models/serving/
 models/archive/
 models/cv/
 models/cv_*/
+
+# In-browser engine: built from the serving bundle (scripts/build_browser_model.py) and by the image build
+web/public/model/
+web/public/ort/

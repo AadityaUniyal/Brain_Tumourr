@@ -15,6 +15,10 @@ const Evidence = lazy(() => import('./pages/Evidence'));
 const Upload = lazy(() => import('./pages/Upload'));
 const Admin = lazy(() => import('./pages/Admin'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+const HistoryList = lazy(() => import('./pages/History').then((m) => ({ default: m.HistoryList })));
+const HistoryDetail = lazy(() => import('./pages/History').then((m) => ({ default: m.HistoryDetail })));
+const HistoryReport = lazy(() => import('./pages/History').then((m) => ({ default: m.HistoryReport })));
+const Privacy = lazy(() => import('./pages/Privacy'));
 
 /** Shown inside the layout when a page throws while rendering (e.g. an unexpected API response shape). */
 function RouteError() {
@@ -42,6 +46,10 @@ export const routes: RouteObject[] = [
       { path: 'evidence', element: <Evidence /> },
       { path: 'upload', element: <Upload /> },
       { path: 'admin', element: <Admin /> },
+      { path: 'history', element: <HistoryList /> },
+      { path: 'history/:id', element: <HistoryDetail /> },
+      { path: 'history/:id/report', element: <HistoryReport /> },
+      { path: 'privacy', element: <Privacy /> },
       { path: '*', element: <NotFound /> },
         ],
       },
