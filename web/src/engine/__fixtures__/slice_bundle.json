@@ -1,0 +1,88 @@
+{
+ "model_id": "neurovision-dualhead-v3",
+ "model_file": "slice_int8.onnx",
+ "model_sha256": "8d695d3bf6556101b76dfabf52e198a2998d65d62a0dd12d9fc2d05d6be0cbce",
+ "checkpoint_sha256": "cbd1fcc78a12e18fbb5494eb32b99889e6a3c6fadaa057ce6d12d74e668bacf4",
+ "calibration_version": "v3.1 (out-of-fold calibration)",
+ "class_names": [
+  "Meningioma",
+  "Glioma",
+  "Pituitary"
+ ],
+ "input_size": [
+  256,
+  256
+ ],
+ "temperature": 0.95,
+ "q_hat_per_class": [
+  0.977625,
+  0.156689,
+  0.030037
+ ],
+ "coverage_target": 0.95,
+ "ood_threshold": 254.0116,
+ "confidence_threshold": 0.34,
+ "ln_eps": 9.999999747378752e-06,
+ "imagenet_mean": [
+  0.485,
+  0.456,
+  0.406
+ ],
+ "imagenet_std": [
+  0.229,
+  0.224,
+  0.225
+ ],
+ "model_bytes": 22600720,
+ "bin_file": "slice_bundle.bin",
+ "bin_bytes": 1585152,
+ "bin_sha256": "0da8870b5a1648eca1c31bb1bd5c3ec4c3447a67e572216b4782de99a823a255",
+ "layout": {
+  "w1": {
+   "offset": 0,
+   "shape": [
+    256,
+    512
+   ]
+  },
+  "b1": {
+   "offset": 131072,
+   "shape": [
+    256
+   ]
+  },
+  "ln_g": {
+   "offset": 131328,
+   "shape": [
+    256
+   ]
+  },
+  "ln_b": {
+   "offset": 131584,
+   "shape": [
+    256
+   ]
+  },
+  "w2": {
+   "offset": 131840,
+   "shape": [
+    3,
+    256
+   ]
+  },
+  "ood_means": {
+   "offset": 132608,
+   "shape": [
+    3,
+    512
+   ]
+  },
+  "ood_precision": {
+   "offset": 134144,
+   "shape": [
+    512,
+    512
+   ]
+  }
+ }
+}

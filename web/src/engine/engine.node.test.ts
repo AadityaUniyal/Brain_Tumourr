@@ -4,16 +4,16 @@
  * TypeScript post-processing alone: calibration, conformal set, OOD, mask, RANO. Network quantisation is measured
  * separately (reports/metrics/on_device_int8.json).
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { SliceAnalysis } from '../api/types';
 import { analyse, minMax, parseBundle, resizeArea, rgbaToGray, type BundleMeta } from './core';
 import { convexHull, minAreaRect, minAreaRectOfLargestComponent } from './rano';
 
+// Everything these tests read is committed: the calibration bundle in __fixtures__ is the one the server results
+// were produced with, so the tests run in CI, where the model files (built only inside the image) do not exist.
 const FIX = resolve(__dirname, '__fixtures__');
-const MODEL = resolve(__dirname, '../../public/model');
-const haveBundle = existsSync(resolve(MODEL, 'slice_bundle.bin'));
 
 function f16(buf: Buffer): Float32Array {
   const u = new Uint16Array(buf.buffer, buf.byteOffset, buf.byteLength / 2);
@@ -85,9 +85,9 @@ interface Fixture {
   server: Omit<SliceAnalysis, 'images'>;
 }
 
-describe.skipIf(!haveBundle)('post-processing matches the Python service on test slices', () => {
-  const meta = JSON.parse(readFileSync(resolve(MODEL, 'slice_bundle.json'), 'utf8')) as BundleMeta;
-  const bin = readFileSync(resolve(MODEL, 'slice_bundle.bin'));
+describe('post-processing matches the Python service on test slices', () => {
+  const meta = JSON.parse(readFileSync(resolve(FIX, 'slice_bundle.json'), 'utf8')) as BundleMeta;
+  const bin = readFileSync(resolve(FIX, 'slice_bundle.bin'));
   const bundle = parseBundle(meta, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
   const fixtures = JSON.parse(readFileSync(resolve(FIX, 'index.json'), 'utf8')) as Fixture[];
 

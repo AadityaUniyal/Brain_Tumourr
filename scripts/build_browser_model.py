@@ -7,8 +7,9 @@
 Needs numpy, onnx and onnxruntime only, so the image build runs it right after exporting the serving bundle.
 What quantisation costs on the test set is measured by scripts/quantize_for_browser.py.
 
---fixtures also writes raw fp32 network outputs for two test slices, with the Python service's own result, to
-web/src/engine/__fixtures__ so the TypeScript post-processing is tested against the server (needs the full stack).
+--fixtures also writes raw fp32 network outputs for two test slices, with the Python service's own result and a copy
+of the calibration bundle, to web/src/engine/__fixtures__ so the TypeScript post-processing is tested against the
+server (needs the full stack).
 """
 from __future__ import annotations
 
@@ -132,6 +133,10 @@ def main() -> int:
     print(f"browser model {model.stat().st_size / 1e6:.1f} MB, sha256 {bundle['model_sha256'][:12]}")
     if args.fixtures:
         print("fixtures", write_fixtures())
+        # The calibration bundle the fixtures were produced with (1.6 MB), so CI can run the parity tests without
+        # the model files, which are built only inside the image.
+        for name in ("slice_bundle.json", "slice_bundle.bin"):
+            (FIX / name).write_bytes((out / name).read_bytes())
     return 0
 
 
