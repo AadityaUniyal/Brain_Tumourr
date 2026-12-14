@@ -37,6 +37,8 @@ ENV/
 *.engine
 *.tflite
 # Allow small trained production weights
+# The measured in-browser int8 model: the image ships exactly this file (scripts/build_browser_model.py)
+!models/browser/slice_int8.onnx
 !models/multimodal_radiogenomics_net.pt
 # Production classifier (registered in models/model_registry.json, sha256-checked at image build)
 !models/checkpoints/neurovision_dualhead_best.pt

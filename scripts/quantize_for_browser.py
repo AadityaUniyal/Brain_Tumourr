@@ -7,9 +7,10 @@ same images, same calibration, same decision rule. Nothing is tuned on the test 
 how often the two models disagree and what that does to the test metrics.
 
 Output:
-  web/public/model/slice_int8.onnx          the browser model
-  reports/metrics/on_device_int8.json       the parity report
-scripts/build_browser_model.py makes the same int8 file plus the calibration, head and OOD files the browser also needs.
+  models/browser/slice_int8.onnx            the browser model (committed; the image ships exactly this file)
+  reports/metrics/on_device_int8.json       the parity report, with the hash of the file it measured
+scripts/build_browser_model.py adds the calibration, head and OOD files the browser also needs, and refuses an int8
+file whose hash is not the measured one.
 
 The image build re-exports and re-quantises the model, and different library versions round some int8 weights
 differently, so the file users download need not be byte-identical to a local build. To measure the deployed file
@@ -29,11 +30,10 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from scripts.build_browser_model import quantise  # noqa: E402
+from scripts.build_browser_model import MEASURED_MODEL, quantise  # noqa: E402
 from src.serving.slice_service import SliceService  # noqa: E402
 
 SERVING = ROOT / "models" / "serving"
-OUT_DIR = ROOT / "web" / "public" / "model"
 REPORT = ROOT / "reports" / "metrics" / "on_device_int8.json"
 
 
@@ -86,7 +86,7 @@ def main() -> int:
     if args.int8:
         dst = Path(args.int8)
     else:
-        dst = OUT_DIR / "slice_int8.onnx"
+        dst = MEASURED_MODEL
         quantise(src, dst)
 
     data = json.loads((ROOT / "reports/explorer/test_explorer.json").read_text(encoding="utf-8"))

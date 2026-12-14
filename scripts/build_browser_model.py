@@ -4,8 +4,13 @@
   <out>/slice_bundle.json   calibration and the layout of the binary file
   <out>/slice_bundle.bin    float32: Grad-CAM head (w1, b1, ln_g, ln_b, w2) and OOD statistics (means, precision)
 
+The int8 network is a committed artifact, models/browser/slice_int8.onnx, not rebuilt here: re-exporting and
+re-quantising with other library versions rounds some weights differently, and then the published parity figures
+(reports/metrics/on_device_int8.json, from scripts/quantize_for_browser.py) would describe a file nobody downloads.
+This script refuses a file whose SHA-256 is not the measured one. To change the browser model, run
+quantize_for_browser.py, which quantises, measures and records the new hash together.
+
 Needs numpy, onnx and onnxruntime only, so the image build runs it right after exporting the serving bundle.
-What quantisation costs on the test set is measured by scripts/quantize_for_browser.py.
 
 --fixtures also writes raw fp32 network outputs for two test slices, with the Python service's own result and a copy
 of the calibration bundle, to web/src/engine/__fixtures__ so the TypeScript post-processing is tested against the
@@ -24,6 +29,17 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 FIX = ROOT / "web" / "src" / "engine" / "__fixtures__"
+MEASURED_MODEL = ROOT / "models" / "browser" / "slice_int8.onnx"
+PARITY_REPORT = ROOT / "reports" / "metrics" / "on_device_int8.json"
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def measured_sha256() -> str:
+    """Hash of the int8 file the parity report was measured on."""
+    return json.loads(PARITY_REPORT.read_text(encoding="utf-8"))["model_sha256"]["int8"]
 
 
 def quantise(src: Path, dst: Path) -> None:
@@ -57,7 +73,7 @@ def write_bundle(serving: Path, out: Path, model: Path) -> dict:
     bundle = {
         "model_id": manifest["model_id"],
         "model_file": model.name,
-        "model_sha256": hashlib.sha256(model.read_bytes()).hexdigest(),
+        "model_sha256": sha256(model),
         "checkpoint_sha256": manifest["checkpoint_sha256"],
         "calibration_version": cal.get("version"),
         "class_names": names,
@@ -120,11 +136,21 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--serving", default=str(ROOT / "models" / "serving"))
     ap.add_argument("--out", default=str(ROOT / "web" / "public" / "model"))
+    ap.add_argument("--int8", default=str(MEASURED_MODEL), help="the measured int8 network to ship")
     ap.add_argument("--fixtures", action="store_true")
     args = ap.parse_args()
-    serving, out = Path(args.serving), Path(args.out)
+    serving, out, src = Path(args.serving), Path(args.out), Path(args.int8)
+    if not src.exists():
+        print(f"{src} is missing; run scripts/quantize_for_browser.py to make and measure it", file=sys.stderr)
+        return 1
+    if sha256(src) != measured_sha256():
+        print(f"{src} (sha256 {sha256(src)[:12]}) is not the file {PARITY_REPORT.name} was measured on "
+              f"({measured_sha256()[:12]}); measure it first: python scripts/quantize_for_browser.py --int8 {src}",
+              file=sys.stderr)
+        return 1
+    out.mkdir(parents=True, exist_ok=True)
     model = out / "slice_int8.onnx"
-    quantise(serving / "slice_model.onnx", model)
+    model.write_bytes(src.read_bytes())
     bundle = write_bundle(serving, out, model)
     # Served pre-compressed (api/app.py picks the .gz when the browser accepts gzip): compressing 24 MB per request
     # on a half-vCPU container would be slow.

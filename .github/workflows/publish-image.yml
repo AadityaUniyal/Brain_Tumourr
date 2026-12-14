@@ -16,6 +16,7 @@ on:
       - scripts/export_serving_bundle.py
       - scripts/build_browser_model.py
       - models/checkpoints/**
+      - models/browser/**
       - models/model_registry.json
       - reports/metrics/**
       - reports/explorer/**

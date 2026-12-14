@@ -26,11 +26,16 @@ COPY models/checkpoints/neurovision_dualhead_best.pt models/checkpoints/neurovis
 COPY src/__init__.py src/__init__.py
 COPY src/models/ src/models/
 COPY src/serving/__init__.py src/serving/gradcam.py src/serving/
-COPY scripts/export_serving_bundle.py scripts/build_browser_model.py scripts/
+COPY scripts/export_serving_bundle.py scripts/
 # Refuse to build from a checkpoint that does not match the registry.
 RUN python -c "import hashlib, json, sys; m = json.load(open('models/model_registry.json'))['active_production_models'][0]; h = hashlib.sha256(open(m['checkpoint_relpath'], 'rb').read()).hexdigest(); sys.exit(0 if h == m['sha256'] else 'checkpoint sha256 mismatch: ' + h)"
 RUN python scripts/export_serving_bundle.py
-# The on-device (browser) copy: int8 network, calibration, Grad-CAM head and OOD statistics, plus .gz copies.
+# The on-device (browser) copy: the measured int8 network, calibration, Grad-CAM head and OOD statistics, plus .gz copies.
+# Copied after the export so that changing them does not redo it. The build refuses an int8 file whose hash is not the
+# one in the parity report.
+COPY scripts/build_browser_model.py scripts/
+COPY models/browser/slice_int8.onnx models/browser/
+COPY reports/metrics/on_device_int8.json reports/metrics/
 RUN python scripts/build_browser_model.py --serving models/serving --out /app/web_model
 
 # ------------------------------------------------------------------------------------------------------ runtime

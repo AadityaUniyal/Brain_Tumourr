@@ -237,7 +237,7 @@ mistakes is unmeasured.
 | DualHead network | ResNet-34 encoder plus an attention-gated U-Net decoder: class and mask from one pass. | [dual_head_net.py](src/models/dual_head_net.py) |
 | Safety layer | Temperature scaling, Mondrian conformal sets, Mahalanobis OOD, selective answering | [slice_service.py](src/serving/slice_service.py) |
 | Serving | ONNX Runtime, torch-free image, FastAPI. A parity script replays the test split through the production service. | [api/](api/), [verify_serving_parity.py](scripts/verify_serving_parity.py) |
-| On-device engine | Int8 model on onnxruntime-web (WASM, multi-threaded when the page is cross-origin isolated) in a Web Worker. The model file is checked against its SHA-256 before use. Pre- and post-processing ported to TypeScript and tested against fixtures produced by the Python service (resize, normalisation, calibration, conformal set, Mahalanobis, mask, RANO). | [web/src/engine/](web/src/engine/), [build_browser_model.py](scripts/build_browser_model.py), [quantize_for_browser.py](scripts/quantize_for_browser.py) |
+| On-device engine | Int8 model on onnxruntime-web (WASM, multi-threaded when the page is cross-origin isolated) in a Web Worker. The model file is checked against its SHA-256 before use. The int8 file is committed ([models/browser/](models/browser/)) and the image build refuses any file whose hash differs from the one the parity report measured. Pre- and post-processing ported to TypeScript and tested against fixtures produced by the Python service (resize, normalisation, calibration, conformal set, Mahalanobis, mask, RANO). | [web/src/engine/](web/src/engine/), [build_browser_model.py](scripts/build_browser_model.py), [quantize_for_browser.py](scripts/quantize_for_browser.py) |
 | Frontend | React + Vite installable web app: PACS viewer, scrollytelling walkthrough, test-set atlas, on-device history and reports | [web/](web/) |
 | Server hardening | CSP without inline scripts, HSTS, COOP/COEP, nosniff, no referrer; per-IP sliding-window rate limit on the analysis routes (429 with Retry-After); large model files served precompressed | [app.py](api/app.py), [ratelimit.py](api/ratelimit.py), [test_security.py](tests/test_security.py) |
 | Robustness | Simulated bias field, Rician noise and motion artefacts | [physics_robustness_results.json](reports/metrics/physics_robustness_results.json) |
@@ -264,7 +264,7 @@ path on the explorer PNGs, so they can differ from the tables above by a slice o
 
 ```bash
 pip install -r requirements-serve.txt
-python scripts/build_browser_model.py     # int8 browser model -> web/public/model/ (needs models/serving/)
+python scripts/build_browser_model.py     # measured int8 model + calibration -> web/public/model/ (needs models/serving/)
 cd web && npm ci && npm run build && cd ..
 uvicorn api.app:app --host 0.0.0.0 --port 8000
 # open http://localhost:8000
