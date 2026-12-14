@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { api } from '../api/client';
 import type { Evidence, Explorer, MetricCI } from '../api/types';
 import { ContactSheet } from '../components/ContactSheet';
@@ -9,7 +9,9 @@ import { PrivateByDesign } from '../components/PrivateByDesign';
 import { ScanSequence, type SequenceSource } from '../components/ScanSequence';
 import { CountUp } from '../components/CountUp';
 import { errorMessage } from '../api/client';
-import { isScanFile, useDropTarget } from '../lib/liveDrop';
+import { isScanFile, parkFile, useDropTarget } from '../lib/liveDrop';
+import { analyseOnDevice, canRunOnDevice, engineSupported, useEngine } from '../engine/client';
+import { historyEnabled, preferredWhere, saveAnalysis } from '../lib/workspace';
 import { Progress } from '../components/Progress';
 import { pct } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
@@ -124,25 +126,39 @@ export default function Home() {
     };
   }, [ex]);
 
-  const runOwn = useCallback(async (f: File) => {
-    if (!isScanFile(f)) {
-      setSeqErr('That file type is not supported: use PNG, JPG, DICOM, NIfTI or MAT.');
-      return;
-    }
-    own.current = true;
-    setSeqBusy(true);
-    setSeqErr(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    const t0 = performance.now();
-    try {
-      const analysis = await api.analyzeSlice(f, f.name);
-      setSeq({ analysis, tag: f.name.length > 28 ? `${f.name.slice(0, 25)}…` : f.name, truth: null, ms: Math.round(performance.now() - t0) });
-    } catch (e) {
-      setSeqErr(errorMessage(e));
-    } finally {
-      setSeqBusy(false);
-    }
-  }, []);
+  const navigate = useNavigate();
+  const engine = useEngine();
+  const runOwn = useCallback(
+    async (f: File) => {
+      if (!isScanFile(f)) {
+        setSeqErr('That file type is not supported: use PNG, JPG, DICOM, NIfTI or MAT.');
+        return;
+      }
+      // The landing page only ever analyses a scan here, in this browser. Anything else (DICOM, NIfTI, MAT, a browser
+      // that cannot run the model, or a visitor who chose the server) goes to Slice analysis, which shows where it runs
+      // and asks before uploading.
+      if (preferredWhere() !== 'device' || !engineSupported() || !canRunOnDevice(f)) {
+        parkFile(f);
+        navigate('/slice', { viewTransition: true });
+        return;
+      }
+      own.current = true;
+      setSeqBusy(true);
+      setSeqErr(null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      try {
+        const out = await analyseOnDevice(f, { pixelSpacingMm: 0.8 });
+        const ms = Math.round(out.timings.decodeMs + out.timings.inferMs + out.timings.postMs);
+        setSeq({ analysis: out.result, tag: f.name.length > 28 ? `${f.name.slice(0, 25)}…` : f.name, truth: null, ms, where: 'device' });
+        if (historyEnabled()) void saveAnalysis({ name: f.name, where: 'device', ms, result: out.result }).catch(() => undefined);
+      } catch (e) {
+        setSeqErr(errorMessage(e));
+      } finally {
+        setSeqBusy(false);
+      }
+    },
+    [navigate],
+  );
   useDropTarget((f) => void runOwn(f));
 
   return (
@@ -153,6 +169,13 @@ export default function Home() {
         confidence={cal?.confidence_threshold}
         onFile={(f) => void runOwn(f)}
         busy={seqBusy}
+        busyLabel={
+          engine.status === 'loading'
+            ? engine.total
+              ? `DOWNLOADING THE MODEL · ${Math.round((engine.loaded / engine.total) * 100)}%`
+              : 'DOWNLOADING THE MODEL…'
+            : 'RUNNING ON THIS DEVICE…'
+        }
         error={seqErr}
       />
 

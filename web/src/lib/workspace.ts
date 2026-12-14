@@ -7,6 +7,23 @@ import type { SliceAnalysis } from '../api/types';
 
 export type Where = 'device' | 'server';
 
+const WHERE_KEY = 'sulcus.where';
+/** Where the visitor chose to run analyses of their own scans: this device unless they picked the server. */
+export function preferredWhere(): Where {
+  try {
+    return localStorage.getItem(WHERE_KEY) === 'server' ? 'server' : 'device';
+  } catch {
+    return 'device';
+  }
+}
+export function setPreferredWhere(w: Where): void {
+  try {
+    localStorage.setItem(WHERE_KEY, w);
+  } catch {
+    // private mode: the choice lasts for this page
+  }
+}
+
 export interface SavedAnalysis {
   id: string;
   createdAt: number;

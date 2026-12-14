@@ -20,6 +20,8 @@ export interface SequenceSource {
   /** Expert label when known (held-out slices); null for a dropped scan. */
   truth: string | null;
   ms: number | null;
+  /** Where the network ran: the held-out slices run on the server, a visitor's scan in their browser. */
+  where?: 'device' | 'server';
 }
 
 /** Scroll ranges of the six stages, as fractions of the pinned section. */
@@ -232,6 +234,7 @@ export function ScanSequence({
   confidence,
   onFile,
   busy,
+  busyLabel = 'RUNNING YOUR SCAN…',
   error,
 }: {
   source: SequenceSource | null;
@@ -239,6 +242,7 @@ export function ScanSequence({
   confidence?: number;
   onFile: (f: File) => void;
   busy: boolean;
+  busyLabel?: string;
   error: string | null;
 }) {
   const root = useRef<HTMLElement>(null);
@@ -402,13 +406,13 @@ export function ScanSequence({
               GRID {grid}×{grid}
             </span>
             <span className="seq__hud seq__hud--br mono">
-              ONNX · CPU
+              {source?.where === 'device' ? 'INT8 · THIS DEVICE' : 'ONNX · CPU'}
               <br />
               {source?.ms != null ? `${source.ms} MS` : 'LIVE'}
             </span>
             {(busy || !ready) && (
               <span className="seq__busy mono">
-                <i /> {busy ? 'RUNNING YOUR SCAN…' : 'LOADING…'}
+                <i /> {busy ? busyLabel : 'LOADING…'}
               </span>
             )}
             {a && (
@@ -489,7 +493,7 @@ export function ScanSequence({
           <button type="button" className="btn btn--primary btn--large" onClick={() => fileRef.current?.click()} disabled={busy}>
             {busy ? 'Running…' : 'Run it on your scan'} <span className="arrow" aria-hidden="true">↑</span>
           </button>
-          <span className="small muted">or drop / paste one anywhere · runs live, not stored</span>
+          <span className="small muted">or drop / paste one anywhere · PNG and JPEG run in your browser, never uploaded</span>
           <Link to="/slice" className="small" viewTransition>
             Full workbench →
           </Link>

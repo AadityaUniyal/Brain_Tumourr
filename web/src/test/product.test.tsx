@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
 import type { OnDeviceEvidence as OnDevice } from '../api/types';
 import { OnDeviceEvidence } from '../components/OnDeviceEvidence';
-import { clearAnalyses } from '../lib/workspace';
+import { clearAnalyses, listAnalyses } from '../lib/workspace';
 import { meta, sliceResult } from './fixtures';
 import { renderRoute, stubFetch } from './utils';
 
@@ -166,5 +166,36 @@ describe('on-device evidence', () => {
     render(<OnDeviceEvidence d={{ ...d, served_model_sha256: 'b'.repeat(64), served_is_measured: false }} />);
     expect(screen.getByText(/This deployment serves a different build \(bbbbbbbbbbbb…\)/)).toBeInTheDocument();
     expect(screen.queryByText(/serves exactly that file/)).toBeNull();
+  });
+});
+
+describe('landing page', () => {
+  it('runs a dropped PNG on the device and replays the sequence on it, uploading nothing', async () => {
+    stubMeta();
+    vi.stubGlobal('scrollTo', vi.fn());
+    const server = vi.spyOn(api, 'analyzeSlice');
+    engine.analyseOnDevice.mockResolvedValue({ result: sliceResult(false), timings: { decodeMs: 5, inferMs: 300, postMs: 40 }, info: engine.info });
+    renderRoute('/');
+    expect(await screen.findByRole('heading', { level: 1, name: /knows when to say/ })).toBeInTheDocument();
+    fireEvent.drop(document.body, { dataTransfer: { types: ['Files'], files: [new File(['x'], 'brain.png', { type: 'image/png' })] } });
+    expect(await screen.findByText(/YOUR SCAN/)).toBeInTheDocument();
+    expect(screen.getByText(/INT8 · THIS DEVICE/)).toBeInTheDocument();
+    expect(screen.getByText(/345 MS/)).toBeInTheDocument();
+    expect(screen.getByText('It hands it over.')).toBeInTheDocument(); // an abstention is a hand-over, never an answer
+    expect(engine.analyseOnDevice).toHaveBeenCalledTimes(1);
+    expect(server).not.toHaveBeenCalled();
+    await waitFor(async () => expect((await listAnalyses()).map((a) => [a.name, a.where])).toEqual([['brain.png', 'device']]));
+  });
+
+  it('sends a DICOM dropped on the landing page to Slice analysis, which asks before uploading', async () => {
+    stubMeta();
+    vi.stubGlobal('scrollTo', vi.fn());
+    const server = vi.spyOn(api, 'analyzeSlice');
+    renderRoute('/');
+    expect(await screen.findByRole('heading', { level: 1, name: /knows when to say/ })).toBeInTheDocument();
+    fireEvent.drop(document.body, { dataTransfer: { types: ['Files'], files: [new File(['x'], 'IM0001.dcm')] } });
+    expect(await screen.findByRole('heading', { name: 'Send IM0001.dcm to the server?' })).toBeInTheDocument();
+    expect(server).not.toHaveBeenCalled();
+    expect(engine.analyseOnDevice).not.toHaveBeenCalled();
   });
 });

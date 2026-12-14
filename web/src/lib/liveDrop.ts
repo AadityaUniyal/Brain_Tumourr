@@ -29,6 +29,11 @@ export function deliverFile(file: File): boolean {
   return false;
 }
 
+/** Park a file for Slice analysis, which takes it on opening (the caller navigates there). */
+export function parkFile(file: File): void {
+  pending = file;
+}
+
 export function takePendingFile(): File | null {
   const f = pending;
   pending = null;

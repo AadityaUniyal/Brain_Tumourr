@@ -49,22 +49,21 @@ describe('live drop', () => {
 });
 
 describe('landing sequence', () => {
-  it('replays on a scan dropped on the landing page, using the live analysis', async () => {
+  it('never uploads from the landing page: where the browser cannot run the model, the scan goes to Slice analysis', async () => {
+    // jsdom has no OffscreenCanvas, so this is the "cannot run on the device" case; Slice analysis then says it runs on the server.
     stubFetch((url) => (url.pathname === '/api/v2/meta' ? { status: 200, body: meta } : undefined));
     vi.stubGlobal('scrollTo', vi.fn());
-    const analyze = vi.spyOn(api, 'analyzeSlice').mockResolvedValue(sliceResult(false));
+    const analyze = vi.spyOn(api, 'analyzeSlice').mockResolvedValue(sliceResult(true));
     renderRoute('/');
     expect(await screen.findByRole('heading', { level: 1, name: /knows when to say/ })).toBeInTheDocument();
     const file = new File(['x'], 'brain.png', { type: 'image/png' });
     act(() => {
       fireEvent.drop(document.body, { dataTransfer: { types: ['Files'], files: [file] } });
     });
-    expect(await screen.findByText(/YOUR SCAN/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Slice analysis' })).toBeInTheDocument();
+    expect(await screen.findByText('Ran on the server')).toBeInTheDocument();
     expect(analyze).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/brain\.png/)).toBeInTheDocument();
-    // an abstention is shown as a hand-over, never as an answer
-    expect(screen.getByText('It hands it over.')).toBeInTheDocument();
-    expect(screen.getByText(/ABSTAIN → HUMAN/)).toBeInTheDocument();
+    expect(screen.queryByText(/YOUR SCAN/)).toBeNull();
     analyze.mockRestore();
   });
 });

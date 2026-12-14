@@ -7,17 +7,11 @@ import { SliceResult } from '../components/SliceResult';
 import { ErrorBlock, Loading } from '../components/Status';
 import { RunsOn, Provenance, type Ran } from '../components/RunsOn';
 import { analyseOnDevice, canRunOnDevice, engineSupported, useEngine } from '../engine/client';
-import { historyEnabled, saveAnalysis, type Where } from '../lib/workspace';
+import { historyEnabled, preferredWhere, saveAnalysis, setPreferredWhere, type Where } from '../lib/workspace';
 import { useTitle } from '../lib/useTitle';
 
-const WHERE_KEY = 'sulcus.where';
 function initialWhere(): Where {
-  if (!engineSupported()) return 'server';
-  try {
-    return localStorage.getItem(WHERE_KEY) === 'server' ? 'server' : 'device';
-  } catch {
-    return 'device';
-  }
+  return engineSupported() ? preferredWhere() : 'server';
 }
 
 const SAMPLES = [
@@ -52,11 +46,7 @@ export default function Slice() {
   const engine = useEngine();
   const setWhere = (w: Where) => {
     setWhereState(w);
-    try {
-      localStorage.setItem(WHERE_KEY, w);
-    } catch {
-      // private mode: the choice lasts for this page
-    }
+    setPreferredWhere(w);
   };
   const fileRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
