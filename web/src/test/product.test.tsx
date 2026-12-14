@@ -1,6 +1,8 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
+import type { OnDeviceEvidence as OnDevice } from '../api/types';
+import { OnDeviceEvidence } from '../components/OnDeviceEvidence';
 import { clearAnalyses } from '../lib/workspace';
 import { meta, sliceResult } from './fixtures';
 import { renderRoute, stubFetch } from './utils';
@@ -138,5 +140,31 @@ describe('privacy page', () => {
     expect(screen.getByRole('heading', { name: 'On this device' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'On the server' })).toBeInTheDocument();
     expect(screen.getByText(/No request carries the image or the result/)).toBeInTheDocument();
+  });
+});
+
+describe('on-device evidence', () => {
+  const m = { accuracy: 0.91, answered: 0.89, accuracy_when_answered: 0.96, conformal_coverage: 0.94, mean_dice: 0.78, ood_flagged: 0.05 };
+  const d: OnDevice = {
+    method: 'quantize_dynamic',
+    size_mb: { fp32: 89.6, int8: 22.6 },
+    agreement: { same_label: 0.987, same_answer_or_abstain: 0.962, same_conformal_set: 0.97, same_ood_flag: 0.98, max_prob_diff_median: 0, max_prob_diff_p95: 0.04, mask_dice_vs_fp32_mean: 0.97 },
+    test_metrics: { fp32: m, int8: m },
+    n_slices: 474,
+    n_disagreements: 21,
+    new_wrong_answers: 2,
+    new_abstentions: 12,
+    model_sha256: 'a'.repeat(64),
+  };
+
+  it('says when the deployment serves exactly the measured file', () => {
+    render(<OnDeviceEvidence d={{ ...d, served_model_sha256: d.model_sha256, served_is_measured: true }} />);
+    expect(screen.getByText(/This deployment serves exactly that file/)).toBeInTheDocument();
+  });
+
+  it('warns when the deployment serves a different build', () => {
+    render(<OnDeviceEvidence d={{ ...d, served_model_sha256: 'b'.repeat(64), served_is_measured: false }} />);
+    expect(screen.getByText(/This deployment serves a different build \(bbbbbbbbbbbb…\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/serves exactly that file/)).toBeNull();
   });
 });

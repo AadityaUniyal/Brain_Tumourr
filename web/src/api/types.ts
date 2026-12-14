@@ -168,6 +168,9 @@ export interface OnDeviceEvidence {
   new_wrong_answers: number;
   new_abstentions: number;
   model_sha256: string;
+  /** Hash of the int8 file this deployment serves; null when no browser model is deployed. */
+  served_model_sha256?: string | null;
+  served_is_measured?: boolean | null;
 }
 
 export interface SliceAnalysis {

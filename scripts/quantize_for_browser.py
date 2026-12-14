@@ -10,13 +10,18 @@ Output:
   web/public/model/slice_int8.onnx          the browser model
   reports/metrics/on_device_int8.json       the parity report
 scripts/build_browser_model.py makes the same int8 file plus the calibration, head and OOD files the browser also needs.
+
+The image build re-exports and re-quantises the model, and different library versions round some int8 weights
+differently, so the file users download need not be byte-identical to a local build. To measure the deployed file
+itself, download it and pass it with --int8 (it is then evaluated as is, not rebuilt):
+  python scripts/quantize_for_browser.py --int8 path/to/slice_int8.onnx
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import sys
-import time
 from pathlib import Path
 
 import numpy as np
@@ -42,14 +47,9 @@ def _dice(a: np.ndarray, b: np.ndarray) -> float:
     return 1.0 if denom == 0 else float(2.0 * (a & b).sum() / denom)
 
 
-def run_all(svc: SliceService, images: np.ndarray, native: list) -> tuple[list, float]:
-    outs, t = [], []
-    for img, size in zip(images, native):
-        t0 = time.perf_counter()
-        r = svc.analyze_model_grid(img.astype(np.float32) / 255.0, tuple(size))
-        t.append((time.perf_counter() - t0) * 1000)
-        outs.append(r)
-    return outs, float(np.median(t))
+def run_all(svc: SliceService, images: np.ndarray, native: list) -> list:
+    # No timings: on a shared laptop they varied too much to report (see README, Latency).
+    return [svc.analyze_model_grid(img.astype(np.float32) / 255.0, tuple(size)) for img, size in zip(images, native)]
 
 
 def summarise(outs, records, gt_masks) -> dict:
@@ -79,9 +79,15 @@ def summarise(outs, records, gt_masks) -> dict:
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--int8", help="evaluate this int8 model as is (for example the deployed file) instead of building one")
+    args = ap.parse_args()
     src = SERVING / "slice_model.onnx"
-    dst = OUT_DIR / "slice_int8.onnx"
-    quantise(src, dst)
+    if args.int8:
+        dst = Path(args.int8)
+    else:
+        dst = OUT_DIR / "slice_int8.onnx"
+        quantise(src, dst)
 
     data = json.loads((ROOT / "reports/explorer/test_explorer.json").read_text(encoding="utf-8"))
     records = data["records"]
@@ -97,8 +103,8 @@ def main() -> int:
     opts.intra_op_num_threads = 2
     int8.session = ort.InferenceSession(str(dst), opts, providers=["CPUExecutionProvider"])
 
-    out32, t32 = run_all(fp32, images, native)
-    out8, t8 = run_all(int8, images, native)
+    out32 = run_all(fp32, images, native)
+    out8 = run_all(int8, images, native)
     m32, masks32 = summarise(out32, records, gt)
     m8, masks8 = summarise(out8, records, gt)
 
@@ -118,10 +124,11 @@ def main() -> int:
 
     report = {
         "description": "Dynamic int8 quantisation of the v3 serving model for in-browser inference, compared with "
-                       "the fp32 server model on the 474 held-out test slices (same images, same v3.1 calibration).",
+                       "the fp32 server model on the 474 held-out test slices (same images, same v3.1 calibration)."
+                       + (" Measured on a given int8 file (--int8), such as the one the live deployment serves at "
+                          "/model/slice_int8.onnx, evaluated as is." if args.int8 else " Measured on a local build."),
         "method": "onnxruntime.quantization.quantize_dynamic, weights uint8 per-tensor; activations quantised at run time",
         "size_mb": {"fp32": round(src.stat().st_size / 1e6, 1), "int8": round(dst.stat().st_size / 1e6, 1)},
-        "cpu_median_ms_server_python": {"fp32": round(t32, 1), "int8": round(t8, 1)},
         "agreement": {
             "same_label": round(float(same_label), 4),
             "same_answer_or_abstain": round(float(same_decision), 4),
@@ -136,7 +143,7 @@ def main() -> int:
         "model_sha256": {"fp32": _sha(src), "int8": _sha(dst)},
     }
     REPORT.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(json.dumps({k: report[k] for k in ("size_mb", "cpu_median_ms_server_python", "agreement", "test_metrics")}, indent=2))
+    print(json.dumps({k: report[k] for k in ("size_mb", "agreement", "test_metrics")}, indent=2))
     print("disagreements:", len(flips))
     return 0
 

@@ -40,8 +40,8 @@ export function PrivateByDesign({ d }: { d: OnDeviceEvidence | null | undefined 
             <span>int8 model, downloaded once, checked by SHA-256</span>
           </li>
           <li>
-            <strong>{d ? pct(d.agreement.same_label) : '98.7%'}</strong>
-            <span>same answer as the server model on {d?.n_slices ?? 474} test slices</span>
+            <strong>{d ? pct(d.agreement.same_label) : '98.9%'}</strong>
+            <span>same top class as the server model on {d?.n_slices ?? 474} test slices</span>
           </li>
           <li>
             <strong>Offline</strong>

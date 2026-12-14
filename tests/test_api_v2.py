@@ -291,3 +291,21 @@ def test_evidence_reports_where_outlines_fail():
     for t in sf["fix_trials"]:  # each trial compares the same contrast bins, and its verdict matches its flag
         assert [r["name"] for r in t["by_contrast"]] == names == [r["name"] for r in t["baseline_by_contrast"]]
         assert t["verdict"].startswith("Kept" if t["kept"] else "Rejected")
+
+
+def test_on_device_evidence_says_whether_the_served_browser_model_is_the_measured_one(tmp_path, monkeypatch):
+    from api.routes import v2
+
+    measured = json.loads((ROOT / "reports" / "metrics" / "on_device_int8.json").read_text())["model_sha256"]["int8"]
+    monkeypatch.setenv("WEB_DIST_DIR", str(tmp_path))
+    d = v2._on_device_evidence()
+    assert d["served_model_sha256"] is None and d["served_is_measured"] is None  # no browser model deployed
+
+    (tmp_path / "model").mkdir()
+    bundle = tmp_path / "model" / "slice_bundle.json"
+    bundle.write_text(json.dumps({"model_sha256": measured}))
+    d = v2._on_device_evidence()
+    assert d["served_is_measured"] is True and d["model_sha256"] == measured
+
+    bundle.write_text(json.dumps({"model_sha256": "0" * 64}))
+    assert v2._on_device_evidence()["served_is_measured"] is False

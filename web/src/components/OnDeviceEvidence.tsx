@@ -51,8 +51,15 @@ export function OnDeviceEvidence({ d }: { d: T }) {
           <strong>{d.new_wrong_answers}</strong> wrongly where the server would have abstained.
         </li>
         <li className="muted">
-          Method: {d.method}. Measured on a build of the model with hash {shortHash(d.model_sha256)}; the deployed copy is rebuilt from the
-          same verified checkpoint during the image build, its hash is shown with every result, and the browser checks it before use.
+          Method: {d.method}. Measured on the int8 file with hash {shortHash(d.model_sha256)}.{' '}
+          {d.served_is_measured === true &&
+            'This deployment serves exactly that file; the browser checks the hash before use, and it is shown with every result.'}
+          {d.served_is_measured === false && (
+            <>
+              <strong>This deployment serves a different build ({shortHash(d.served_model_sha256)})</strong>, re-made from the same
+              checkpoint with other library versions, so these figures are for the measured file and have not been repeated for this one.
+            </>
+          )}
         </li>
       </ul>
     </section>

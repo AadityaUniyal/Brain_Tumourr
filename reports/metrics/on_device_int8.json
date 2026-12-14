@@ -1,22 +1,18 @@
 {
-  "description": "Dynamic int8 quantisation of the v3 serving model for in-browser inference, compared with the fp32 server model on the 474 held-out test slices (same images, same v3.1 calibration).",
+  "description": "Dynamic int8 quantisation of the v3 serving model for in-browser inference, compared with the fp32 server model on the 474 held-out test slices (same images, same v3.1 calibration). Measured on a given int8 file (--int8), such as the one the live deployment serves at /model/slice_int8.onnx, evaluated as is.",
   "method": "onnxruntime.quantization.quantize_dynamic, weights uint8 per-tensor; activations quantised at run time",
   "size_mb": {
     "fp32": 89.6,
     "int8": 22.6
   },
-  "cpu_median_ms_server_python": {
-    "fp32": 153.5,
-    "int8": 124.3
-  },
   "agreement": {
-    "same_label": 0.9873,
-    "same_answer_or_abstain": 0.962,
-    "same_conformal_set": 0.9705,
+    "same_label": 0.9895,
+    "same_answer_or_abstain": 0.9641,
+    "same_conformal_set": 0.9747,
     "same_ood_flag": 0.981,
     "max_prob_diff_median": 0.0002,
-    "max_prob_diff_p95": 0.0391,
-    "mask_dice_vs_fp32_mean": 0.9695
+    "max_prob_diff_p95": 0.0353,
+    "mask_dice_vs_fp32_mean": 0.9696
   },
   "test_metrics": {
     "fp32": {
@@ -28,10 +24,10 @@
       "ood_flagged": 0.0527
     },
     "int8": {
-      "accuracy": 0.9156,
-      "answered": 0.8776,
-      "accuracy_when_answered": 0.9567,
-      "conformal_coverage": 0.943,
+      "accuracy": 0.9135,
+      "answered": 0.8797,
+      "accuracy_when_answered": 0.9568,
+      "conformal_coverage": 0.9409,
       "mean_dice": 0.7807,
       "ood_flagged": 0.0633
     }
@@ -150,14 +146,6 @@
       "int8_accepted": false
     },
     {
-      "id": 318,
-      "truth": "Glioma",
-      "fp32": "Glioma",
-      "int8": "Glioma",
-      "fp32_accepted": true,
-      "int8_accepted": false
-    },
-    {
       "id": 392,
       "truth": "Meningioma",
       "fp32": "Meningioma",
@@ -175,14 +163,6 @@
     },
     {
       "id": 416,
-      "truth": "Glioma",
-      "fp32": "Meningioma",
-      "int8": "Glioma",
-      "fp32_accepted": false,
-      "int8_accepted": false
-    },
-    {
-      "id": 417,
       "truth": "Glioma",
       "fp32": "Meningioma",
       "int8": "Glioma",
@@ -208,6 +188,6 @@
   ],
   "model_sha256": {
     "fp32": "612f2e60ea708e6e158ef7813c3755a217a096c5e54580abcbc2208c69c60d41",
-    "int8": "8d695d3bf6556101b76dfabf52e198a2998d65d62a0dd12d9fc2d05d6be0cbce"
+    "int8": "d1976abb1f3155ff1d17051b6b6164acfd1da70e85bb1a1353af5e46c083331d"
   }
 }

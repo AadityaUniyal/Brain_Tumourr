@@ -44,7 +44,7 @@ The privacy claim becomes checkable: in on-device mode the network tab shows no 
 
 | # | Piece | Done when | Measure | Status |
 |---|---|---|---|---|
-| 1 | Int8 browser model + parity report | Quantised model agrees with the fp32 server on the 474 test slices | Label / decision / set agreement, test metrics both ways, size | Done (2026-12-14): [on_device_int8.json](../reports/metrics/on_device_int8.json); same label 98.7%, same decision 96.2%, 22.6 MB |
+| 1 | Int8 browser model + parity report | Quantised model agrees with the fp32 server on the 474 test slices | Label / decision / set agreement, test metrics both ways, size | Done (2026-12-14): [on_device_int8.json](../reports/metrics/on_device_int8.json); measured on the deployed file: same label 98.9%, same decision 96.4%, 22.6 MB |
 | 2 | On-device engine in TypeScript | Same output shape as the server, unit-tested against server outputs | Max prob difference, mask agreement on samples | Done: [web/src/engine/](../web/src/engine/), parity tests on two test slices and four resize cases |
 | 3 | Privacy-first Slice analysis | PNG/JPG run on device by default; other formats ask before uploading | Zero image bytes sent in on-device mode | Done: no POST requests in on-device mode (checked in Chromium with Playwright) |
 | 4 | Workspace | Every analysis saved on the device; reopen, compare, delete all | Works offline; one-click "erase everything" | Done except comparison: history, notes, delete, erase everything, can be switched off |

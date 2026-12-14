@@ -195,6 +195,8 @@ def _on_device_evidence() -> Optional[Dict[str, Any]]:
     if not r:
         return None
     flips = r.get("disagreements", [])
+    bundle = _read_json(Path(os.getenv("WEB_DIST_DIR", str(ROOT / "web" / "dist"))) / "model" / "slice_bundle.json")
+    served = bundle.get("model_sha256") if bundle else None
     return {
         "method": r["method"],
         "size_mb": r["size_mb"],
@@ -206,6 +208,10 @@ def _on_device_evidence() -> Optional[Dict[str, Any]]:
         "new_wrong_answers": sum(1 for f in flips if f["int8_accepted"] and not f["fp32_accepted"] and f["int8"] != f["truth"]),
         "new_abstentions": sum(1 for f in flips if f["fp32_accepted"] and not f["int8_accepted"]),
         "model_sha256": r["model_sha256"]["int8"],
+        # The file this deployment actually serves to browsers. The image build re-exports and re-quantises the model,
+        # and other library versions can round some weights differently, so say whether it is the measured file.
+        "served_model_sha256": served,
+        "served_is_measured": None if served is None else served == r["model_sha256"]["int8"],
     }
 
 
