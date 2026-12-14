@@ -181,9 +181,9 @@ export function Layout() {
       {isMock && <MockPanel />}
       <div className={`dropveil ${dragging ? 'is-on' : ''}`} aria-hidden="true">
         <div className="dropveil__frame">
-          <span className="dropveil__k mono">LIVE MODEL · ONNX · AZURE</span>
+          <span className="dropveil__k mono">LIVE MODEL · IN THIS BROWSER</span>
           <strong>Drop the scan to analyse it</strong>
-          <span className="small">PNG · JPG · DICOM · NIfTI · MAT. Runs on the deployed model. The image is not stored.</span>
+          <span className="small">PNG and JPEG run on this device and are never uploaded. DICOM, NIfTI and MAT need the server: you are asked first.</span>
         </div>
       </div>
       <main id="main" ref={mainRef} tabIndex={-1} className="main">
