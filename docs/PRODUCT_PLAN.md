@@ -50,7 +50,7 @@ The privacy claim becomes checkable: in on-device mode the network tab shows no 
 | 4 | Workspace | Every analysis saved on the device; reopen, compare, delete all | Works offline; one-click "erase everything" | Done except comparison: history, notes, delete, erase everything, can be switched off |
 | 5 | Report export | One printable page per analysis with the decision, its reasons and limits | Prints cleanly on A4 and Letter | Done: one page on A4 and on Letter (checked as Chromium PDF output only) |
 | 6 | Server hardening | Security headers, per-IP rate limit on analysis, no image data in logs | Header check passes; burst of requests gets 429 | Done: [test_security.py](../tests/test_security.py) |
-| 7 | Landing story | A privacy chapter: where the scan goes, live; real product footage | Time to first result from landing | Privacy chapter done; product footage not made yet; time to first result not measured |
+| 7 | Landing story | A privacy chapter: where the scan goes, live; real product footage | Time to first result from landing | Privacy chapter and footage done: a 44 s walkthrough recorded from the site by [record_product_video.py](../scripts/record_product_video.py), 0 files uploaded during the recording, with a transcript that seeks the video. VP9 WebM only: a browser that cannot play it gets the poster and transcript. Time to first result not measured |
 | 8 | Later | WebGPU, in-browser DICOM with tag stripping, multi-slice volumes | Latency on a mid-range phone | Not started |
 
 ## What will not be claimed
