@@ -234,7 +234,7 @@ export function Layout() {
           </div>
           <div className="site-footer__base">
             <span className="mono">Sulcus {meta.status === 'ok' ? `v${meta.data.app_version}` : ''} · research use only</span>
-            <span>Data: Figshare brain tumour dataset (Cheng et al., CC BY 4.0) · Served on Azure Container Apps</span>
+            <span>Data: Figshare brain tumour dataset (Cheng et al., CC BY 4.0) · Served on Hugging Face Spaces</span>
           </div>
         </div>
       </footer>

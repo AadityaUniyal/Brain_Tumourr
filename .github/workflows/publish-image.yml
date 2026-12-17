@@ -1,7 +1,7 @@
 name: Publish serving image
 
 # Builds the slim (torch-free) serving image, smoke-tests it, and pushes it to GHCR.
-# Uses only GITHUB_TOKEN; the Azure rollout is a separate, manual `az containerapp update`.
+# Uses only GITHUB_TOKEN. The live demo (deploy/huggingface/) pins one of these tags; moving it is a separate, manual step.
 on:
   workflow_dispatch:
   push:
