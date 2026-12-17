@@ -2,7 +2,8 @@
 
 Runs the production SliceService (the same decode -> normalise -> model -> calibration -> conformal set -> OOD ->
 decision path as POST /api/v2/slice/analyze) over every image that scripts/dedup_external.py kept: images that
-are not copies of a Figshare slice and not copies of each other. Nothing is fitted or tuned here.
+are not copies of a Figshare slice (whole-image or re-cropped, in any orientation), not likely neighbours of one,
+and not copies of each other. Nothing is fitted or tuned here.
 
 Two questions:
 1. Tumour images (meningioma, glioma, pituitary): how accurate is the model, how often does it answer, how
@@ -40,7 +41,9 @@ INTERNAL = ROOT / "reports/metrics/slice_calibration.json"
 CLASSES = ["Meningioma", "Glioma", "Pituitary"]
 NO_TUMOUR = "No tumour"
 N_BOOT = 2000
-MIN_CLASS_N = 30  # a class with fewer kept images is reported but left out of the macro averages
+# A class with fewer kept images is reported but left out of the macro averages. Fixed at 20 before the first
+# model run, once deduplication showed how few new pituitary and glioma images the dataset has.
+MIN_CLASS_N = 20
 
 
 _SVC = None
@@ -224,7 +227,9 @@ def main() -> int:
         "caveats": [
             "No patient IDs: CIs are image-level bootstraps and understate uncertainty if a patient contributed "
             "several images.",
-            "JPEG exports of unknown sequence, plane and scanner; the model was trained on post-contrast T1 only.",
+            "Slices of Figshare patients that are not themselves in Figshare cannot be detected and may remain.",
+            "JPEG exports of unknown sequence, plane and scanner; the model was trained on post-contrast T1 only. "
+            "By eye, most 'no tumour' images are T2 or FLAIR and a few are CT.",
             "Labels are the dataset's own and were not reviewed by us.",
         ],
         "tumour_images": tumour_metrics(tumour, rng) if len(tumour) else None,
