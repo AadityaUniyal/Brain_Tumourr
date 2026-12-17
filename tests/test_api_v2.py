@@ -293,6 +293,28 @@ def test_evidence_reports_where_outlines_fail():
         assert t["verdict"].startswith("Kept" if t["kept"] else "Rejected")
 
 
+def test_evidence_reports_the_external_test_of_the_deployed_model():
+    x = client.get("/api/v2/evidence").json()["slice_model"]["external"]
+    assert x is not None, "reports/metrics/external/kaggle_v2_results.json is missing"
+    # Measured on the checkpoint this deployment serves.
+    active = {m["model_id"]: m for m in client.get("/api/v2/meta").json()["models"]}["neurovision-dualhead-v3"]
+    assert x["model_sha256"] == active["sha256"]
+    # Every image is accounted for, and what was kept is exactly what was scored.
+    assert [r["name"] for r in x["removal"]] == ["Meningioma", "Glioma", "Pituitary", "No tumour"]
+    for r in x["removal"]:
+        assert r["figshare_copies"] + r["recropped_copies"] + r["internal_copies"] + r["kept"] == r["images"]
+    kept = {r["name"]: r["kept"] for r in x["removal"]}
+    t, n = x["tumour"], x["no_tumour"]
+    assert t["n_per_class"] == {k: kept[k] for k in ("Meningioma", "Glioma", "Pituitary")} and t["n"] == sum(t["n_per_class"].values())
+    assert n["n"] == kept["No tumour"] and sum(n["answered_as"].values()) == n["answered_count"]
+    for m in ("accuracy", "balanced_accuracy", "conformal_coverage", "answered", "selective_accuracy", "rejected_as_unfamiliar"):
+        assert t[m]["ci_low"] <= t[m]["value"] <= t[m]["ci_high"], m
+    assert t["answered_count"] == round(t["answered"]["value"] * t["n"])
+    assert t["selective_accuracy"]["value"] == pytest.approx(t["answered_correct"] / t["answered_count"], abs=1e-4)
+    # The limitations must no longer claim there is no external test.
+    assert not any("no external validation" in s for s in client.get("/api/v2/evidence").json()["limitations"])
+
+
 def test_on_device_evidence_says_whether_the_served_browser_model_is_the_measured_one(tmp_path, monkeypatch):
     from api.routes import v2
 

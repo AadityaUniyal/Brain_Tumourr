@@ -29,6 +29,28 @@ describe('Evidence page', () => {
     expect(trial).toHaveTextContent('0.624');
     expect(trial).toHaveTextContent('0.623');
     expect(trial).toHaveTextContent(/Rejected/);
+    // The external test: the drop, the image-level CI and the no-tumour finding are stated, not hidden.
+    const ext = screen.getByTestId('external-evidence');
+    expect(ext).toHaveTextContent('3,038 of the 3,064');
+    expect(ext).toHaveTextContent('63.1% (56.3%–69.4%)');
+    expect(ext).toHaveTextContent(/answered 25 of 222 tumour images and got 21 right/);
+    expect(ext).toHaveTextContent(/The 19 it answered were all reported as a tumour \(Glioma 19\)/);
+    expect(screen.getByRole('link', { name: 'External test' })).toHaveAttribute('href', '#ext-ev');
+    expect(screen.queryByText(/no external test set/)).toBeNull();
+  });
+
+  it('leaves the external test out when an older API has none', async () => {
+    stubFetch((url) => {
+      if (url.pathname === '/api/v2/meta') return { status: 200, body: meta };
+      if (url.pathname === '/api/v2/evidence')
+        return { status: 200, body: { ...evidenceFixture, slice_model: { ...evidenceFixture.slice_model, external: undefined } } };
+      return undefined;
+    });
+    renderRoute('/evidence');
+    expect(await screen.findByTestId('uncertainty-evidence')).toBeInTheDocument();
+    expect(screen.queryByTestId('external-evidence')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'External test' })).toBeNull();
+    expect(screen.getByText(/no external test set/)).toBeInTheDocument();
   });
 
   it('renders a results table with confidence intervals when pipeline_3d is present', async () => {

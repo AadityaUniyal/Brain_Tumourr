@@ -249,6 +249,125 @@ export const evidenceFixture: Evidence = {
         }
       ]
     },
+    "external": {
+      "dataset": "Kaggle 'Brain Tumor MRI Dataset' by Masoud Nickparvar, version 2 (CC BY 4.0)",
+      "model_sha256": "cbd1fcc78a12e18fbb5494eb32b99889e6a3c6fadaa057ce6d12d74e668bacf4",
+      "images": 7200,
+      "figshare_slices_in_dataset": 3038,
+      "figshare_slices_total": 3064,
+      "removal": [
+        {
+          "name": "Meningioma",
+          "images": 1800,
+          "figshare_copies": 1359,
+          "recropped_copies": 191,
+          "internal_copies": 120,
+          "kept": 130
+        },
+        {
+          "name": "Glioma",
+          "images": 1800,
+          "figshare_copies": 1724,
+          "recropped_copies": 0,
+          "internal_copies": 12,
+          "kept": 64
+        },
+        {
+          "name": "Pituitary",
+          "images": 1800,
+          "figshare_copies": 1744,
+          "recropped_copies": 0,
+          "internal_copies": 28,
+          "kept": 28
+        },
+        {
+          "name": "No tumour",
+          "images": 1800,
+          "figshare_copies": 0,
+          "recropped_copies": 0,
+          "internal_copies": 1372,
+          "kept": 428
+        }
+      ],
+      "tumour": {
+        "n": 222,
+        "accuracy": {
+          "value": 0.6306,
+          "ci_low": 0.5631,
+          "ci_high": 0.6937
+        },
+        "balanced_accuracy": {
+          "value": 0.6128,
+          "ci_low": 0.5369,
+          "ci_high": 0.6897
+        },
+        "macro_auroc": 0.7922,
+        "ece": 0.2735,
+        "conformal_coverage": {
+          "value": 0.7523,
+          "ci_low": 0.6982,
+          "ci_high": 0.8063
+        },
+        "rejected_as_unfamiliar": {
+          "value": 0.8874,
+          "ci_low": 0.8423,
+          "ci_high": 0.9279
+        },
+        "answered": {
+          "value": 0.1126,
+          "ci_low": 0.0721,
+          "ci_high": 0.1577
+        },
+        "answered_count": 25,
+        "answered_correct": 21,
+        "selective_accuracy": {
+          "value": 0.84,
+          "ci_low": 0.6786,
+          "ci_high": 0.963
+        },
+        "recall": {
+          "Meningioma": 0.6308,
+          "Glioma": 0.6719,
+          "Pituitary": 0.5357
+        },
+        "n_per_class": {
+          "Meningioma": 130,
+          "Glioma": 64,
+          "Pituitary": 28
+        }
+      },
+      "no_tumour": {
+        "n": 428,
+        "refused": {
+          "value": 0.9556,
+          "ci_low": 0.9346,
+          "ci_high": 0.9743
+        },
+        "answered_count": 19,
+        "answered_as": {
+          "Meningioma": 0,
+          "Glioma": 19,
+          "Pituitary": 0
+        },
+        "outline_drawn_when_answered_count": 17,
+        "mean_confidence_when_answered": 0.9609
+      },
+      "internal": {
+        "accuracy": 0.9114,
+        "balanced_accuracy": 0.9035,
+        "conformal_coverage": 0.9346,
+        "selective_coverage": 0.8945,
+        "selective_accuracy": 0.9552,
+        "ood_false_rejection": 0.0485,
+        "ece": 0.0494
+      },
+      "caveats": [
+        "No patient IDs: CIs are image-level bootstraps and understate uncertainty if a patient contributed several images.",
+        "Slices of Figshare patients that are not themselves in Figshare cannot be detected and may remain.",
+        "JPEG exports of unknown sequence, plane and scanner; the model was trained on post-contrast T1 only. By eye, most 'no tumour' images are T2 or FLAIR and a few are CT.",
+        "Labels are the dataset's own and were not reviewed by us."
+      ]
+    },
     "leakage": {
       "patient_split_leakage_pct": 0.0,
       "naive_split_leakage_pct": 98.9
@@ -257,12 +376,12 @@ export const evidenceFixture: Evidence = {
   pipeline_3d: null,
   limitations: [
     "Research prototype. Not a medical device and not for clinical decisions.",
-    "The 2D slice model was trained and tested on one public dataset (Figshare, Cheng et al.; 233 patients); it has no external validation on another hospital's scanners.",
+    "The 2D slice model was trained and tested on one public dataset (Figshare, Cheng et al.; 233 patients). On 222 tumour images from other sources (a Kaggle set, after removing the Figshare slices it contains) its accuracy falls from 91% to 63%, its confidence and uncertainty sets are no longer calibrated, and it declines to answer 89% of them.",
     "Calibration (temperature, conformal threshold, OOD threshold, confidence threshold) was fitted on the validation fold only. On the test split, conformal coverage is 91.6% against a 95% target and selective accuracy is 92.4% against a 95% target: the guarantees are not met and are reported as measured.",
     "Segmentation Dice is 0.53 on test: masks and RANO measurements are rough estimates.",
     "Measurements need correct pixel spacing. Spacing is read from DICOM tags; for other formats the value you enter is assumed to apply to the uploaded image.",
-    "The model sees one slice, not a volume, and only three tumour classes; any other finding (including a normal scan) is forced into one of the three classes unless flagged as out of distribution.",
-    "The out-of-distribution check (Mahalanobis distance on the model's image features) was tested only on proxy images (photos, text, textures, other medical images, shapes, noise, corrupted slices). It misses about a third of natural photos and 40% of heavily corrupted MRI slices, and it was never tested on other MRI sequences (T2, FLAIR), CT or other organs. Do not rely on it to reject the wrong kind of scan."
+    "The model sees one slice, not a volume, and only three tumour classes; any other finding (including a normal scan) is forced into one of the three classes unless flagged as out of distribution. Of 428 tumour-free scans from another source, 19 got through and were all reported as glioma.",
+    "The out-of-distribution check (Mahalanobis distance on the model's image features) caught all proxy images (photos, text, textures, other medical images, shapes, noise) except 3% of heavily corrupted MRI slices. On real scans from other sources it refused 96% of tumour-free brain scans (mostly T2 or FLAIR, a few CT) but also 89% of tumour images, including clean post-contrast T1 slices: it flags an unfamiliar source, not only the wrong kind of scan. It was never tested on other organs. Do not rely on it alone."
   ],
   withdrawn: [
     {

@@ -56,6 +56,8 @@
         0.1577
       ]
     },
+    "answered_count": 25,
+    "answered_correct": 21,
     "selective_accuracy": {
       "value": 0.84,
       "ci95": [
@@ -200,6 +202,9 @@
         0.0654
       ]
     },
+    "answered_count": 19,
+    "outline_drawn_when_answered_count": 17,
+    "mean_confidence_when_answered": 0.9609,
     "answered_as": {
       "Meningioma": 0,
       "Glioma": 19,

@@ -28,8 +28,10 @@ router = APIRouter(prefix="/api/v2", tags=["v2"])
 
 LIMITATIONS = [
     "Research prototype. Not a medical device and not for clinical decisions.",
-    "The 2D slice model was trained and tested on one public dataset (Figshare, Cheng et al.; 233 patients); "
-    "it has no external validation on another hospital's scanners.",
+    "The 2D slice model was trained and tested on one public dataset (Figshare, Cheng et al.; 233 patients). On 222 "
+    "tumour images from other sources (a Kaggle set, after removing the Figshare slices it contains) its accuracy "
+    "falls from 91% to 63%, its confidence and uncertainty sets are no longer calibrated, and it declines to answer "
+    "89% of them.",
     "Calibration (temperature, per-class conformal thresholds, OOD threshold, confidence threshold) is fitted on "
     "out-of-fold scores from all five training folds (v3.1). The first version used one easy fold and was too "
     "permissive on harder patients; the refit was made after seeing that, and is disclosed as a post-hoc change. "
@@ -42,11 +44,13 @@ LIMITATIONS = [
     "Measurements need correct pixel spacing. Spacing is read from DICOM tags; for other formats the value "
     "you enter is assumed to apply to the uploaded image.",
     "The model sees one slice, not a volume, and only three tumour classes; any other finding (including a "
-    "normal scan) is forced into one of the three classes unless flagged as out of distribution.",
-    "The out-of-distribution check (Mahalanobis distance on the model's image features) was tested only on proxy "
-    "images (photos, text, textures, other medical images, shapes, noise, corrupted slices). It caught all of these "
-    "except 3% of heavily corrupted MRI slices, but it was never tested on other MRI sequences (T2, FLAIR), CT or "
-    "other organs, which are the likeliest real mistakes. Do not rely on it to reject the wrong kind of scan.",
+    "normal scan) is forced into one of the three classes unless flagged as out of distribution. Of 428 "
+    "tumour-free scans from another source, 19 got through and were all reported as glioma.",
+    "The out-of-distribution check (Mahalanobis distance on the model's image features) caught all proxy images "
+    "(photos, text, textures, other medical images, shapes, noise) except 3% of heavily corrupted MRI slices. On real "
+    "scans from other sources it refused 96% of tumour-free brain scans (mostly T2 or FLAIR, a few CT) but also 89% of "
+    "tumour images, including clean post-contrast T1 slices: it flags an unfamiliar source, not only the wrong kind of "
+    "scan. It was never tested on other organs. Do not rely on it alone.",
 ]
 
 
@@ -181,6 +185,7 @@ def _slice_evidence() -> Optional[Dict[str, Any]]:
         "bootstrap": cal.get("bootstrap"),
         "segmentation_failures": _segmentation_failures(),
         "on_device": _on_device_evidence(),
+        "external": _external_evidence(),
         "history": (_read_json(METRICS_DIR / "model_history.json") or {}).get("models"),
         "leakage": {
             "patient_split_leakage_pct": leak["gold_standard_patient_split"]["patient_leakage_percentage"],
@@ -212,6 +217,68 @@ def _on_device_evidence() -> Optional[Dict[str, Any]]:
         # and other library versions can round some weights differently, so say whether it is the measured file.
         "served_model_sha256": served,
         "served_is_measured": None if served is None else served == r["model_sha256"]["int8"],
+    }
+
+
+_CLASS_ORDER = {"Meningioma": 0, "Glioma": 1, "Pituitary": 2, "No tumour": 3}
+
+
+def _ci95(m: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """{"value", "ci95": [lo, hi]} (scripts/evaluate_external.py) -> {"value", "ci_low", "ci_high"} like the rest."""
+    if not m:
+        return None
+    lo, hi = (m.get("ci95") or [None, None])[:2]
+    return {"value": m["value"], "ci_low": lo, "ci_high": hi}
+
+
+def _external_evidence() -> Optional[Dict[str, Any]]:
+    """reports/metrics/external/ (scripts/dedup_external.py, scripts/evaluate_external.py): the one-shot external test."""
+    res = _read_json(METRICS_DIR / "external" / "kaggle_v2_results.json")
+    dedup = _read_json(METRICS_DIR / "external" / "kaggle_v2_dedup.json")
+    if not res or not dedup or not res.get("tumour_images"):
+        return None
+    t, n = res["tumour_images"], res.get("no_tumour_images") or {}
+    internal = res.get("internal_test_for_comparison", {})
+    pc = dedup["per_class"]
+    return {
+        "dataset": dedup["dataset"],
+        "model_sha256": (res.get("model") or {}).get("checkpoint_sha256"),
+        "images": sum(v["images"] for v in pc.values()),
+        "figshare_slices_in_dataset": dedup["figshare_slices_in_dataset"],
+        "figshare_slices_total": 3064,
+        "removal": [
+            {"name": k, "images": v["images"], "figshare_copies": v["figshare_copies"],
+             "recropped_copies": v["figshare_recropped_copies"] + v["figshare_near_copies"],
+             "internal_copies": v["internal_copies"], "kept": v["kept"]}
+            for k, v in sorted(pc.items(), key=lambda kv: _CLASS_ORDER.get(kv[0], len(_CLASS_ORDER)))
+        ],
+        "tumour": {
+            "n": t["n"],
+            "accuracy": _ci95(t["accuracy"]),
+            "balanced_accuracy": _ci95(t["balanced_accuracy"]),
+            "macro_auroc": (t.get("macro_auroc") or {}).get("value"),
+            "ece": t["ece_15_bins"]["value"],
+            "conformal_coverage": _ci95(t["conformal_coverage"]),
+            "rejected_as_unfamiliar": _ci95(t["rejected_as_unfamiliar"]),
+            "answered": _ci95(t["answered"]),
+            "answered_count": t["answered_count"],
+            "answered_correct": t["answered_correct"],
+            "selective_accuracy": _ci95(t["selective_accuracy"]),
+            "recall": {k: v["recall"]["value"] for k, v in t["per_class"].items()},
+            "n_per_class": t["n_per_class"],
+        },
+        "no_tumour": {
+            "n": n["n"],
+            "refused": _ci95(n["refused"]),
+            "answered_count": n["answered_count"],
+            "answered_as": n["answered_as"],
+            "outline_drawn_when_answered_count": n["outline_drawn_when_answered_count"],
+            "mean_confidence_when_answered": n["mean_confidence_when_answered"],
+        } if n else None,
+        "internal": {k: (internal.get(k) or {}).get("value") for k in (
+            "accuracy", "balanced_accuracy", "conformal_coverage", "selective_coverage", "selective_accuracy",
+            "ood_false_rejection", "ece")},
+        "caveats": res.get("caveats", []),
     }
 
 

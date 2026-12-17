@@ -2,6 +2,7 @@ import { api } from '../api/client';
 import type { Evidence as EvidenceT, Pipeline3dRow } from '../api/types';
 import { ConfusionMatrix, HBar } from '../components/Charts';
 import { Dumbbell, ForestPlot } from '../components/Viz';
+import { ExternalEvidence } from '../components/ExternalEvidence';
 import { OnDeviceEvidence } from '../components/OnDeviceEvidence';
 import { OutlineFailures } from '../components/OutlineFailures';
 import { Progress } from '../components/Progress';
@@ -72,6 +73,7 @@ export function EvidenceView({ e }: { e: EvidenceT }) {
         <ol>
           {sm.history && sm.history.length > 1 && <li><a href="#hist-ev">Version history</a></li>}
           <li><a href="#slice-ev">Test-set results</a></li>
+          {sm.external && <li><a href="#ext-ev">External test</a></li>}
           <li><a href="#sel-ev">Uncertainty &amp; abstention</a></li>
           {sm.leakage && <li><a href="#leak-ev">Leakage check</a></li>}
           {sm.ood && <li><a href="#ood-ev">Out-of-distribution</a></li>}
@@ -113,7 +115,7 @@ export function EvidenceView({ e }: { e: EvidenceT }) {
         <h2 id="slice-ev">2D slice model (held-out test set)</h2>
         <p>
           <strong>{sm.test_set.slices}</strong> slices from <strong>{sm.test_set.patients}</strong> patients never seen in training (
-          {sm.test_set.source}). Single hospital, single sequence; no external test set. Brackets are patient-level bootstrap 95% confidence
+          {sm.test_set.source}). Single hospital, single sequence{sm.external ? ' (see the external test below)' : '; no external test set'}. Brackets are patient-level bootstrap 95% confidence
           intervals{sm.bootstrap ? ` (${sm.bootstrap.replicates.toLocaleString('en-GB')} resamples)` : ''}; with 35 patients they are wide.
         </p>
         <div className="two-col">
@@ -163,6 +165,8 @@ export function EvidenceView({ e }: { e: EvidenceT }) {
         <h3>Confusion matrix</h3>
         <ConfusionMatrix labels={sm.confusion_matrix.labels} matrix={sm.confusion_matrix.matrix} />
       </section>
+
+      {sm.external && <ExternalEvidence x={sm.external} />}
 
       <div className="two-col">
         {sm.leakage && (

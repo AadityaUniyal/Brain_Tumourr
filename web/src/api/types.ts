@@ -85,9 +85,63 @@ export interface SliceModelEvidence {
   segmentation_failures?: SegmentationFailures | null;
   /** The int8 browser model against the fp32 server model (absent in older API builds). */
   on_device?: OnDeviceEvidence | null;
+  /** The one-shot test on Kaggle images after removing Figshare copies (absent in older API builds). */
+  external?: ExternalEvidence | null;
   leakage: { patient_split_leakage_pct: number; naive_split_leakage_pct: number } | null;
   /** Earlier deployed models, oldest first, with test metrics from the same split (absent in older API builds). */
   history?: ModelHistoryEntry[] | null;
+}
+
+/** scripts/dedup_external.py + scripts/evaluate_external.py. CIs here are image-level (no patient IDs). */
+export interface ExternalEvidence {
+  dataset: string;
+  /** Checkpoint the test was run on; the same hash /meta reports for the active 2D model. */
+  model_sha256?: string | null;
+  images: number;
+  figshare_slices_in_dataset: number;
+  figshare_slices_total: number;
+  removal: {
+    name: string;
+    images: number;
+    figshare_copies: number;
+    recropped_copies: number;
+    internal_copies: number;
+    kept: number;
+  }[];
+  tumour: {
+    n: number;
+    accuracy: MetricCI;
+    balanced_accuracy: MetricCI;
+    macro_auroc: number | null;
+    ece: number;
+    conformal_coverage: MetricCI;
+    rejected_as_unfamiliar: MetricCI;
+    answered: MetricCI;
+    answered_count: number;
+    answered_correct: number;
+    selective_accuracy: MetricCI;
+    recall: Record<string, number>;
+    n_per_class: Record<string, number>;
+  };
+  no_tumour: {
+    n: number;
+    refused: MetricCI;
+    answered_count: number;
+    answered_as: Record<string, number>;
+    outline_drawn_when_answered_count: number;
+    mean_confidence_when_answered: number | null;
+  } | null;
+  internal: Partial<Record<
+    | 'accuracy'
+    | 'balanced_accuracy'
+    | 'conformal_coverage'
+    | 'selective_coverage'
+    | 'selective_accuracy'
+    | 'ood_false_rejection'
+    | 'ece',
+    number | null
+  >>;
+  caveats: string[];
 }
 
 export interface ModelHistoryEntry {
