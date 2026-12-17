@@ -1,0 +1,651 @@
+path,label,pred,p_meningioma,p_glioma,p_pituitary,set,set_size,accepted,ood,ood_score,multi_set,low_conf,outline
+Testing/glioma/Te-gl_1.jpg,Glioma,Glioma,0.0173,0.9637,0.0189,Glioma,1,False,True,332.3,False,False,True
+Testing/glioma/Te-gl_102.jpg,Glioma,Glioma,0.0163,0.9616,0.0221,Glioma,1,False,True,462.25,False,False,True
+Testing/glioma/Te-gl_103.jpg,Glioma,Glioma,0.017,0.9638,0.0192,Glioma,1,False,True,282.78,False,False,True
+Testing/glioma/Te-gl_106.jpg,Glioma,Glioma,0.1816,0.7968,0.0217,Meningioma|Glioma,2,False,True,404.92,True,False,True
+Testing/glioma/Te-gl_109.jpg,Glioma,Meningioma,0.9748,0.0139,0.0113,Meningioma,1,False,True,354.11,False,False,True
+Testing/glioma/Te-gl_115.jpg,Glioma,Glioma,0.0467,0.9361,0.0172,Meningioma|Glioma,2,False,True,298.87,True,False,True
+Testing/glioma/Te-gl_120.jpg,Glioma,Glioma,0.0184,0.9648,0.0169,Glioma,1,True,False,166.76,False,False,True
+Testing/glioma/Te-gl_126.jpg,Glioma,Pituitary,0.0387,0.0542,0.9071,Meningioma|Pituitary,2,False,True,457.54,True,False,True
+Testing/glioma/Te-gl_129.jpg,Glioma,Glioma,0.0184,0.9515,0.0301,Glioma,1,False,True,537.75,False,False,True
+Testing/glioma/Te-gl_133.jpg,Glioma,Meningioma,0.9715,0.0169,0.0116,Meningioma,1,False,True,356.84,False,False,True
+Testing/glioma/Te-gl_140.jpg,Glioma,Glioma,0.0174,0.9629,0.0197,Glioma,1,False,True,281.99,False,False,True
+Testing/glioma/Te-gl_143.jpg,Glioma,Glioma,0.0177,0.9644,0.0179,Glioma,1,True,False,193.95,False,False,True
+Testing/glioma/Te-gl_144.jpg,Glioma,Glioma,0.0163,0.9616,0.0221,Glioma,1,False,True,458.5,False,False,True
+Testing/glioma/Te-gl_15.jpg,Glioma,Meningioma,0.6066,0.1461,0.2473,Meningioma,1,False,True,428.69,False,False,True
+Testing/glioma/Te-gl_151.jpg,Glioma,Glioma,0.0333,0.6783,0.2884,Meningioma|Glioma,2,False,True,480.31,True,False,True
+Testing/glioma/Te-gl_159.jpg,Glioma,Meningioma,0.9403,0.0097,0.0499,Meningioma,1,False,True,390.53,False,False,True
+Testing/glioma/Te-gl_160.jpg,Glioma,Pituitary,0.0154,0.0219,0.9626,Pituitary,1,False,True,284.76,False,False,True
+Testing/glioma/Te-gl_166.jpg,Glioma,Glioma,0.0169,0.9587,0.0244,Glioma,1,False,True,286.65,False,False,True
+Testing/glioma/Te-gl_167.jpg,Glioma,Glioma,0.0164,0.9604,0.0232,Glioma,1,False,True,402.87,False,False,True
+Testing/glioma/Te-gl_170.jpg,Glioma,Meningioma,0.9743,0.0137,0.012,Meningioma,1,False,True,291.27,False,False,True
+Testing/glioma/Te-gl_171.jpg,Glioma,Pituitary,0.0579,0.1727,0.7694,Meningioma|Pituitary,2,False,True,408.1,True,False,True
+Testing/glioma/Te-gl_187.jpg,Glioma,Glioma,0.0176,0.953,0.0294,Glioma,1,False,True,289.04,False,False,True
+Testing/glioma/Te-gl_189.jpg,Glioma,Meningioma,0.9775,0.0097,0.0128,Meningioma,1,True,False,219.19,False,False,True
+Testing/glioma/Te-gl_196.jpg,Glioma,Glioma,0.0311,0.948,0.0209,Meningioma|Glioma,2,False,True,350.76,True,False,True
+Testing/glioma/Te-gl_204.jpg,Glioma,Meningioma,0.7912,0.1752,0.0336,Meningioma,1,False,True,323.7,False,False,True
+Testing/glioma/Te-gl_211.jpg,Glioma,Glioma,0.0206,0.9544,0.025,Glioma,1,True,False,210.95,False,False,True
+Testing/glioma/Te-gl_212.jpg,Glioma,Pituitary,0.1398,0.3452,0.5149,Meningioma|Pituitary,2,False,True,375.02,True,False,True
+Testing/glioma/Te-gl_215.jpg,Glioma,Pituitary,0.0134,0.0212,0.9653,Pituitary,1,True,False,230.14,False,False,True
+Testing/glioma/Te-gl_218.jpg,Glioma,Glioma,0.0297,0.9205,0.0498,Meningioma|Glioma,2,False,True,430.0,True,False,True
+Testing/glioma/Te-gl_229.jpg,Glioma,Glioma,0.0178,0.9618,0.0204,Glioma,1,False,True,321.34,False,False,True
+Testing/glioma/Te-gl_264.jpg,Glioma,Pituitary,0.0887,0.1923,0.719,Meningioma|Pituitary,2,False,True,703.93,True,False,False
+Testing/glioma/Te-gl_27.jpg,Glioma,Glioma,0.0202,0.9615,0.0182,Glioma,1,False,True,356.17,False,False,True
+Testing/glioma/Te-gl_275.jpg,Glioma,Glioma,0.0425,0.5749,0.3827,Meningioma|Glioma,2,False,True,295.42,True,False,True
+Testing/glioma/Te-gl_277.jpg,Glioma,Meningioma,0.8881,0.0186,0.0934,Meningioma,1,False,True,518.92,False,False,True
+Testing/glioma/Te-gl_295.jpg,Glioma,Glioma,0.0168,0.9571,0.0262,Glioma,1,False,True,267.75,False,False,True
+Testing/glioma/Te-gl_30.jpg,Glioma,Glioma,0.018,0.9647,0.0173,Glioma,1,True,False,216.45,False,False,True
+Testing/glioma/Te-gl_310.jpg,Glioma,Glioma,0.0181,0.9657,0.0162,Glioma,1,False,True,614.06,False,False,False
+Testing/glioma/Te-gl_313.jpg,Glioma,Meningioma,0.9621,0.0253,0.0126,Meningioma,1,False,True,387.65,False,False,True
+Testing/glioma/Te-gl_314.jpg,Glioma,Glioma,0.0685,0.9109,0.0206,Meningioma|Glioma,2,False,True,857.83,True,False,True
+Testing/glioma/Te-gl_318.jpg,Glioma,Meningioma,0.9612,0.0204,0.0184,Meningioma,1,False,True,451.52,False,False,True
+Testing/glioma/Te-gl_32.jpg,Glioma,Glioma,0.019,0.917,0.064,Glioma,1,False,True,365.2,False,False,True
+Testing/glioma/Te-gl_323.jpg,Glioma,Glioma,0.0164,0.9612,0.0224,Glioma,1,False,True,409.34,False,False,True
+Testing/glioma/Te-gl_330.jpg,Glioma,Glioma,0.0161,0.9575,0.0264,Glioma,1,False,True,494.12,False,False,False
+Testing/glioma/Te-gl_335.jpg,Glioma,Pituitary,0.0655,0.2666,0.668,Meningioma|Pituitary,2,False,True,658.55,True,False,False
+Testing/glioma/Te-gl_341.jpg,Glioma,Glioma,0.0186,0.9652,0.0162,Glioma,1,False,True,263.82,False,False,True
+Testing/glioma/Te-gl_349.jpg,Glioma,Glioma,0.0168,0.9555,0.0277,Glioma,1,False,True,288.92,False,False,True
+Testing/glioma/Te-gl_350.jpg,Glioma,Pituitary,0.1675,0.2619,0.5706,Meningioma|Pituitary,2,False,True,440.67,True,False,True
+Testing/glioma/Te-gl_351.jpg,Glioma,Pituitary,0.0137,0.0132,0.9731,Pituitary,1,False,True,319.15,False,False,False
+Testing/glioma/Te-gl_358.jpg,Glioma,Glioma,0.0648,0.7857,0.1496,Meningioma|Glioma,2,False,True,350.48,True,False,False
+Testing/glioma/Te-gl_372.jpg,Glioma,Glioma,0.0302,0.5583,0.4116,Meningioma|Glioma,2,False,True,706.32,True,False,True
+Testing/glioma/Te-gl_39.jpg,Glioma,Glioma,0.0411,0.7483,0.2106,Meningioma|Glioma,2,False,True,632.69,True,False,True
+Testing/glioma/Te-gl_391.jpg,Glioma,Pituitary,0.0433,0.2891,0.6676,Meningioma|Pituitary,2,False,True,507.82,True,False,False
+Testing/glioma/Te-gl_43.jpg,Glioma,Glioma,0.0201,0.9386,0.0412,Glioma,1,False,True,300.89,False,False,True
+Testing/glioma/Te-gl_47.jpg,Glioma,Glioma,0.0246,0.9518,0.0236,Meningioma|Glioma,2,False,True,759.46,True,False,True
+Testing/glioma/Te-gl_53.jpg,Glioma,Glioma,0.0226,0.9507,0.0268,Meningioma|Glioma,2,False,True,364.63,True,False,True
+Testing/glioma/Te-gl_58.jpg,Glioma,Glioma,0.0392,0.9294,0.0314,Meningioma|Glioma,2,False,True,362.17,True,False,True
+Testing/glioma/Te-gl_62.jpg,Glioma,Glioma,0.3122,0.6192,0.0687,Meningioma|Glioma,2,False,True,390.31,True,False,True
+Testing/glioma/Te-gl_66.jpg,Glioma,Glioma,0.0209,0.9626,0.0165,Glioma,1,False,True,440.78,False,False,True
+Testing/glioma/Te-gl_68.jpg,Glioma,Meningioma,0.9694,0.0094,0.0212,Meningioma,1,False,True,466.34,False,False,True
+Testing/glioma/Te-gl_74.jpg,Glioma,Glioma,0.0198,0.944,0.0362,Glioma,1,False,True,820.35,False,False,True
+Testing/glioma/Te-gl_78.jpg,Glioma,Glioma,0.0745,0.6298,0.2957,Meningioma|Glioma,2,False,True,436.51,True,False,False
+Testing/glioma/Te-gl_84.jpg,Glioma,Glioma,0.0167,0.9618,0.0215,Glioma,1,False,True,337.65,False,False,True
+Testing/glioma/Te-gl_86.jpg,Glioma,Glioma,0.0179,0.96,0.0221,Glioma,1,True,False,224.83,False,False,True
+Testing/glioma/Te-gl_97.jpg,Glioma,Glioma,0.0172,0.9618,0.021,Glioma,1,False,True,403.94,False,False,True
+Testing/meningioma/Te-aug-me_51.jpg,Meningioma,Meningioma,0.9383,0.0121,0.0497,Meningioma,1,False,True,260.05,False,False,True
+Testing/meningioma/Te-me_1.jpg,Meningioma,Meningioma,0.949,0.0305,0.0205,Meningioma,1,False,True,363.09,False,False,True
+Testing/meningioma/Te-me_101.jpg,Meningioma,Meningioma,0.7787,0.1949,0.0263,Meningioma,1,False,True,377.46,False,False,True
+Testing/meningioma/Te-me_105.jpg,Meningioma,Meningioma,0.9342,0.0498,0.016,Meningioma,1,False,True,273.69,False,False,True
+Testing/meningioma/Te-me_109.jpg,Meningioma,Meningioma,0.977,0.0104,0.0126,Meningioma,1,False,True,504.97,False,False,True
+Testing/meningioma/Te-me_111.jpg,Meningioma,Meningioma,0.97,0.0165,0.0135,Meningioma,1,False,True,330.35,False,False,True
+Testing/meningioma/Te-me_113.jpg,Meningioma,Glioma,0.017,0.9633,0.0197,Glioma,1,True,False,248.88,False,False,True
+Testing/meningioma/Te-me_116.jpg,Meningioma,Meningioma,0.9548,0.03,0.0153,Meningioma,1,False,True,370.1,False,False,True
+Testing/meningioma/Te-me_117.jpg,Meningioma,Glioma,0.0182,0.9644,0.0174,Glioma,1,False,True,416.42,False,False,True
+Testing/meningioma/Te-me_121.jpg,Meningioma,Meningioma,0.9664,0.018,0.0157,Meningioma,1,False,True,295.44,False,False,True
+Testing/meningioma/Te-me_125.jpg,Meningioma,Meningioma,0.9723,0.0157,0.012,Meningioma,1,False,True,386.71,False,False,True
+Testing/meningioma/Te-me_126.jpg,Meningioma,Pituitary,0.1815,0.1464,0.6721,Meningioma|Pituitary,2,False,True,662.42,True,False,True
+Testing/meningioma/Te-me_129.jpg,Meningioma,Meningioma,0.9764,0.0097,0.0139,Meningioma,1,True,False,243.26,False,False,True
+Testing/meningioma/Te-me_137.jpg,Meningioma,Meningioma,0.9725,0.0083,0.0191,Meningioma,1,False,True,394.91,False,False,True
+Testing/meningioma/Te-me_138.jpg,Meningioma,Glioma,0.0168,0.9628,0.0204,Glioma,1,False,True,266.89,False,False,True
+Testing/meningioma/Te-me_139.jpg,Meningioma,Meningioma,0.9768,0.0103,0.0129,Meningioma,1,False,True,328.44,False,False,True
+Testing/meningioma/Te-me_144.jpg,Meningioma,Meningioma,0.9764,0.0095,0.014,Meningioma,1,True,False,241.14,False,False,True
+Testing/meningioma/Te-me_149.jpg,Meningioma,Meningioma,0.9767,0.0111,0.0122,Meningioma,1,True,False,213.85,False,False,True
+Testing/meningioma/Te-me_156.jpg,Meningioma,Meningioma,0.9766,0.0093,0.0141,Meningioma,1,False,True,384.22,False,False,True
+Testing/meningioma/Te-me_157.jpg,Meningioma,Meningioma,0.9509,0.0265,0.0226,Meningioma,1,False,True,442.46,False,False,True
+Testing/meningioma/Te-me_158.jpg,Meningioma,Meningioma,0.9594,0.0252,0.0154,Meningioma,1,False,True,424.63,False,False,True
+Testing/meningioma/Te-me_162.jpg,Meningioma,Glioma,0.0175,0.9601,0.0225,Glioma,1,False,True,351.47,False,False,True
+Testing/meningioma/Te-me_165.jpg,Meningioma,Meningioma,0.9294,0.0316,0.039,Meningioma,1,False,True,360.58,False,False,True
+Testing/meningioma/Te-me_167.jpg,Meningioma,Glioma,0.0314,0.5886,0.3801,Meningioma|Glioma,2,False,True,496.48,True,False,True
+Testing/meningioma/Te-me_171.jpg,Meningioma,Meningioma,0.9731,0.0106,0.0163,Meningioma,1,False,True,288.13,False,False,True
+Testing/meningioma/Te-me_175.jpg,Meningioma,Meningioma,0.9655,0.011,0.0235,Meningioma,1,False,True,322.19,False,False,True
+Testing/meningioma/Te-me_176.jpg,Meningioma,Meningioma,0.9746,0.0129,0.0124,Meningioma,1,False,True,600.23,False,False,True
+Testing/meningioma/Te-me_179.jpg,Meningioma,Glioma,0.4237,0.457,0.1193,Meningioma|Glioma,2,False,True,431.57,True,False,True
+Testing/meningioma/Te-me_18.jpg,Meningioma,Glioma,0.0176,0.9635,0.0189,Glioma,1,False,True,582.06,False,False,True
+Testing/meningioma/Te-me_180.jpg,Meningioma,Meningioma,0.961,0.0119,0.0271,Meningioma,1,False,True,314.27,False,False,True
+Testing/meningioma/Te-me_182.jpg,Meningioma,Meningioma,0.9675,0.0102,0.0223,Meningioma,1,True,False,196.36,False,False,True
+Testing/meningioma/Te-me_184.jpg,Meningioma,Meningioma,0.9771,0.009,0.0139,Meningioma,1,False,True,328.8,False,False,True
+Testing/meningioma/Te-me_186.jpg,Meningioma,Glioma,0.0316,0.8875,0.0809,Meningioma|Glioma,2,False,True,468.69,True,False,True
+Testing/meningioma/Te-me_187.jpg,Meningioma,Pituitary,0.0957,0.0323,0.872,Meningioma|Pituitary,2,False,True,509.26,True,False,True
+Testing/meningioma/Te-me_19.jpg,Meningioma,Glioma,0.0307,0.9497,0.0196,Meningioma|Glioma,2,False,True,381.76,True,False,True
+Testing/meningioma/Te-me_190.jpg,Meningioma,Meningioma,0.8736,0.1058,0.0206,Meningioma,1,False,True,442.91,False,False,True
+Testing/meningioma/Te-me_195.jpg,Meningioma,Meningioma,0.9612,0.0177,0.0211,Meningioma,1,False,True,541.25,False,False,True
+Testing/meningioma/Te-me_197.jpg,Meningioma,Glioma,0.0355,0.9378,0.0267,Meningioma|Glioma,2,False,True,272.48,True,False,True
+Testing/meningioma/Te-me_2.jpg,Meningioma,Meningioma,0.8303,0.0643,0.1054,Meningioma,1,False,True,373.07,False,False,True
+Testing/meningioma/Te-me_20.jpg,Meningioma,Meningioma,0.9741,0.0138,0.0121,Meningioma,1,False,True,400.2,False,False,True
+Testing/meningioma/Te-me_202.jpg,Meningioma,Glioma,0.3353,0.5816,0.0831,Meningioma|Glioma,2,False,True,424.35,True,False,True
+Testing/meningioma/Te-me_205.jpg,Meningioma,Meningioma,0.9697,0.0101,0.0202,Meningioma,1,False,True,283.99,False,False,True
+Testing/meningioma/Te-me_206.jpg,Meningioma,Meningioma,0.9778,0.0111,0.0111,Meningioma,1,False,True,345.72,False,False,True
+Testing/meningioma/Te-me_207.jpg,Meningioma,Meningioma,0.9722,0.0125,0.0153,Meningioma,1,False,True,334.25,False,False,True
+Testing/meningioma/Te-me_210.jpg,Meningioma,Meningioma,0.9399,0.0236,0.0365,Meningioma,1,False,True,309.4,False,False,True
+Testing/meningioma/Te-me_213.jpg,Meningioma,Meningioma,0.8316,0.0512,0.1172,Meningioma,1,False,True,543.27,False,False,False
+Testing/meningioma/Te-me_214.jpg,Meningioma,Meningioma,0.9669,0.0124,0.0207,Meningioma,1,False,True,299.22,False,False,True
+Testing/meningioma/Te-me_216.jpg,Meningioma,Pituitary,0.2014,0.0397,0.7589,Meningioma|Pituitary,2,False,True,453.28,True,False,True
+Testing/meningioma/Te-me_219.jpg,Meningioma,Glioma,0.0208,0.9248,0.0544,Glioma,1,False,True,353.89,False,False,True
+Testing/meningioma/Te-me_223.jpg,Meningioma,Glioma,0.0208,0.9624,0.0167,Glioma,1,False,True,366.85,False,False,True
+Testing/meningioma/Te-me_227.jpg,Meningioma,Glioma,0.0344,0.9046,0.061,Meningioma|Glioma,2,False,True,392.13,True,False,True
+Testing/meningioma/Te-me_228.jpg,Meningioma,Glioma,0.0177,0.9564,0.0259,Glioma,1,False,True,394.29,False,False,True
+Testing/meningioma/Te-me_229.jpg,Meningioma,Glioma,0.0584,0.911,0.0306,Meningioma|Glioma,2,False,True,392.75,True,False,True
+Testing/meningioma/Te-me_231.jpg,Meningioma,Meningioma,0.978,0.008,0.0141,Meningioma,1,True,False,160.22,False,False,True
+Testing/meningioma/Te-me_232.jpg,Meningioma,Meningioma,0.9556,0.0305,0.0139,Meningioma,1,False,True,256.45,False,False,True
+Testing/meningioma/Te-me_234.jpg,Meningioma,Glioma,0.0192,0.9606,0.0202,Glioma,1,False,True,443.8,False,False,True
+Testing/meningioma/Te-me_241.jpg,Meningioma,Glioma,0.0175,0.9631,0.0193,Glioma,1,False,True,530.52,False,False,True
+Testing/meningioma/Te-me_243.jpg,Meningioma,Meningioma,0.9649,0.0072,0.0279,Meningioma,1,False,True,402.67,False,False,True
+Testing/meningioma/Te-me_251.jpg,Meningioma,Glioma,0.0177,0.9517,0.0305,Glioma,1,False,True,402.16,False,False,True
+Testing/meningioma/Te-me_253.jpg,Meningioma,Meningioma,0.9695,0.0085,0.022,Meningioma,1,False,True,292.59,False,False,True
+Testing/meningioma/Te-me_255.jpg,Meningioma,Meningioma,0.6344,0.2547,0.1109,Meningioma,1,False,True,334.55,False,False,True
+Testing/meningioma/Te-me_259.jpg,Meningioma,Meningioma,0.9595,0.0166,0.0238,Meningioma,1,False,True,293.35,False,False,True
+Testing/meningioma/Te-me_26.jpg,Meningioma,Meningioma,0.9771,0.01,0.0129,Meningioma,1,False,True,990.89,False,False,True
+Testing/meningioma/Te-me_265.jpg,Meningioma,Meningioma,0.9788,0.0093,0.012,Meningioma,1,True,False,141.51,False,False,True
+Testing/meningioma/Te-me_266.jpg,Meningioma,Meningioma,0.9124,0.0463,0.0413,Meningioma,1,False,True,425.76,False,False,True
+Testing/meningioma/Te-me_270.jpg,Meningioma,Meningioma,0.5149,0.4553,0.0297,Meningioma,1,False,True,506.47,False,False,True
+Testing/meningioma/Te-me_272.jpg,Meningioma,Pituitary,0.0191,0.0736,0.9073,Pituitary,1,False,True,285.22,False,False,True
+Testing/meningioma/Te-me_274.jpg,Meningioma,Meningioma,0.9775,0.011,0.0115,Meningioma,1,True,False,238.86,False,False,True
+Testing/meningioma/Te-me_276.jpg,Meningioma,Meningioma,0.95,0.0209,0.029,Meningioma,1,False,True,306.42,False,False,True
+Testing/meningioma/Te-me_277.jpg,Meningioma,Meningioma,0.9405,0.0129,0.0466,Meningioma,1,False,True,343.36,False,False,True
+Testing/meningioma/Te-me_278.jpg,Meningioma,Meningioma,0.9444,0.0299,0.0257,Meningioma,1,False,True,1031.92,False,False,True
+Testing/meningioma/Te-me_279.jpg,Meningioma,Glioma,0.1701,0.8018,0.0281,Meningioma|Glioma,2,False,True,353.03,True,False,True
+Testing/meningioma/Te-me_280.jpg,Meningioma,Glioma,0.3095,0.487,0.2034,Meningioma|Glioma,2,False,True,397.94,True,False,True
+Testing/meningioma/Te-me_285.jpg,Meningioma,Glioma,0.0175,0.9598,0.0227,Glioma,1,False,True,352.75,False,False,True
+Testing/meningioma/Te-me_288.jpg,Meningioma,Glioma,0.0277,0.9549,0.0174,Meningioma|Glioma,2,False,True,317.81,True,False,True
+Testing/meningioma/Te-me_29.jpg,Meningioma,Pituitary,0.1036,0.31,0.5863,Meningioma|Pituitary,2,False,True,425.49,True,False,False
+Testing/meningioma/Te-me_290.jpg,Meningioma,Glioma,0.0233,0.9533,0.0234,Meningioma|Glioma,2,False,True,294.07,True,False,True
+Testing/meningioma/Te-me_293.jpg,Meningioma,Glioma,0.0923,0.8726,0.0351,Meningioma|Glioma,2,False,True,377.54,True,False,True
+Testing/meningioma/Te-me_295.jpg,Meningioma,Glioma,0.0171,0.9628,0.0201,Glioma,1,False,True,347.68,False,False,True
+Testing/meningioma/Te-me_296.jpg,Meningioma,Meningioma,0.5924,0.1179,0.2897,Meningioma,1,False,True,527.21,False,False,True
+Testing/meningioma/Te-me_3.jpg,Meningioma,Glioma,0.0214,0.9493,0.0293,Glioma,1,False,True,398.31,False,False,True
+Testing/meningioma/Te-me_30.jpg,Meningioma,Meningioma,0.8502,0.1255,0.0243,Meningioma,1,False,True,501.98,False,False,True
+Testing/meningioma/Te-me_31.jpg,Meningioma,Glioma,0.0219,0.9592,0.0188,Glioma,1,False,True,342.65,False,False,True
+Testing/meningioma/Te-me_37.jpg,Meningioma,Meningioma,0.9667,0.0113,0.022,Meningioma,1,False,True,416.66,False,False,True
+Testing/meningioma/Te-me_4.jpg,Meningioma,Glioma,0.0208,0.9561,0.0231,Glioma,1,False,True,449.65,False,False,False
+Testing/meningioma/Te-me_49.jpg,Meningioma,Glioma,0.1536,0.7449,0.1015,Meningioma|Glioma,2,False,True,482.77,True,False,False
+Testing/meningioma/Te-me_5.jpg,Meningioma,Glioma,0.04,0.9331,0.0269,Meningioma|Glioma,2,False,True,337.23,True,False,True
+Testing/meningioma/Te-me_52.jpg,Meningioma,Pituitary,0.0606,0.1691,0.7703,Meningioma|Pituitary,2,False,True,774.52,True,False,True
+Testing/meningioma/Te-me_54.jpg,Meningioma,Meningioma,0.9257,0.0288,0.0455,Meningioma,1,False,True,536.0,False,False,True
+Testing/meningioma/Te-me_6.jpg,Meningioma,Meningioma,0.9697,0.0105,0.0198,Meningioma,1,False,True,326.89,False,False,True
+Testing/meningioma/Te-me_62.jpg,Meningioma,Glioma,0.2408,0.711,0.0482,Meningioma|Glioma,2,False,True,560.93,True,False,False
+Testing/meningioma/Te-me_66.jpg,Meningioma,Meningioma,0.9785,0.0099,0.0117,Meningioma,1,True,False,206.88,False,False,True
+Testing/meningioma/Te-me_71.jpg,Meningioma,Meningioma,0.9774,0.0093,0.0133,Meningioma,1,False,True,436.32,False,False,True
+Testing/meningioma/Te-me_75.jpg,Meningioma,Meningioma,0.5215,0.4464,0.0321,Meningioma,1,False,True,380.22,False,False,True
+Testing/meningioma/Te-me_8.jpg,Meningioma,Meningioma,0.9662,0.0179,0.0159,Meningioma,1,False,True,1070.86,False,False,True
+Testing/meningioma/Te-me_81.jpg,Meningioma,Glioma,0.0285,0.7205,0.251,Meningioma|Glioma,2,False,True,506.99,True,False,False
+Testing/meningioma/Te-me_82.jpg,Meningioma,Meningioma,0.9749,0.0139,0.0112,Meningioma,1,True,False,219.78,False,False,True
+Testing/meningioma/Te-me_83.jpg,Meningioma,Glioma,0.0459,0.842,0.1121,Meningioma|Glioma,2,False,True,366.15,True,False,True
+Testing/meningioma/Te-me_86.jpg,Meningioma,Meningioma,0.9595,0.0128,0.0277,Meningioma,1,False,True,338.29,False,False,True
+Testing/meningioma/Te-me_9.jpg,Meningioma,Glioma,0.025,0.934,0.041,Meningioma|Glioma,2,False,True,428.66,True,False,True
+Testing/meningioma/Te-me_93.jpg,Meningioma,Glioma,0.1949,0.7789,0.0262,Meningioma|Glioma,2,False,True,387.71,True,False,True
+Testing/meningioma/Te-me_94.jpg,Meningioma,Meningioma,0.978,0.0094,0.0125,Meningioma,1,True,False,217.91,False,False,True
+Testing/meningioma/Te-me_95.jpg,Meningioma,Glioma,0.0477,0.9134,0.0389,Meningioma|Glioma,2,False,True,278.38,True,False,False
+Testing/notumor/Te-no_1.jpg,No tumour,Glioma,0.0286,0.8435,0.1279,Meningioma|Glioma,2,False,True,464.29,True,False,False
+Testing/notumor/Te-no_10.jpg,No tumour,Pituitary,0.0306,0.2768,0.6927,Meningioma|Pituitary,2,False,True,565.65,True,False,False
+Testing/notumor/Te-no_100.jpg,No tumour,Glioma,0.4137,0.4666,0.1197,Meningioma|Glioma,2,False,True,329.85,True,False,True
+Testing/notumor/Te-no_101.jpg,No tumour,Glioma,0.0303,0.5349,0.4348,Meningioma|Glioma,2,False,True,354.45,True,False,True
+Testing/notumor/Te-no_102.jpg,No tumour,Pituitary,0.014,0.0221,0.9639,Pituitary,1,False,True,718.88,False,False,False
+Testing/notumor/Te-no_103.jpg,No tumour,Glioma,0.0171,0.9646,0.0183,Glioma,1,False,True,293.52,False,False,True
+Testing/notumor/Te-no_104.jpg,No tumour,Glioma,0.0256,0.9119,0.0624,Meningioma|Glioma,2,False,True,365.13,True,False,True
+Testing/notumor/Te-no_105.jpg,No tumour,Glioma,0.0194,0.9615,0.0191,Glioma,1,False,True,433.43,False,False,True
+Testing/notumor/Te-no_106.jpg,No tumour,Glioma,0.0437,0.6736,0.2828,Meningioma|Glioma,2,False,True,1114.79,True,False,False
+Testing/notumor/Te-no_107.jpg,No tumour,Glioma,0.065,0.4775,0.4575,Meningioma|Glioma,2,False,True,443.57,True,False,True
+Testing/notumor/Te-no_108.jpg,No tumour,Glioma,0.0245,0.8393,0.1361,Meningioma|Glioma,2,False,True,292.35,True,False,True
+Testing/notumor/Te-no_109.jpg,No tumour,Glioma,0.0195,0.9409,0.0395,Glioma,1,False,True,362.89,False,False,True
+Testing/notumor/Te-no_11.jpg,No tumour,Glioma,0.0162,0.9601,0.0238,Glioma,1,False,True,718.58,False,False,True
+Testing/notumor/Te-no_110.jpg,No tumour,Glioma,0.0222,0.9276,0.0502,Glioma,1,False,True,299.72,False,False,True
+Testing/notumor/Te-no_112.jpg,No tumour,Glioma,0.0167,0.9638,0.0196,Glioma,1,False,True,384.83,False,False,True
+Testing/notumor/Te-no_113.jpg,No tumour,Glioma,0.0167,0.9573,0.026,Glioma,1,False,True,391.95,False,False,True
+Testing/notumor/Te-no_115.jpg,No tumour,Glioma,0.0368,0.9028,0.0604,Meningioma|Glioma,2,False,True,420.69,True,False,True
+Testing/notumor/Te-no_116.jpg,No tumour,Glioma,0.0177,0.9636,0.0187,Glioma,1,True,False,237.81,False,False,True
+Testing/notumor/Te-no_117.jpg,No tumour,Glioma,0.0185,0.9651,0.0164,Glioma,1,True,False,249.21,False,False,False
+Testing/notumor/Te-no_118.jpg,No tumour,Glioma,0.0477,0.8895,0.0628,Meningioma|Glioma,2,False,True,531.23,True,False,True
+Testing/notumor/Te-no_119.jpg,No tumour,Pituitary,0.0232,0.085,0.8918,Meningioma|Pituitary,2,False,True,546.95,True,False,True
+Testing/notumor/Te-no_120.jpg,No tumour,Glioma,0.0291,0.8204,0.1505,Meningioma|Glioma,2,False,True,445.0,True,False,False
+Testing/notumor/Te-no_121.jpg,No tumour,Glioma,0.0428,0.9261,0.0311,Meningioma|Glioma,2,False,True,292.88,True,False,False
+Testing/notumor/Te-no_122.jpg,No tumour,Pituitary,0.0199,0.0242,0.9559,Pituitary,1,False,True,320.23,False,False,True
+Testing/notumor/Te-no_124.jpg,No tumour,Pituitary,0.0903,0.0292,0.8805,Meningioma|Pituitary,2,False,True,477.91,True,False,False
+Testing/notumor/Te-no_125.jpg,No tumour,Glioma,0.0164,0.9608,0.0229,Glioma,1,False,True,409.96,False,False,True
+Testing/notumor/Te-no_126.jpg,No tumour,Glioma,0.017,0.9617,0.0213,Glioma,1,False,True,553.51,False,False,True
+Testing/notumor/Te-no_13.jpg,No tumour,Pituitary,0.0335,0.3936,0.5729,Meningioma|Pituitary,2,False,True,533.35,True,False,True
+Testing/notumor/Te-no_130.jpg,No tumour,Glioma,0.0204,0.916,0.0636,Glioma,1,False,True,577.92,False,False,False
+Testing/notumor/Te-no_132.jpg,No tumour,Glioma,0.0341,0.9291,0.0368,Meningioma|Glioma,2,False,True,492.79,True,False,False
+Testing/notumor/Te-no_133.jpg,No tumour,Glioma,0.0227,0.9624,0.0149,Meningioma|Glioma,2,False,True,451.63,True,False,True
+Testing/notumor/Te-no_137.jpg,No tumour,Glioma,0.0282,0.7741,0.1976,Meningioma|Glioma,2,False,True,352.67,True,False,True
+Testing/notumor/Te-no_138.jpg,No tumour,Glioma,0.0228,0.923,0.0541,Meningioma|Glioma,2,False,True,364.84,True,False,True
+Testing/notumor/Te-no_141.jpg,No tumour,Pituitary,0.0291,0.2667,0.7042,Meningioma|Pituitary,2,False,True,425.88,True,False,True
+Testing/notumor/Te-no_143.jpg,No tumour,Glioma,0.028,0.7874,0.1847,Meningioma|Glioma,2,False,True,440.31,True,False,True
+Testing/notumor/Te-no_144.jpg,No tumour,Pituitary,0.0349,0.2251,0.74,Meningioma|Pituitary,2,False,True,646.91,True,False,False
+Testing/notumor/Te-no_145.jpg,No tumour,Glioma,0.0173,0.9651,0.0176,Glioma,1,False,True,270.06,False,False,True
+Testing/notumor/Te-no_146.jpg,No tumour,Pituitary,0.0357,0.0982,0.8661,Meningioma|Pituitary,2,False,True,506.32,True,False,False
+Testing/notumor/Te-no_148.jpg,No tumour,Glioma,0.0432,0.6778,0.279,Meningioma|Glioma,2,False,True,409.66,True,False,False
+Testing/notumor/Te-no_149.jpg,No tumour,Glioma,0.0426,0.9012,0.0561,Meningioma|Glioma,2,False,True,387.25,True,False,True
+Testing/notumor/Te-no_150.jpg,No tumour,Glioma,0.018,0.9658,0.0162,Glioma,1,True,False,239.81,False,False,True
+Testing/notumor/Te-no_151.jpg,No tumour,Glioma,0.0174,0.9543,0.0282,Glioma,1,False,True,592.45,False,False,False
+Testing/notumor/Te-no_154.jpg,No tumour,Glioma,0.017,0.9645,0.0184,Glioma,1,False,True,426.01,False,False,True
+Testing/notumor/Te-no_159.jpg,No tumour,Pituitary,0.138,0.0177,0.8443,Meningioma|Pituitary,2,False,True,345.61,True,False,True
+Testing/notumor/Te-no_16.jpg,No tumour,Glioma,0.019,0.9646,0.0164,Glioma,1,False,True,313.8,False,False,True
+Testing/notumor/Te-no_165.jpg,No tumour,Glioma,0.0429,0.922,0.035,Meningioma|Glioma,2,False,True,265.48,True,False,True
+Testing/notumor/Te-no_166.jpg,No tumour,Glioma,0.0187,0.961,0.0204,Glioma,1,False,True,576.06,False,False,False
+Testing/notumor/Te-no_167.jpg,No tumour,Glioma,0.022,0.9616,0.0164,Glioma,1,False,True,437.17,False,False,True
+Testing/notumor/Te-no_170.jpg,No tumour,Glioma,0.0478,0.8284,0.1239,Meningioma|Glioma,2,False,True,365.98,True,False,True
+Testing/notumor/Te-no_172.jpg,No tumour,Meningioma,0.6102,0.3302,0.0596,Meningioma,1,False,True,401.51,False,False,True
+Testing/notumor/Te-no_174.jpg,No tumour,Glioma,0.0231,0.9598,0.0172,Meningioma|Glioma,2,False,True,359.29,True,False,True
+Testing/notumor/Te-no_176.jpg,No tumour,Glioma,0.0272,0.9254,0.0475,Meningioma|Glioma,2,False,True,283.3,True,False,True
+Testing/notumor/Te-no_178.jpg,No tumour,Glioma,0.0164,0.9589,0.0247,Glioma,1,False,True,383.87,False,False,True
+Testing/notumor/Te-no_179.jpg,No tumour,Glioma,0.0298,0.864,0.1063,Meningioma|Glioma,2,False,True,515.93,True,False,False
+Testing/notumor/Te-no_18.jpg,No tumour,Glioma,0.0177,0.9632,0.0192,Glioma,1,True,False,208.33,False,False,True
+Testing/notumor/Te-no_182.jpg,No tumour,Glioma,0.0197,0.948,0.0323,Glioma,1,False,True,366.51,False,False,True
+Testing/notumor/Te-no_186.jpg,No tumour,Pituitary,0.0187,0.0609,0.9203,Pituitary,1,False,True,1047.04,False,False,True
+Testing/notumor/Te-no_187.jpg,No tumour,Pituitary,0.023,0.1062,0.8708,Meningioma|Pituitary,2,False,True,345.74,True,False,False
+Testing/notumor/Te-no_188.jpg,No tumour,Glioma,0.0162,0.9489,0.035,Glioma,1,False,True,427.32,False,False,False
+Testing/notumor/Te-no_192.jpg,No tumour,Pituitary,0.0298,0.2593,0.7109,Meningioma|Pituitary,2,False,True,593.08,True,False,True
+Testing/notumor/Te-no_194.jpg,No tumour,Glioma,0.0178,0.9657,0.0166,Glioma,1,True,False,219.18,False,False,True
+Testing/notumor/Te-no_20.jpg,No tumour,Glioma,0.0198,0.9651,0.0151,Glioma,1,False,True,407.6,False,False,True
+Testing/notumor/Te-no_205.jpg,No tumour,Glioma,0.0176,0.9657,0.0167,Glioma,1,False,True,256.03,False,False,True
+Testing/notumor/Te-no_208.jpg,No tumour,Glioma,0.0289,0.7906,0.1805,Meningioma|Glioma,2,False,True,591.85,True,False,True
+Testing/notumor/Te-no_214.jpg,No tumour,Glioma,0.0194,0.9625,0.0181,Glioma,1,False,True,367.71,False,False,False
+Testing/notumor/Te-no_22.jpg,No tumour,Pituitary,0.0273,0.208,0.7647,Meningioma|Pituitary,2,False,True,1309.71,True,False,False
+Testing/notumor/Te-no_220.jpg,No tumour,Meningioma,0.9564,0.0183,0.0253,Meningioma,1,False,True,345.44,False,False,True
+Testing/notumor/Te-no_223.jpg,No tumour,Glioma,0.0416,0.9092,0.0492,Meningioma|Glioma,2,False,True,622.04,True,False,False
+Testing/notumor/Te-no_224.jpg,No tumour,Glioma,0.0169,0.9639,0.0192,Glioma,1,False,True,578.12,False,False,True
+Testing/notumor/Te-no_227.jpg,No tumour,Pituitary,0.0895,0.0604,0.8501,Meningioma|Pituitary,2,False,True,945.25,True,False,True
+Testing/notumor/Te-no_228.jpg,No tumour,Glioma,0.0252,0.8866,0.0882,Meningioma|Glioma,2,False,True,405.63,True,False,True
+Testing/notumor/Te-no_231.jpg,No tumour,Glioma,0.0497,0.8135,0.1368,Meningioma|Glioma,2,False,True,670.21,True,False,False
+Testing/notumor/Te-no_233.jpg,No tumour,Glioma,0.0167,0.9643,0.019,Glioma,1,False,True,562.88,False,False,False
+Testing/notumor/Te-no_240.jpg,No tumour,Glioma,0.0213,0.93,0.0487,Glioma,1,False,True,453.45,False,False,True
+Testing/notumor/Te-no_241.jpg,No tumour,Pituitary,0.0297,0.1277,0.8425,Meningioma|Pituitary,2,False,True,808.64,True,False,False
+Testing/notumor/Te-no_247.jpg,No tumour,Pituitary,0.0143,0.0165,0.9692,Pituitary,1,False,True,1410.39,False,False,False
+Testing/notumor/Te-no_248.jpg,No tumour,Meningioma,0.8134,0.0333,0.1533,Meningioma,1,False,True,443.96,False,False,False
+Testing/notumor/Te-no_251.jpg,No tumour,Pituitary,0.0282,0.1466,0.8252,Meningioma|Pituitary,2,False,True,639.36,True,False,False
+Testing/notumor/Te-no_252.jpg,No tumour,Glioma,0.0307,0.9401,0.0292,Meningioma|Glioma,2,False,True,355.38,True,False,True
+Testing/notumor/Te-no_253.jpg,No tumour,Meningioma,0.9791,0.0089,0.012,Meningioma,1,False,True,360.86,False,False,True
+Testing/notumor/Te-no_264.jpg,No tumour,Pituitary,0.042,0.2199,0.7381,Meningioma|Pituitary,2,False,True,1221.5,True,False,False
+Testing/notumor/Te-no_273.jpg,No tumour,Pituitary,0.0713,0.4617,0.467,Meningioma|Pituitary,2,False,True,432.74,True,False,True
+Testing/notumor/Te-no_277.jpg,No tumour,Glioma,0.0325,0.9499,0.0176,Meningioma|Glioma,2,False,True,404.85,True,False,False
+Testing/notumor/Te-no_279.jpg,No tumour,Glioma,0.0432,0.7338,0.223,Meningioma|Glioma,2,False,True,682.53,True,False,False
+Testing/notumor/Te-no_280.jpg,No tumour,Glioma,0.0311,0.5029,0.4659,Meningioma|Glioma,2,False,True,693.93,True,False,True
+Testing/notumor/Te-no_287.jpg,No tumour,Glioma,0.0642,0.493,0.4427,Meningioma|Glioma,2,False,True,832.97,True,False,False
+Testing/notumor/Te-no_293.jpg,No tumour,Glioma,0.0308,0.7118,0.2574,Meningioma|Glioma,2,False,True,369.74,True,False,True
+Testing/notumor/Te-no_295.jpg,No tumour,Glioma,0.0171,0.9615,0.0214,Glioma,1,True,False,226.45,False,False,True
+Testing/notumor/Te-no_3.jpg,No tumour,Pituitary,0.0155,0.013,0.9715,Pituitary,1,False,True,4394.22,False,False,False
+Testing/notumor/Te-no_30.jpg,No tumour,Pituitary,0.0849,0.1175,0.7977,Meningioma|Pituitary,2,False,True,436.57,True,False,True
+Testing/notumor/Te-no_313.jpg,No tumour,Pituitary,0.0354,0.3056,0.659,Meningioma|Pituitary,2,False,True,958.83,True,False,False
+Testing/notumor/Te-no_315.jpg,No tumour,Glioma,0.0177,0.9648,0.0175,Glioma,1,False,True,279.12,False,False,True
+Testing/notumor/Te-no_359.jpg,No tumour,Pituitary,0.0165,0.0106,0.9729,Pituitary,1,False,True,2465.25,False,False,True
+Testing/notumor/Te-no_365.jpg,No tumour,Glioma,0.0265,0.9574,0.0161,Meningioma|Glioma,2,False,True,604.93,True,False,True
+Testing/notumor/Te-no_367.jpg,No tumour,Pituitary,0.0395,0.4025,0.558,Meningioma|Pituitary,2,False,True,667.53,True,False,False
+Testing/notumor/Te-no_375.jpg,No tumour,Glioma,0.019,0.9466,0.0344,Glioma,1,False,True,554.97,False,False,True
+Testing/notumor/Te-no_389.jpg,No tumour,Glioma,0.0196,0.9198,0.0606,Glioma,1,False,True,432.44,False,False,False
+Testing/notumor/Te-no_39.jpg,No tumour,Glioma,0.0352,0.6221,0.3427,Meningioma|Glioma,2,False,True,2223.8,True,False,False
+Testing/notumor/Te-no_40.jpg,No tumour,Pituitary,0.0368,0.2135,0.7497,Meningioma|Pituitary,2,False,True,908.65,True,False,False
+Testing/notumor/Te-no_400.jpg,No tumour,Pituitary,0.0577,0.0858,0.8565,Meningioma|Pituitary,2,False,True,527.79,True,False,False
+Testing/notumor/Te-no_65.jpg,No tumour,Glioma,0.0375,0.6951,0.2674,Meningioma|Glioma,2,False,True,495.87,True,False,True
+Testing/notumor/Te-no_77.jpg,No tumour,Glioma,0.0248,0.9277,0.0474,Meningioma|Glioma,2,False,True,413.76,True,False,False
+Testing/notumor/Te-no_9.jpg,No tumour,Pituitary,0.0292,0.1055,0.8652,Meningioma|Pituitary,2,False,True,431.07,True,False,False
+Testing/notumor/Te-no_92.jpg,No tumour,Glioma,0.0782,0.8886,0.0332,Meningioma|Glioma,2,False,True,363.34,True,False,True
+Testing/notumor/Te-no_96.jpg,No tumour,Meningioma,0.9474,0.0262,0.0264,Meningioma,1,False,True,507.35,False,False,True
+Training/meningioma/Tr-me_1014.jpg,Meningioma,Meningioma,0.975,0.0091,0.0158,Meningioma,1,False,True,321.49,False,False,True
+Training/meningioma/Tr-me_1032.jpg,Meningioma,Meningioma,0.8363,0.1346,0.0291,Meningioma,1,False,True,374.54,False,False,True
+Training/meningioma/Tr-me_1064.jpg,Meningioma,Meningioma,0.9429,0.0213,0.0358,Meningioma,1,False,True,350.08,False,False,True
+Training/meningioma/Tr-me_1125.jpg,Meningioma,Glioma,0.0171,0.9591,0.0238,Glioma,1,False,True,434.66,False,False,True
+Training/meningioma/Tr-me_1237.jpg,Meningioma,Meningioma,0.9747,0.0102,0.0151,Meningioma,1,True,False,234.35,False,False,True
+Training/meningioma/Tr-me_1294.jpg,Meningioma,Meningioma,0.943,0.0314,0.0256,Meningioma,1,False,True,293.41,False,False,True
+Training/meningioma/Tr-me_14.jpg,Meningioma,Meningioma,0.9731,0.0105,0.0165,Meningioma,1,False,True,301.76,False,False,True
+Training/meningioma/Tr-me_186.jpg,Meningioma,Pituitary,0.1665,0.0846,0.7489,Meningioma|Pituitary,2,False,True,455.44,True,False,False
+Training/meningioma/Tr-me_202.jpg,Meningioma,Glioma,0.017,0.9554,0.0276,Glioma,1,False,True,557.59,False,False,True
+Training/meningioma/Tr-me_221.jpg,Meningioma,Meningioma,0.9777,0.0095,0.0128,Meningioma,1,True,False,210.04,False,False,True
+Training/meningioma/Tr-me_241.jpg,Meningioma,Meningioma,0.9448,0.0128,0.0424,Meningioma,1,False,True,311.47,False,False,True
+Training/meningioma/Tr-me_271.jpg,Meningioma,Meningioma,0.9781,0.0111,0.0108,Meningioma,1,False,True,385.6,False,False,True
+Training/meningioma/Tr-me_289.jpg,Meningioma,Glioma,0.0167,0.9642,0.0192,Glioma,1,False,True,439.85,False,False,True
+Training/meningioma/Tr-me_318.jpg,Meningioma,Meningioma,0.9674,0.0172,0.0154,Meningioma,1,False,True,362.49,False,False,True
+Training/meningioma/Tr-me_417.jpg,Meningioma,Glioma,0.0196,0.9323,0.0481,Glioma,1,False,True,561.13,False,False,True
+Training/meningioma/Tr-me_567.jpg,Meningioma,Meningioma,0.9769,0.0092,0.0139,Meningioma,1,True,False,208.15,False,False,True
+Training/meningioma/Tr-me_637.jpg,Meningioma,Meningioma,0.9741,0.013,0.0128,Meningioma,1,False,True,484.88,False,False,True
+Training/meningioma/Tr-me_679.jpg,Meningioma,Meningioma,0.9755,0.0101,0.0144,Meningioma,1,True,False,251.69,False,False,True
+Training/meningioma/Tr-me_694.jpg,Meningioma,Meningioma,0.8735,0.1068,0.0197,Meningioma,1,False,True,415.91,False,False,True
+Training/meningioma/Tr-me_796.jpg,Meningioma,Meningioma,0.9758,0.0115,0.0127,Meningioma,1,True,False,251.82,False,False,True
+Training/meningioma/Tr-me_811.jpg,Meningioma,Meningioma,0.974,0.0094,0.0166,Meningioma,1,False,True,271.58,False,False,True
+Training/meningioma/Tr-me_858.jpg,Meningioma,Meningioma,0.7921,0.0269,0.1811,Meningioma,1,False,True,347.1,False,False,True
+Training/meningioma/Tr-me_862.jpg,Meningioma,Meningioma,0.9767,0.0083,0.0149,Meningioma,1,False,True,287.57,False,False,True
+Training/meningioma/Tr-me_867.jpg,Meningioma,Meningioma,0.9676,0.0203,0.0121,Meningioma,1,False,True,557.66,False,False,True
+Training/meningioma/Tr-me_925.jpg,Meningioma,Meningioma,0.9782,0.0098,0.0121,Meningioma,1,True,False,190.49,False,False,True
+Training/meningioma/Tr-me_936.jpg,Meningioma,Meningioma,0.9742,0.0124,0.0134,Meningioma,1,False,True,338.8,False,False,True
+Training/meningioma/Tr-me_942.jpg,Meningioma,Meningioma,0.8654,0.0954,0.0392,Meningioma,1,False,True,393.88,False,False,True
+Training/notumor/Tr-no_100.jpg,No tumour,Glioma,0.0433,0.8658,0.0909,Meningioma|Glioma,2,False,True,792.81,True,False,True
+Training/notumor/Tr-no_1000.jpg,No tumour,Glioma,0.0174,0.9501,0.0325,Glioma,1,False,True,438.82,False,False,False
+Training/notumor/Tr-no_1001.jpg,No tumour,Pituitary,0.0169,0.0111,0.9719,Pituitary,1,False,True,1604.01,False,False,False
+Training/notumor/Tr-no_1003.jpg,No tumour,Glioma,0.0171,0.9647,0.0182,Glioma,1,False,True,265.16,False,False,True
+Training/notumor/Tr-no_1007.jpg,No tumour,Pituitary,0.0128,0.0169,0.9702,Pituitary,1,False,True,354.66,False,False,False
+Training/notumor/Tr-no_1009.jpg,No tumour,Pituitary,0.0225,0.1038,0.8737,Meningioma|Pituitary,2,False,True,678.42,True,False,True
+Training/notumor/Tr-no_1011.jpg,No tumour,Pituitary,0.0302,0.1048,0.865,Meningioma|Pituitary,2,False,True,332.43,True,False,True
+Training/notumor/Tr-no_1014.jpg,No tumour,Pituitary,0.0344,0.2288,0.7368,Meningioma|Pituitary,2,False,True,1186.13,True,False,False
+Training/notumor/Tr-no_1016.jpg,No tumour,Meningioma,0.7739,0.0845,0.1416,Meningioma,1,False,True,330.1,False,False,True
+Training/notumor/Tr-no_1019.jpg,No tumour,Glioma,0.0289,0.9384,0.0327,Meningioma|Glioma,2,False,True,269.43,True,False,True
+Training/notumor/Tr-no_1020.jpg,No tumour,Glioma,0.1099,0.8589,0.0312,Meningioma|Glioma,2,False,True,544.18,True,False,True
+Training/notumor/Tr-no_1021.jpg,No tumour,Pituitary,0.0201,0.0501,0.9299,Pituitary,1,False,True,619.0,False,False,True
+Training/notumor/Tr-no_1024.jpg,No tumour,Glioma,0.0207,0.9631,0.0162,Glioma,1,False,True,382.67,False,False,True
+Training/notumor/Tr-no_1025.jpg,No tumour,Glioma,0.043,0.9387,0.0183,Meningioma|Glioma,2,False,True,428.8,True,False,False
+Training/notumor/Tr-no_1028.jpg,No tumour,Pituitary,0.0507,0.2888,0.6605,Meningioma|Pituitary,2,False,True,1521.87,True,False,False
+Training/notumor/Tr-no_1031.jpg,No tumour,Glioma,0.0778,0.8254,0.0968,Meningioma|Glioma,2,False,True,451.11,True,False,False
+Training/notumor/Tr-no_1033.jpg,No tumour,Pituitary,0.0304,0.283,0.6866,Meningioma|Pituitary,2,False,True,614.6,True,False,False
+Training/notumor/Tr-no_1036.jpg,No tumour,Pituitary,0.0163,0.0136,0.9701,Pituitary,1,False,True,485.39,False,False,True
+Training/notumor/Tr-no_1037.jpg,No tumour,Glioma,0.0474,0.4839,0.4687,Meningioma|Glioma,2,False,True,834.53,True,False,False
+Training/notumor/Tr-no_1040.jpg,No tumour,Meningioma,0.9605,0.0085,0.0311,Meningioma,1,False,True,329.33,False,False,True
+Training/notumor/Tr-no_1042.jpg,No tumour,Pituitary,0.0195,0.0777,0.9028,Pituitary,1,False,True,469.27,False,False,True
+Training/notumor/Tr-no_1046.jpg,No tumour,Glioma,0.0254,0.934,0.0406,Meningioma|Glioma,2,False,True,327.08,True,False,True
+Training/notumor/Tr-no_1048.jpg,No tumour,Pituitary,0.0411,0.1969,0.762,Meningioma|Pituitary,2,False,True,341.37,True,False,True
+Training/notumor/Tr-no_1056.jpg,No tumour,Glioma,0.0425,0.9424,0.0151,Meningioma|Glioma,2,False,True,365.6,True,False,False
+Training/notumor/Tr-no_1059.jpg,No tumour,Pituitary,0.4659,0.0204,0.5137,Meningioma|Pituitary,2,False,True,434.2,True,False,False
+Training/notumor/Tr-no_106.jpg,No tumour,Meningioma,0.9605,0.0093,0.0302,Meningioma,1,False,True,277.18,False,False,True
+Training/notumor/Tr-no_1065.jpg,No tumour,Glioma,0.0166,0.9543,0.0291,Glioma,1,False,True,369.86,False,False,True
+Training/notumor/Tr-no_1067.jpg,No tumour,Pituitary,0.0163,0.0366,0.9471,Pituitary,1,False,True,411.62,False,False,False
+Training/notumor/Tr-no_1069.jpg,No tumour,Glioma,0.048,0.7286,0.2233,Meningioma|Glioma,2,False,True,1153.45,True,False,False
+Training/notumor/Tr-no_1070.jpg,No tumour,Pituitary,0.3834,0.0889,0.5277,Meningioma|Pituitary,2,False,True,364.57,True,False,True
+Training/notumor/Tr-no_1073.jpg,No tumour,Pituitary,0.3325,0.0239,0.6435,Meningioma|Pituitary,2,False,True,390.69,True,False,True
+Training/notumor/Tr-no_1077.jpg,No tumour,Glioma,0.0549,0.9251,0.02,Meningioma|Glioma,2,False,True,409.01,True,False,False
+Training/notumor/Tr-no_1079.jpg,No tumour,Glioma,0.018,0.9637,0.0183,Glioma,1,False,True,407.54,False,False,True
+Training/notumor/Tr-no_1080.jpg,No tumour,Meningioma,0.3685,0.3435,0.288,Meningioma,1,False,True,343.49,False,False,True
+Training/notumor/Tr-no_1085.jpg,No tumour,Glioma,0.0777,0.8864,0.0359,Meningioma|Glioma,2,False,True,361.05,True,False,True
+Training/notumor/Tr-no_1089.jpg,No tumour,Glioma,0.0245,0.9073,0.0682,Meningioma|Glioma,2,False,True,1058.49,True,False,False
+Training/notumor/Tr-no_1090.jpg,No tumour,Meningioma,0.9701,0.0166,0.0133,Meningioma,1,False,True,840.1,False,False,True
+Training/notumor/Tr-no_1092.jpg,No tumour,Pituitary,0.0325,0.4305,0.5371,Meningioma|Pituitary,2,False,True,1425.38,True,False,False
+Training/notumor/Tr-no_1093.jpg,No tumour,Glioma,0.0332,0.6077,0.3592,Meningioma|Glioma,2,False,True,846.7,True,False,False
+Training/notumor/Tr-no_1097.jpg,No tumour,Pituitary,0.0319,0.0774,0.8907,Meningioma|Pituitary,2,False,True,387.89,True,False,True
+Training/notumor/Tr-no_1101.jpg,No tumour,Meningioma,0.8716,0.0426,0.0858,Meningioma,1,False,True,376.81,False,False,True
+Training/notumor/Tr-no_1104.jpg,No tumour,Pituitary,0.0139,0.0228,0.9634,Pituitary,1,False,True,1001.5,False,False,False
+Training/notumor/Tr-no_1105.jpg,No tumour,Meningioma,0.9383,0.0429,0.0187,Meningioma,1,False,True,449.02,False,False,True
+Training/notumor/Tr-no_1106.jpg,No tumour,Pituitary,0.0346,0.2631,0.7023,Meningioma|Pituitary,2,False,True,2941.29,True,False,False
+Training/notumor/Tr-no_1109.jpg,No tumour,Glioma,0.0174,0.9657,0.017,Glioma,1,False,True,585.62,False,False,True
+Training/notumor/Tr-no_1110.jpg,No tumour,Pituitary,0.0129,0.0142,0.9729,Pituitary,1,False,True,530.07,False,False,False
+Training/notumor/Tr-no_1111.jpg,No tumour,Glioma,0.0223,0.96,0.0178,Glioma,1,False,True,321.47,False,False,False
+Training/notumor/Tr-no_1114.jpg,No tumour,Pituitary,0.0219,0.0205,0.9576,Pituitary,1,False,True,1825.77,False,False,False
+Training/notumor/Tr-no_1115.jpg,No tumour,Glioma,0.0294,0.955,0.0156,Meningioma|Glioma,2,False,True,664.0,True,False,True
+Training/notumor/Tr-no_112.jpg,No tumour,Glioma,0.0318,0.9466,0.0216,Meningioma|Glioma,2,False,True,495.17,True,False,False
+Training/notumor/Tr-no_1121.jpg,No tumour,Pituitary,0.0281,0.1871,0.7848,Meningioma|Pituitary,2,False,True,1753.34,True,False,False
+Training/notumor/Tr-no_1129.jpg,No tumour,Glioma,0.0731,0.8322,0.0947,Meningioma|Glioma,2,False,True,508.48,True,False,False
+Training/notumor/Tr-no_1131.jpg,No tumour,Pituitary,0.0164,0.0407,0.9429,Pituitary,1,False,True,730.5,False,False,True
+Training/notumor/Tr-no_1140.jpg,No tumour,Glioma,0.0192,0.965,0.0158,Glioma,1,False,True,329.03,False,False,True
+Training/notumor/Tr-no_1141.jpg,No tumour,Pituitary,0.0188,0.0708,0.9104,Pituitary,1,False,True,686.09,False,False,False
+Training/notumor/Tr-no_1147.jpg,No tumour,Pituitary,0.0163,0.0106,0.9731,Pituitary,1,False,True,4121.73,False,False,False
+Training/notumor/Tr-no_1148.jpg,No tumour,Pituitary,0.0295,0.0275,0.943,Meningioma|Pituitary,2,False,True,320.29,True,False,True
+Training/notumor/Tr-no_1149.jpg,No tumour,Pituitary,0.0272,0.2082,0.7645,Meningioma|Pituitary,2,False,True,475.27,True,False,True
+Training/notumor/Tr-no_115.jpg,No tumour,Meningioma,0.4768,0.1678,0.3554,Meningioma,1,False,True,528.4,False,False,False
+Training/notumor/Tr-no_1154.jpg,No tumour,Meningioma,0.9365,0.0171,0.0465,Meningioma,1,False,True,427.61,False,False,False
+Training/notumor/Tr-no_1156.jpg,No tumour,Glioma,0.0168,0.9504,0.0329,Glioma,1,False,True,753.14,False,False,True
+Training/notumor/Tr-no_116.jpg,No tumour,Glioma,0.0165,0.96,0.0235,Glioma,1,False,True,688.19,False,False,True
+Training/notumor/Tr-no_1160.jpg,No tumour,Meningioma,0.7504,0.05,0.1996,Meningioma,1,False,True,551.02,False,False,True
+Training/notumor/Tr-no_1169.jpg,No tumour,Glioma,0.0293,0.5706,0.4002,Meningioma|Glioma,2,False,True,569.38,True,False,True
+Training/notumor/Tr-no_1171.jpg,No tumour,Glioma,0.0227,0.956,0.0213,Meningioma|Glioma,2,False,True,397.65,True,False,True
+Training/notumor/Tr-no_1172.jpg,No tumour,Pituitary,0.0139,0.0199,0.9662,Pituitary,1,False,True,283.95,False,False,True
+Training/notumor/Tr-no_1173.jpg,No tumour,Pituitary,0.0783,0.3419,0.5798,Meningioma|Pituitary,2,False,True,494.18,True,False,True
+Training/notumor/Tr-no_1179.jpg,No tumour,Glioma,0.0173,0.9654,0.0173,Glioma,1,False,True,424.21,False,False,False
+Training/notumor/Tr-no_1180.jpg,No tumour,Glioma,0.0187,0.9653,0.016,Glioma,1,False,True,299.81,False,False,True
+Training/notumor/Tr-no_1182.jpg,No tumour,Pituitary,0.0273,0.0149,0.9578,Meningioma|Pituitary,2,False,True,2033.07,True,False,False
+Training/notumor/Tr-no_1186.jpg,No tumour,Pituitary,0.0424,0.404,0.5536,Meningioma|Pituitary,2,False,True,719.7,True,False,False
+Training/notumor/Tr-no_1187.jpg,No tumour,Glioma,0.0274,0.8927,0.0799,Meningioma|Glioma,2,False,True,527.29,True,False,False
+Training/notumor/Tr-no_1194.jpg,No tumour,Glioma,0.0179,0.9653,0.0168,Glioma,1,True,False,216.05,False,False,True
+Training/notumor/Tr-no_1197.jpg,No tumour,Pituitary,0.4016,0.1101,0.4883,Meningioma|Pituitary,2,False,True,440.97,True,False,False
+Training/notumor/Tr-no_120.jpg,No tumour,Glioma,0.0354,0.8031,0.1615,Meningioma|Glioma,2,False,True,1133.76,True,False,False
+Training/notumor/Tr-no_1201.jpg,No tumour,Glioma,0.0178,0.9481,0.0341,Glioma,1,False,True,662.0,False,False,False
+Training/notumor/Tr-no_1205.jpg,No tumour,Meningioma,0.976,0.0129,0.0111,Meningioma,1,False,True,282.18,False,False,True
+Training/notumor/Tr-no_1208.jpg,No tumour,Pituitary,0.0383,0.1059,0.8558,Meningioma|Pituitary,2,False,True,566.63,True,False,False
+Training/notumor/Tr-no_1213.jpg,No tumour,Glioma,0.0174,0.9543,0.0283,Glioma,1,False,True,400.66,False,False,False
+Training/notumor/Tr-no_1219.jpg,No tumour,Glioma,0.0175,0.9604,0.0221,Glioma,1,False,True,374.99,False,False,False
+Training/notumor/Tr-no_1221.jpg,No tumour,Pituitary,0.0174,0.0116,0.971,Pituitary,1,False,True,2612.08,False,False,False
+Training/notumor/Tr-no_1223.jpg,No tumour,Pituitary,0.0169,0.0443,0.9387,Pituitary,1,False,True,1385.17,False,False,False
+Training/notumor/Tr-no_123.jpg,No tumour,Glioma,0.0298,0.8706,0.0997,Meningioma|Glioma,2,False,True,847.56,True,False,True
+Training/notumor/Tr-no_1240.jpg,No tumour,Glioma,0.0168,0.965,0.0181,Glioma,1,False,True,379.51,False,False,True
+Training/notumor/Tr-no_1242.jpg,No tumour,Meningioma,0.7293,0.2266,0.0441,Meningioma,1,False,True,1396.25,False,False,True
+Training/notumor/Tr-no_1245.jpg,No tumour,Glioma,0.0245,0.9576,0.0179,Meningioma|Glioma,2,False,True,484.07,True,False,False
+Training/notumor/Tr-no_1248.jpg,No tumour,Glioma,0.2206,0.6295,0.1499,Meningioma|Glioma,2,False,True,447.08,True,False,False
+Training/notumor/Tr-no_125.jpg,No tumour,Pituitary,0.0382,0.0173,0.9444,Meningioma|Pituitary,2,False,True,522.14,True,False,False
+Training/notumor/Tr-no_1261.jpg,No tumour,Pituitary,0.0314,0.3905,0.5781,Meningioma|Pituitary,2,False,True,518.95,True,False,False
+Training/notumor/Tr-no_1264.jpg,No tumour,Glioma,0.0231,0.9559,0.0211,Meningioma|Glioma,2,False,True,318.53,True,False,False
+Training/notumor/Tr-no_1267.jpg,No tumour,Pituitary,0.0171,0.0168,0.966,Pituitary,1,False,True,326.3,False,False,True
+Training/notumor/Tr-no_1270.jpg,No tumour,Pituitary,0.0326,0.3925,0.575,Meningioma|Pituitary,2,False,True,1695.65,True,False,False
+Training/notumor/Tr-no_1271.jpg,No tumour,Pituitary,0.3819,0.0898,0.5282,Meningioma|Pituitary,2,False,True,394.42,True,False,False
+Training/notumor/Tr-no_1273.jpg,No tumour,Pituitary,0.0397,0.4053,0.555,Meningioma|Pituitary,2,False,True,1045.37,True,False,False
+Training/notumor/Tr-no_1274.jpg,No tumour,Pituitary,0.0183,0.0513,0.9303,Pituitary,1,False,True,841.66,False,False,True
+Training/notumor/Tr-no_1275.jpg,No tumour,Pituitary,0.0154,0.0154,0.9692,Pituitary,1,False,True,793.53,False,False,True
+Training/notumor/Tr-no_128.jpg,No tumour,Meningioma,0.424,0.2773,0.2987,Meningioma,1,False,True,372.29,False,False,False
+Training/notumor/Tr-no_1285.jpg,No tumour,Glioma,0.0186,0.944,0.0374,Glioma,1,True,False,244.92,False,False,True
+Training/notumor/Tr-no_1287.jpg,No tumour,Pituitary,0.0173,0.0123,0.9704,Pituitary,1,False,True,2229.98,False,False,False
+Training/notumor/Tr-no_1288.jpg,No tumour,Glioma,0.0167,0.9649,0.0184,Glioma,1,False,True,537.27,False,False,True
+Training/notumor/Tr-no_1289.jpg,No tumour,Glioma,0.0241,0.9487,0.0272,Meningioma|Glioma,2,False,True,404.43,True,False,True
+Training/notumor/Tr-no_1291.jpg,No tumour,Meningioma,0.9752,0.013,0.0118,Meningioma,1,False,True,262.12,False,False,True
+Training/notumor/Tr-no_1295.jpg,No tumour,Glioma,0.0177,0.965,0.0173,Glioma,1,False,True,341.6,False,False,True
+Training/notumor/Tr-no_1298.jpg,No tumour,Pituitary,0.0133,0.0182,0.9685,Pituitary,1,False,True,461.99,False,False,False
+Training/notumor/Tr-no_1305.jpg,No tumour,Meningioma,0.6513,0.1414,0.2073,Meningioma,1,False,True,361.68,False,False,True
+Training/notumor/Tr-no_1307.jpg,No tumour,Glioma,0.062,0.8526,0.0854,Meningioma|Glioma,2,False,True,636.02,True,False,True
+Training/notumor/Tr-no_1309.jpg,No tumour,Glioma,0.0373,0.9462,0.0165,Meningioma|Glioma,2,False,True,424.91,True,False,False
+Training/notumor/Tr-no_131.jpg,No tumour,Pituitary,0.0218,0.0879,0.8904,Pituitary,1,False,True,989.23,False,False,False
+Training/notumor/Tr-no_1312.jpg,No tumour,Glioma,0.0166,0.9596,0.0237,Glioma,1,False,True,998.27,False,False,False
+Training/notumor/Tr-no_1317.jpg,No tumour,Glioma,0.0313,0.9523,0.0165,Meningioma|Glioma,2,False,True,595.61,True,False,True
+Training/notumor/Tr-no_1318.jpg,No tumour,Pituitary,0.0732,0.0675,0.8593,Meningioma|Pituitary,2,False,True,327.21,True,False,True
+Training/notumor/Tr-no_1322.jpg,No tumour,Pituitary,0.0217,0.0929,0.8854,Pituitary,1,False,True,749.96,False,False,False
+Training/notumor/Tr-no_1327.jpg,No tumour,Pituitary,0.0158,0.0155,0.9687,Pituitary,1,False,True,1422.14,False,False,False
+Training/notumor/Tr-no_1329.jpg,No tumour,Meningioma,0.4492,0.209,0.3419,Meningioma,1,False,True,444.75,False,False,False
+Training/notumor/Tr-no_1331.jpg,No tumour,Glioma,0.0167,0.9621,0.0212,Glioma,1,True,False,240.53,False,False,False
+Training/notumor/Tr-no_1333.jpg,No tumour,Glioma,0.0237,0.9576,0.0188,Meningioma|Glioma,2,False,True,349.24,True,False,True
+Training/notumor/Tr-no_1334.jpg,No tumour,Glioma,0.0175,0.9656,0.0169,Glioma,1,False,True,336.16,False,False,True
+Training/notumor/Tr-no_1342.jpg,No tumour,Pituitary,0.0136,0.0126,0.9738,Pituitary,1,False,True,288.79,False,False,True
+Training/notumor/Tr-no_1344.jpg,No tumour,Meningioma,0.6461,0.1246,0.2293,Meningioma,1,False,True,385.08,False,False,False
+Training/notumor/Tr-no_1345.jpg,No tumour,Glioma,0.0173,0.9402,0.0425,Glioma,1,False,True,1054.54,False,False,False
+Training/notumor/Tr-no_1348.jpg,No tumour,Pituitary,0.1312,0.2049,0.6639,Meningioma|Pituitary,2,False,True,386.24,True,False,True
+Training/notumor/Tr-no_1351.jpg,No tumour,Glioma,0.0433,0.6875,0.2692,Meningioma|Glioma,2,False,True,483.74,True,False,True
+Training/notumor/Tr-no_1352.jpg,No tumour,Pituitary,0.0196,0.0182,0.9622,Pituitary,1,False,True,290.2,False,False,True
+Training/notumor/Tr-no_1354.jpg,No tumour,Pituitary,0.021,0.0635,0.9154,Pituitary,1,False,True,400.84,False,False,True
+Training/notumor/Tr-no_1357.jpg,No tumour,Glioma,0.1634,0.7597,0.0769,Meningioma|Glioma,2,False,True,466.71,True,False,True
+Training/notumor/Tr-no_1363.jpg,No tumour,Pituitary,0.0159,0.0122,0.9718,Pituitary,1,False,True,6583.76,False,False,False
+Training/notumor/Tr-no_1365.jpg,No tumour,Pituitary,0.0189,0.0575,0.9236,Pituitary,1,False,True,1083.02,False,False,False
+Training/notumor/Tr-no_1366.jpg,No tumour,Glioma,0.0293,0.8002,0.1704,Meningioma|Glioma,2,False,True,510.66,True,False,True
+Training/notumor/Tr-no_1374.jpg,No tumour,Meningioma,0.3851,0.2487,0.3662,Meningioma,1,False,True,485.47,False,False,True
+Training/notumor/Tr-no_1377.jpg,No tumour,Pituitary,0.0156,0.0249,0.9595,Pituitary,1,False,True,1204.57,False,False,True
+Training/notumor/Tr-no_1378.jpg,No tumour,Glioma,0.0324,0.5208,0.4467,Meningioma|Glioma,2,False,True,381.2,True,False,True
+Training/notumor/Tr-no_138.jpg,No tumour,Glioma,0.0172,0.9651,0.0177,Glioma,1,False,True,387.05,False,False,True
+Training/notumor/Tr-no_1390.jpg,No tumour,Meningioma,0.7389,0.2351,0.026,Meningioma,1,False,True,580.7,False,False,False
+Training/notumor/Tr-no_1391.jpg,No tumour,Glioma,0.0203,0.9,0.0797,Glioma,1,False,True,580.57,False,False,True
+Training/notumor/Tr-no_1393.jpg,No tumour,Glioma,0.0175,0.9652,0.0173,Glioma,1,False,True,825.05,False,False,True
+Training/notumor/Tr-no_1394.jpg,No tumour,Glioma,0.0239,0.904,0.0721,Meningioma|Glioma,2,False,True,316.65,True,False,False
+Training/notumor/Tr-no_1395.jpg,No tumour,Glioma,0.0184,0.9451,0.0365,Glioma,1,True,False,253.72,False,False,True
+Training/notumor/Tr-no_1397.jpg,No tumour,Glioma,0.0188,0.9558,0.0254,Glioma,1,False,True,581.45,False,False,True
+Training/notumor/Tr-no_1398.jpg,No tumour,Pituitary,0.0151,0.0297,0.9552,Pituitary,1,False,True,350.34,False,False,False
+Training/notumor/Tr-no_144.jpg,No tumour,Glioma,0.0221,0.9355,0.0424,Glioma,1,False,True,307.26,False,False,False
+Training/notumor/Tr-no_15.jpg,No tumour,Glioma,0.0174,0.9549,0.0277,Glioma,1,False,True,403.12,False,False,False
+Training/notumor/Tr-no_150.jpg,No tumour,Glioma,0.0171,0.9633,0.0196,Glioma,1,False,True,379.04,False,False,True
+Training/notumor/Tr-no_155.jpg,No tumour,Glioma,0.0218,0.9579,0.0204,Glioma,1,False,True,275.63,False,False,False
+Training/notumor/Tr-no_157.jpg,No tumour,Pituitary,0.016,0.0102,0.9738,Pituitary,1,False,True,5251.7,False,False,True
+Training/notumor/Tr-no_161.jpg,No tumour,Pituitary,0.0586,0.1814,0.76,Meningioma|Pituitary,2,False,True,473.76,True,False,False
+Training/notumor/Tr-no_163.jpg,No tumour,Pituitary,0.0265,0.1907,0.7828,Meningioma|Pituitary,2,False,True,718.07,True,False,False
+Training/notumor/Tr-no_166.jpg,No tumour,Glioma,0.0199,0.9642,0.0159,Glioma,1,False,True,289.59,False,False,True
+Training/notumor/Tr-no_167.jpg,No tumour,Pituitary,0.0155,0.0107,0.9738,Pituitary,1,False,True,2640.3,False,False,True
+Training/notumor/Tr-no_169.jpg,No tumour,Glioma,0.0168,0.96,0.0232,Glioma,1,False,True,719.02,False,False,False
+Training/notumor/Tr-no_173.jpg,No tumour,Glioma,0.0301,0.6174,0.3525,Meningioma|Glioma,2,False,True,588.63,True,False,True
+Training/notumor/Tr-no_174.jpg,No tumour,Pituitary,0.0202,0.0562,0.9236,Pituitary,1,False,True,741.12,False,False,True
+Training/notumor/Tr-no_180.jpg,No tumour,Glioma,0.0638,0.8816,0.0546,Meningioma|Glioma,2,False,True,436.11,True,False,False
+Training/notumor/Tr-no_183.jpg,No tumour,Glioma,0.0293,0.6984,0.2724,Meningioma|Glioma,2,False,True,330.76,True,False,False
+Training/notumor/Tr-no_185.jpg,No tumour,Pituitary,0.0194,0.041,0.9396,Pituitary,1,False,True,429.86,False,False,True
+Training/notumor/Tr-no_190.jpg,No tumour,Glioma,0.0365,0.929,0.0345,Meningioma|Glioma,2,False,True,338.75,True,False,True
+Training/notumor/Tr-no_196.jpg,No tumour,Glioma,0.0353,0.6194,0.3453,Meningioma|Glioma,2,False,True,435.26,True,False,False
+Training/notumor/Tr-no_198.jpg,No tumour,Pituitary,0.0207,0.0637,0.9156,Pituitary,1,False,True,350.83,False,False,True
+Training/notumor/Tr-no_20.jpg,No tumour,Glioma,0.0226,0.8922,0.0852,Meningioma|Glioma,2,False,True,335.36,True,False,True
+Training/notumor/Tr-no_208.jpg,No tumour,Pituitary,0.0993,0.3124,0.5883,Meningioma|Pituitary,2,False,True,387.08,True,False,False
+Training/notumor/Tr-no_214.jpg,No tumour,Pituitary,0.2921,0.0521,0.6557,Meningioma|Pituitary,2,False,True,398.77,True,False,False
+Training/notumor/Tr-no_215.jpg,No tumour,Glioma,0.0218,0.8825,0.0957,Glioma,1,False,True,390.87,False,False,False
+Training/notumor/Tr-no_218.jpg,No tumour,Glioma,0.0185,0.9515,0.03,Glioma,1,False,True,479.6,False,False,True
+Training/notumor/Tr-no_222.jpg,No tumour,Pituitary,0.0898,0.2548,0.6554,Meningioma|Pituitary,2,False,True,507.29,True,False,False
+Training/notumor/Tr-no_225.jpg,No tumour,Pituitary,0.0353,0.3166,0.648,Meningioma|Pituitary,2,False,True,1203.63,True,False,False
+Training/notumor/Tr-no_228.jpg,No tumour,Pituitary,0.0175,0.0111,0.9714,Pituitary,1,False,True,2181.1,False,False,False
+Training/notumor/Tr-no_233.jpg,No tumour,Pituitary,0.0239,0.1244,0.8517,Meningioma|Pituitary,2,False,True,498.69,True,False,True
+Training/notumor/Tr-no_237.jpg,No tumour,Pituitary,0.0402,0.2511,0.7087,Meningioma|Pituitary,2,False,True,868.81,True,False,False
+Training/notumor/Tr-no_240.jpg,No tumour,Glioma,0.0177,0.9626,0.0196,Glioma,1,False,True,374.28,False,False,True
+Training/notumor/Tr-no_242.jpg,No tumour,Glioma,0.0166,0.964,0.0193,Glioma,1,False,True,431.21,False,False,True
+Training/notumor/Tr-no_244.jpg,No tumour,Meningioma,0.5081,0.1664,0.3255,Meningioma,1,False,True,623.05,False,False,True
+Training/notumor/Tr-no_248.jpg,No tumour,Glioma,0.0167,0.9519,0.0314,Glioma,1,False,True,521.99,False,False,False
+Training/notumor/Tr-no_250.jpg,No tumour,Meningioma,0.927,0.0442,0.0288,Meningioma,1,False,True,362.48,False,False,True
+Training/notumor/Tr-no_257.jpg,No tumour,Pituitary,0.014,0.0304,0.9556,Pituitary,1,False,True,933.34,False,False,True
+Training/notumor/Tr-no_258.jpg,No tumour,Pituitary,0.025,0.1518,0.8233,Meningioma|Pituitary,2,False,True,382.58,True,False,True
+Training/notumor/Tr-no_26.jpg,No tumour,Pituitary,0.0185,0.0113,0.9702,Pituitary,1,False,True,2067.42,False,False,False
+Training/notumor/Tr-no_261.jpg,No tumour,Glioma,0.0168,0.963,0.0203,Glioma,1,True,False,184.81,False,False,True
+Training/notumor/Tr-no_265.jpg,No tumour,Pituitary,0.039,0.1232,0.8378,Meningioma|Pituitary,2,False,True,1264.32,True,False,False
+Training/notumor/Tr-no_269.jpg,No tumour,Meningioma,0.979,0.0085,0.0125,Meningioma,1,False,True,396.64,False,False,True
+Training/notumor/Tr-no_274.jpg,No tumour,Meningioma,0.3781,0.3348,0.287,Meningioma,1,False,True,436.16,False,False,True
+Training/notumor/Tr-no_279.jpg,No tumour,Glioma,0.1164,0.8598,0.0238,Meningioma|Glioma,2,False,True,1130.91,True,False,True
+Training/notumor/Tr-no_28.jpg,No tumour,Glioma,0.0187,0.9598,0.0215,Glioma,1,True,False,244.74,False,False,True
+Training/notumor/Tr-no_289.jpg,No tumour,Pituitary,0.0548,0.0588,0.8864,Meningioma|Pituitary,2,False,True,422.29,True,False,False
+Training/notumor/Tr-no_292.jpg,No tumour,Glioma,0.0768,0.8538,0.0695,Meningioma|Glioma,2,False,True,533.35,True,False,True
+Training/notumor/Tr-no_295.jpg,No tumour,Pituitary,0.2948,0.317,0.3882,Meningioma|Pituitary,2,False,True,404.64,True,False,False
+Training/notumor/Tr-no_298.jpg,No tumour,Glioma,0.0168,0.9645,0.0187,Glioma,1,False,True,260.58,False,False,True
+Training/notumor/Tr-no_3.jpg,No tumour,Pituitary,0.0402,0.0561,0.9038,Meningioma|Pituitary,2,False,True,477.35,True,False,False
+Training/notumor/Tr-no_30.jpg,No tumour,Meningioma,0.7035,0.1841,0.1124,Meningioma,1,False,True,468.54,False,False,True
+Training/notumor/Tr-no_300.jpg,No tumour,Glioma,0.0249,0.9562,0.0189,Meningioma|Glioma,2,False,True,262.71,True,False,True
+Training/notumor/Tr-no_305.jpg,No tumour,Meningioma,0.5652,0.137,0.2977,Meningioma,1,False,True,323.24,False,False,True
+Training/notumor/Tr-no_307.jpg,No tumour,Glioma,0.0184,0.9588,0.0228,Glioma,1,False,True,288.92,False,False,True
+Training/notumor/Tr-no_31.jpg,No tumour,Glioma,0.0256,0.956,0.0184,Meningioma|Glioma,2,False,True,292.11,True,False,True
+Training/notumor/Tr-no_315.jpg,No tumour,Glioma,0.0171,0.9622,0.0207,Glioma,1,False,True,419.57,False,False,True
+Training/notumor/Tr-no_325.jpg,No tumour,Glioma,0.0177,0.9658,0.0165,Glioma,1,True,False,212.61,False,False,True
+Training/notumor/Tr-no_336.jpg,No tumour,Glioma,0.0478,0.5494,0.4028,Meningioma|Glioma,2,False,True,497.59,True,False,True
+Training/notumor/Tr-no_34.jpg,No tumour,Glioma,0.0614,0.6458,0.2928,Meningioma|Glioma,2,False,True,600.46,True,False,True
+Training/notumor/Tr-no_344.jpg,No tumour,Glioma,0.0315,0.5168,0.4517,Meningioma|Glioma,2,False,True,583.46,True,False,True
+Training/notumor/Tr-no_346.jpg,No tumour,Glioma,0.0299,0.7955,0.1746,Meningioma|Glioma,2,False,True,434.86,True,False,True
+Training/notumor/Tr-no_348.jpg,No tumour,Glioma,0.0344,0.9323,0.0333,Meningioma|Glioma,2,False,True,353.66,True,False,True
+Training/notumor/Tr-no_349.jpg,No tumour,Glioma,0.0168,0.9648,0.0185,Glioma,1,False,True,356.7,False,False,False
+Training/notumor/Tr-no_353.jpg,No tumour,Glioma,0.0746,0.5856,0.3398,Meningioma|Glioma,2,False,True,524.57,True,False,False
+Training/notumor/Tr-no_354.jpg,No tumour,Pituitary,0.0254,0.0111,0.9635,Meningioma|Pituitary,2,False,True,2205.34,True,False,False
+Training/notumor/Tr-no_355.jpg,No tumour,Pituitary,0.0188,0.0188,0.9624,Pituitary,1,False,True,3175.6,False,False,False
+Training/notumor/Tr-no_356.jpg,No tumour,Glioma,0.0172,0.9646,0.0182,Glioma,1,True,False,248.32,False,False,True
+Training/notumor/Tr-no_361.jpg,No tumour,Pituitary,0.0162,0.0103,0.9735,Pituitary,1,False,True,3734.51,False,False,False
+Training/notumor/Tr-no_363.jpg,No tumour,Pituitary,0.0171,0.0325,0.9505,Pituitary,1,False,True,784.59,False,False,True
+Training/notumor/Tr-no_376.jpg,No tumour,Glioma,0.0187,0.9134,0.0679,Glioma,1,False,True,424.65,False,False,False
+Training/notumor/Tr-no_38.jpg,No tumour,Pituitary,0.0244,0.0904,0.8852,Meningioma|Pituitary,2,False,True,2005.35,True,False,False
+Training/notumor/Tr-no_383.jpg,No tumour,Pituitary,0.0152,0.0117,0.9731,Pituitary,1,False,True,333.55,False,False,True
+Training/notumor/Tr-no_389.jpg,No tumour,Glioma,0.0178,0.9657,0.0165,Glioma,1,True,False,220.19,False,False,True
+Training/notumor/Tr-no_394.jpg,No tumour,Pituitary,0.0263,0.1333,0.8405,Meningioma|Pituitary,2,False,True,842.55,True,False,False
+Training/notumor/Tr-no_40.jpg,No tumour,Glioma,0.0167,0.964,0.0193,Glioma,1,False,True,439.89,False,False,True
+Training/notumor/Tr-no_407.jpg,No tumour,Glioma,0.0442,0.8427,0.113,Meningioma|Glioma,2,False,True,735.08,True,False,True
+Training/notumor/Tr-no_408.jpg,No tumour,Pituitary,0.2968,0.1813,0.5219,Meningioma|Pituitary,2,False,True,484.62,True,False,True
+Training/notumor/Tr-no_416.jpg,No tumour,Glioma,0.0362,0.9455,0.0183,Meningioma|Glioma,2,False,True,310.95,True,False,True
+Training/notumor/Tr-no_418.jpg,No tumour,Pituitary,0.0406,0.2593,0.7001,Meningioma|Pituitary,2,False,True,447.54,True,False,False
+Training/notumor/Tr-no_421.jpg,No tumour,Glioma,0.0551,0.7564,0.1885,Meningioma|Glioma,2,False,True,551.61,True,False,True
+Training/notumor/Tr-no_423.jpg,No tumour,Glioma,0.0176,0.9524,0.03,Glioma,1,False,True,358.19,False,False,True
+Training/notumor/Tr-no_426.jpg,No tumour,Pituitary,0.0694,0.0127,0.9179,Meningioma|Pituitary,2,False,True,346.94,True,False,True
+Training/notumor/Tr-no_428.jpg,No tumour,Glioma,0.017,0.9649,0.018,Glioma,1,False,True,379.66,False,False,True
+Training/notumor/Tr-no_431.jpg,No tumour,Pituitary,0.0503,0.3174,0.6323,Meningioma|Pituitary,2,False,True,858.71,True,False,False
+Training/notumor/Tr-no_433.jpg,No tumour,Glioma,0.0555,0.7143,0.2302,Meningioma|Glioma,2,False,True,296.46,True,False,True
+Training/notumor/Tr-no_434.jpg,No tumour,Glioma,0.0305,0.9419,0.0276,Meningioma|Glioma,2,False,True,527.31,True,False,True
+Training/notumor/Tr-no_436.jpg,No tumour,Glioma,0.1863,0.7341,0.0796,Meningioma|Glioma,2,False,True,343.95,True,False,False
+Training/notumor/Tr-no_440.jpg,No tumour,Meningioma,0.6524,0.1394,0.2082,Meningioma,1,False,True,616.77,False,False,False
+Training/notumor/Tr-no_442.jpg,No tumour,Glioma,0.0252,0.9562,0.0186,Meningioma|Glioma,2,False,True,369.75,True,False,False
+Training/notumor/Tr-no_445.jpg,No tumour,Pituitary,0.0134,0.0138,0.9728,Pituitary,1,False,True,404.63,False,False,False
+Training/notumor/Tr-no_45.jpg,No tumour,Glioma,0.0293,0.8175,0.1532,Meningioma|Glioma,2,False,True,1638.61,True,False,False
+Training/notumor/Tr-no_451.jpg,No tumour,Meningioma,0.9528,0.0115,0.0358,Meningioma,1,False,True,276.65,False,False,True
+Training/notumor/Tr-no_455.jpg,No tumour,Meningioma,0.5188,0.4106,0.0706,Meningioma,1,False,True,538.2,False,False,False
+Training/notumor/Tr-no_456.jpg,No tumour,Meningioma,0.958,0.0148,0.0272,Meningioma,1,False,True,670.53,False,False,True
+Training/notumor/Tr-no_457.jpg,No tumour,Glioma,0.0255,0.9151,0.0594,Meningioma|Glioma,2,False,True,277.92,True,False,True
+Training/notumor/Tr-no_459.jpg,No tumour,Glioma,0.0282,0.9469,0.0249,Meningioma|Glioma,2,False,True,354.17,True,False,True
+Training/notumor/Tr-no_462.jpg,No tumour,Pituitary,0.2353,0.103,0.6617,Meningioma|Pituitary,2,False,True,817.87,True,False,False
+Training/notumor/Tr-no_471.jpg,No tumour,Glioma,0.0327,0.8778,0.0894,Meningioma|Glioma,2,False,True,648.07,True,False,False
+Training/notumor/Tr-no_481.jpg,No tumour,Meningioma,0.9655,0.0069,0.0276,Meningioma,1,False,True,413.6,False,False,False
+Training/notumor/Tr-no_482.jpg,No tumour,Glioma,0.0279,0.8208,0.1513,Meningioma|Glioma,2,False,True,709.31,True,False,False
+Training/notumor/Tr-no_486.jpg,No tumour,Glioma,0.0263,0.9558,0.0179,Meningioma|Glioma,2,False,True,418.49,True,False,False
+Training/notumor/Tr-no_487.jpg,No tumour,Pituitary,0.2273,0.0482,0.7246,Meningioma|Pituitary,2,False,True,369.58,True,False,True
+Training/notumor/Tr-no_493.jpg,No tumour,Pituitary,0.0158,0.0421,0.9421,Pituitary,1,False,True,323.79,False,False,True
+Training/notumor/Tr-no_496.jpg,No tumour,Meningioma,0.9751,0.0077,0.0172,Meningioma,1,False,True,424.67,False,False,True
+Training/notumor/Tr-no_505.jpg,No tumour,Pituitary,0.0133,0.0161,0.9707,Pituitary,1,False,True,529.12,False,False,True
+Training/notumor/Tr-no_506.jpg,No tumour,Pituitary,0.0214,0.0887,0.8899,Pituitary,1,False,True,487.44,False,False,False
+Training/notumor/Tr-no_518.jpg,No tumour,Glioma,0.0194,0.9363,0.0443,Glioma,1,False,True,638.73,False,False,False
+Training/notumor/Tr-no_519.jpg,No tumour,Pituitary,0.0302,0.3416,0.6283,Meningioma|Pituitary,2,False,True,557.05,True,False,True
+Training/notumor/Tr-no_52.jpg,No tumour,Glioma,0.0165,0.9636,0.0198,Glioma,1,False,True,501.01,False,False,True
+Training/notumor/Tr-no_520.jpg,No tumour,Pituitary,0.0679,0.1952,0.7369,Meningioma|Pituitary,2,False,True,849.15,True,False,True
+Training/notumor/Tr-no_522.jpg,No tumour,Glioma,0.2051,0.7747,0.0202,Meningioma|Glioma,2,False,True,390.75,True,False,True
+Training/notumor/Tr-no_523.jpg,No tumour,Pituitary,0.405,0.142,0.4529,Meningioma|Pituitary,2,False,True,452.9,True,False,True
+Training/notumor/Tr-no_524.jpg,No tumour,Glioma,0.017,0.9642,0.0188,Glioma,1,False,True,418.66,False,False,True
+Training/notumor/Tr-no_525.jpg,No tumour,Meningioma,0.4432,0.1213,0.4355,Meningioma,1,False,True,478.82,False,False,False
+Training/notumor/Tr-no_531.jpg,No tumour,Glioma,0.0218,0.9317,0.0465,Glioma,1,False,True,392.05,False,False,True
+Training/notumor/Tr-no_533.jpg,No tumour,Glioma,0.0278,0.8484,0.1238,Meningioma|Glioma,2,False,True,303.43,True,False,True
+Training/notumor/Tr-no_535.jpg,No tumour,Glioma,0.0407,0.7535,0.2058,Meningioma|Glioma,2,False,True,633.29,True,False,False
+Training/notumor/Tr-no_537.jpg,No tumour,Glioma,0.0601,0.902,0.0379,Meningioma|Glioma,2,False,True,982.16,True,False,True
+Training/notumor/Tr-no_539.jpg,No tumour,Pituitary,0.0194,0.0795,0.9011,Pituitary,1,False,True,645.56,False,False,True
+Training/notumor/Tr-no_548.jpg,No tumour,Pituitary,0.0306,0.143,0.8264,Meningioma|Pituitary,2,False,True,721.53,True,False,False
+Training/notumor/Tr-no_551.jpg,No tumour,Pituitary,0.0268,0.162,0.8112,Meningioma|Pituitary,2,False,True,941.55,True,False,False
+Training/notumor/Tr-no_562.jpg,No tumour,Glioma,0.0246,0.8522,0.1231,Meningioma|Glioma,2,False,True,509.19,True,False,True
+Training/notumor/Tr-no_58.jpg,No tumour,Glioma,0.0184,0.9621,0.0195,Glioma,1,False,True,300.06,False,False,False
+Training/notumor/Tr-no_59.jpg,No tumour,Glioma,0.0175,0.9649,0.0177,Glioma,1,False,True,346.89,False,False,True
+Training/notumor/Tr-no_602.jpg,No tumour,Glioma,0.0189,0.9653,0.0158,Glioma,1,False,True,299.71,False,False,True
+Training/notumor/Tr-no_605.jpg,No tumour,Pituitary,0.0409,0.3973,0.5619,Meningioma|Pituitary,2,False,True,1936.01,True,False,False
+Training/notumor/Tr-no_608.jpg,No tumour,Glioma,0.0168,0.9571,0.0261,Glioma,1,False,True,320.52,False,False,True
+Training/notumor/Tr-no_610.jpg,No tumour,Glioma,0.0464,0.9168,0.0368,Meningioma|Glioma,2,False,True,325.22,True,False,False
+Training/notumor/Tr-no_616.jpg,No tumour,Meningioma,0.9594,0.0164,0.0242,Meningioma,1,False,True,580.21,False,False,True
+Training/notumor/Tr-no_638.jpg,No tumour,Pituitary,0.0831,0.1731,0.7437,Meningioma|Pituitary,2,False,True,830.1,True,False,True
+Training/notumor/Tr-no_649.jpg,No tumour,Glioma,0.017,0.9645,0.0185,Glioma,1,False,True,554.66,False,False,True
+Training/notumor/Tr-no_650.jpg,No tumour,Glioma,0.2546,0.6789,0.0665,Meningioma|Glioma,2,False,True,279.96,True,False,False
+Training/notumor/Tr-no_653.jpg,No tumour,Pituitary,0.0197,0.0116,0.9687,Pituitary,1,False,True,1475.99,False,False,False
+Training/notumor/Tr-no_654.jpg,No tumour,Glioma,0.0183,0.9594,0.0223,Glioma,1,False,True,407.5,False,False,True
+Training/notumor/Tr-no_658.jpg,No tumour,Glioma,0.0309,0.8982,0.0709,Meningioma|Glioma,2,False,True,524.13,True,False,True
+Training/notumor/Tr-no_670.jpg,No tumour,Glioma,0.0244,0.9176,0.058,Meningioma|Glioma,2,False,True,340.16,True,False,False
+Training/notumor/Tr-no_686.jpg,No tumour,Glioma,0.018,0.9616,0.0204,Glioma,1,False,True,286.82,False,False,False
+Training/notumor/Tr-no_691.jpg,No tumour,Pituitary,0.019,0.0349,0.9461,Pituitary,1,False,True,2948.62,False,False,True
+Training/notumor/Tr-no_698.jpg,No tumour,Glioma,0.0182,0.965,0.0168,Glioma,1,True,False,243.83,False,False,True
+Training/notumor/Tr-no_7.jpg,No tumour,Meningioma,0.9632,0.0238,0.013,Meningioma,1,False,True,398.54,False,False,True
+Training/notumor/Tr-no_700.jpg,No tumour,Glioma,0.0201,0.9607,0.0192,Glioma,1,False,True,315.43,False,False,True
+Training/notumor/Tr-no_702.jpg,No tumour,Pituitary,0.0608,0.1275,0.8117,Meningioma|Pituitary,2,False,True,876.2,True,False,True
+Training/notumor/Tr-no_705.jpg,No tumour,Pituitary,0.2645,0.1077,0.6278,Meningioma|Pituitary,2,False,True,393.8,True,False,True
+Training/notumor/Tr-no_706.jpg,No tumour,Glioma,0.0828,0.8941,0.0232,Meningioma|Glioma,2,False,True,330.59,True,False,True
+Training/notumor/Tr-no_712.jpg,No tumour,Pituitary,0.3031,0.0241,0.6728,Meningioma|Pituitary,2,False,True,467.73,True,False,False
+Training/notumor/Tr-no_719.jpg,No tumour,Glioma,0.0222,0.9517,0.0261,Glioma,1,False,True,776.17,False,False,True
+Training/notumor/Tr-no_729.jpg,No tumour,Glioma,0.021,0.8926,0.0865,Glioma,1,False,True,576.17,False,False,False
+Training/notumor/Tr-no_745.jpg,No tumour,Glioma,0.2486,0.6458,0.1056,Meningioma|Glioma,2,False,True,443.22,True,False,False
+Training/notumor/Tr-no_750.jpg,No tumour,Pituitary,0.2562,0.0349,0.7089,Meningioma|Pituitary,2,False,True,543.75,True,False,False
+Training/notumor/Tr-no_754.jpg,No tumour,Pituitary,0.0173,0.0515,0.9313,Pituitary,1,False,True,614.59,False,False,True
+Training/notumor/Tr-no_763.jpg,No tumour,Glioma,0.4547,0.5142,0.0311,Meningioma|Glioma,2,False,True,343.01,True,False,True
+Training/notumor/Tr-no_766.jpg,No tumour,Glioma,0.0363,0.8967,0.0671,Meningioma|Glioma,2,False,True,489.76,True,False,False
+Training/notumor/Tr-no_77.jpg,No tumour,Pituitary,0.0549,0.1661,0.779,Meningioma|Pituitary,2,False,True,356.05,True,False,True
+Training/notumor/Tr-no_777.jpg,No tumour,Glioma,0.0186,0.9519,0.0295,Glioma,1,True,False,241.03,False,False,True
+Training/notumor/Tr-no_78.jpg,No tumour,Glioma,0.1768,0.6942,0.129,Meningioma|Glioma,2,False,True,303.34,True,False,True
+Training/notumor/Tr-no_782.jpg,No tumour,Pituitary,0.0165,0.0136,0.97,Pituitary,1,False,True,266.0,False,False,True
+Training/notumor/Tr-no_783.jpg,No tumour,Meningioma,0.9589,0.0265,0.0146,Meningioma,1,False,True,556.62,False,False,True
+Training/notumor/Tr-no_796.jpg,No tumour,Glioma,0.0274,0.8884,0.0842,Meningioma|Glioma,2,False,True,338.85,True,False,True
+Training/notumor/Tr-no_806.jpg,No tumour,Meningioma,0.9531,0.0182,0.0287,Meningioma,1,False,True,604.14,False,False,True
+Training/notumor/Tr-no_813.jpg,No tumour,Glioma,0.0353,0.9394,0.0253,Meningioma|Glioma,2,False,True,760.21,True,False,True
+Training/notumor/Tr-no_814.jpg,No tumour,Glioma,0.0245,0.8757,0.0998,Meningioma|Glioma,2,False,True,524.22,True,False,True
+Training/notumor/Tr-no_816.jpg,No tumour,Glioma,0.0266,0.9507,0.0227,Meningioma|Glioma,2,False,True,358.45,True,False,True
+Training/notumor/Tr-no_822.jpg,No tumour,Glioma,0.032,0.5973,0.3707,Meningioma|Glioma,2,False,True,378.67,True,False,True
+Training/notumor/Tr-no_844.jpg,No tumour,Meningioma,0.9706,0.0102,0.0191,Meningioma,1,False,True,428.89,False,False,True
+Training/notumor/Tr-no_857.jpg,No tumour,Meningioma,0.8587,0.1103,0.031,Meningioma,1,False,True,674.23,False,False,False
+Training/notumor/Tr-no_871.jpg,No tumour,Glioma,0.0204,0.9564,0.0232,Glioma,1,False,True,319.97,False,False,True
+Training/notumor/Tr-no_879.jpg,No tumour,Glioma,0.0215,0.9366,0.0418,Glioma,1,False,True,439.61,False,False,False
+Training/notumor/Tr-no_880.jpg,No tumour,Pituitary,0.2129,0.0488,0.7384,Meningioma|Pituitary,2,False,True,531.03,True,False,False
+Training/notumor/Tr-no_881.jpg,No tumour,Meningioma,0.8493,0.1197,0.031,Meningioma,1,False,True,372.38,False,False,False
+Training/notumor/Tr-no_884.jpg,No tumour,Pituitary,0.0161,0.0365,0.9474,Pituitary,1,False,True,924.23,False,False,True
+Training/notumor/Tr-no_887.jpg,No tumour,Meningioma,0.6337,0.3222,0.0441,Meningioma,1,False,True,415.08,False,False,True
+Training/notumor/Tr-no_894.jpg,No tumour,Glioma,0.1563,0.7402,0.1035,Meningioma|Glioma,2,False,True,293.66,True,False,True
+Training/notumor/Tr-no_897.jpg,No tumour,Pituitary,0.0135,0.0157,0.9708,Pituitary,1,False,True,439.56,False,False,False
+Training/notumor/Tr-no_899.jpg,No tumour,Glioma,0.3479,0.4384,0.2137,Meningioma|Glioma,2,False,True,393.99,True,False,True
+Training/notumor/Tr-no_90.jpg,No tumour,Meningioma,0.9112,0.0541,0.0347,Meningioma,1,False,True,503.7,False,False,True
+Training/notumor/Tr-no_900.jpg,No tumour,Glioma,0.0217,0.9508,0.0275,Glioma,1,False,True,470.37,False,False,False
+Training/notumor/Tr-no_905.jpg,No tumour,Pituitary,0.0409,0.2366,0.7225,Meningioma|Pituitary,2,False,True,355.77,True,False,False
+Training/notumor/Tr-no_907.jpg,No tumour,Pituitary,0.1148,0.0365,0.8487,Meningioma|Pituitary,2,False,True,411.41,True,False,True
+Training/notumor/Tr-no_913.jpg,No tumour,Glioma,0.0187,0.946,0.0353,Glioma,1,False,True,268.95,False,False,True
+Training/notumor/Tr-no_933.jpg,No tumour,Pituitary,0.0315,0.1918,0.7767,Meningioma|Pituitary,2,False,True,380.46,True,False,True
+Training/notumor/Tr-no_934.jpg,No tumour,Pituitary,0.0205,0.0724,0.9071,Pituitary,1,False,True,788.15,False,False,False
+Training/notumor/Tr-no_949.jpg,No tumour,Pituitary,0.021,0.0438,0.9351,Pituitary,1,False,True,3169.59,False,False,False
+Training/notumor/Tr-no_954.jpg,No tumour,Pituitary,0.0335,0.2943,0.6722,Meningioma|Pituitary,2,False,True,1831.63,True,False,False
+Training/notumor/Tr-no_959.jpg,No tumour,Pituitary,0.0712,0.1304,0.7984,Meningioma|Pituitary,2,False,True,899.13,True,False,True
+Training/notumor/Tr-no_977.jpg,No tumour,Glioma,0.0169,0.959,0.0241,Glioma,1,True,False,176.23,False,False,True
+Training/notumor/Tr-no_978.jpg,No tumour,Glioma,0.0171,0.9606,0.0224,Glioma,1,True,False,178.07,False,False,True
+Training/notumor/Tr-no_998.jpg,No tumour,Glioma,0.0171,0.9473,0.0356,Glioma,1,False,True,277.27,False,False,True
+Training/pituitary/Tr-pi_1029.jpg,Pituitary,Pituitary,0.0208,0.1148,0.8644,Pituitary,1,False,True,322.31,False,False,True
+Training/pituitary/Tr-pi_1049.jpg,Pituitary,Pituitary,0.0692,0.0349,0.8959,Meningioma|Pituitary,2,False,True,557.26,True,False,True
+Training/pituitary/Tr-pi_1063.jpg,Pituitary,Glioma,0.0162,0.96,0.0239,Glioma,1,False,True,512.27,False,False,True
+Training/pituitary/Tr-pi_1122.jpg,Pituitary,Glioma,0.029,0.6971,0.2738,Meningioma|Glioma,2,False,True,689.58,True,False,True
+Training/pituitary/Tr-pi_1154.jpg,Pituitary,Glioma,0.0204,0.8987,0.0808,Glioma,1,False,True,471.02,False,False,True
+Training/pituitary/Tr-pi_1181.jpg,Pituitary,Meningioma,0.8596,0.0152,0.1251,Meningioma,1,False,True,293.85,False,False,True
+Training/pituitary/Tr-pi_120.jpg,Pituitary,Pituitary,0.0136,0.0212,0.9652,Pituitary,1,False,True,374.69,False,False,True
+Training/pituitary/Tr-pi_1209.jpg,Pituitary,Pituitary,0.3759,0.1017,0.5224,Meningioma|Pituitary,2,False,True,442.71,True,False,True
+Training/pituitary/Tr-pi_1252.jpg,Pituitary,Meningioma,0.9471,0.012,0.0409,Meningioma,1,False,True,341.8,False,False,True
+Training/pituitary/Tr-pi_139.jpg,Pituitary,Pituitary,0.0161,0.033,0.9509,Pituitary,1,False,True,591.59,False,False,True
+Training/pituitary/Tr-pi_1399.jpg,Pituitary,Meningioma,0.9519,0.0122,0.0359,Meningioma,1,False,True,346.92,False,False,True
+Training/pituitary/Tr-pi_206.jpg,Pituitary,Meningioma,0.8377,0.0209,0.1414,Meningioma,1,False,True,683.31,False,False,True
+Training/pituitary/Tr-pi_246.jpg,Pituitary,Glioma,0.0272,0.6981,0.2747,Meningioma|Glioma,2,False,True,825.09,True,False,True
+Training/pituitary/Tr-pi_286.jpg,Pituitary,Pituitary,0.0136,0.0247,0.9617,Pituitary,1,False,True,459.08,False,False,True
+Training/pituitary/Tr-pi_356.jpg,Pituitary,Glioma,0.0184,0.9235,0.0581,Glioma,1,False,True,519.82,False,False,True
+Training/pituitary/Tr-pi_382.jpg,Pituitary,Pituitary,0.0157,0.0463,0.938,Pituitary,1,False,True,445.96,False,False,True
+Training/pituitary/Tr-pi_39.jpg,Pituitary,Meningioma,0.9731,0.0128,0.0141,Meningioma,1,False,True,478.78,False,False,True
+Training/pituitary/Tr-pi_396.jpg,Pituitary,Meningioma,0.9643,0.0104,0.0253,Meningioma,1,False,True,328.68,False,False,True
+Training/pituitary/Tr-pi_441.jpg,Pituitary,Pituitary,0.0131,0.0151,0.9719,Pituitary,1,False,True,446.09,False,False,True
+Training/pituitary/Tr-pi_506.jpg,Pituitary,Pituitary,0.031,0.0117,0.9573,Meningioma|Pituitary,2,False,True,626.42,True,False,True
+Training/pituitary/Tr-pi_535.jpg,Pituitary,Pituitary,0.0959,0.2262,0.6779,Meningioma|Pituitary,2,False,True,631.68,True,False,True
+Training/pituitary/Tr-pi_541.jpg,Pituitary,Meningioma,0.9544,0.0217,0.0238,Meningioma,1,True,False,249.42,False,False,True
+Training/pituitary/Tr-pi_542.jpg,Pituitary,Pituitary,0.141,0.0224,0.8366,Meningioma|Pituitary,2,False,True,609.57,True,False,True
+Training/pituitary/Tr-pi_566.jpg,Pituitary,Pituitary,0.0132,0.0166,0.9701,Pituitary,1,False,True,406.27,False,False,True
+Training/pituitary/Tr-pi_805.jpg,Pituitary,Pituitary,0.0133,0.0149,0.9718,Pituitary,1,False,True,473.52,False,False,True
+Training/pituitary/Tr-pi_853.jpg,Pituitary,Pituitary,0.0143,0.0168,0.9688,Pituitary,1,False,True,343.6,False,False,True
+Training/pituitary/Tr-pi_936.jpg,Pituitary,Meningioma,0.5382,0.0189,0.4429,Meningioma,1,False,True,334.28,False,False,True
+Training/pituitary/Tr-pi_983.jpg,Pituitary,Pituitary,0.0137,0.0147,0.9717,Pituitary,1,False,True,477.49,False,False,True

@@ -1,0 +1,166 @@
+{
+  "dataset": "Kaggle 'Brain Tumor MRI Dataset' by Masoud Nickparvar, version 2 (CC BY 4.0)",
+  "source_zip_sha256": "882817250048c78ef7a759cf23e540d7b581f2327b16663c9d3db12f5d2ffdb4",
+  "method": {
+    "stage1": "min-max normalised, INTER_AREA 64x64, z-scored, Pearson r against all 3064 Figshare slices in 8 orientations; copy at r >= 0.99, excluded at r >= 0.95",
+    "stage2": "top 4 Figshare slices by whole-image and head-cropped signature, ECC affine alignment at 128x128, Pearson r over the overlap; excluded at aligned r >= 0.95",
+    "internal_copies_collapsed_at_stage1_r": 0.99
+  },
+  "threshold_evidence": {
+    "stage1": {
+      "orientations_compared": 8,
+      "different_slice_same_patient_max_r_p50_p99_p999_max": [
+        0.9094,
+        0.9728,
+        0.981,
+        0.981
+      ],
+      "different_patient_max_r_p50_p99_p999_max": [
+        0.8064,
+        0.9359,
+        0.9565,
+        0.9584
+      ],
+      "jpeg_gamma_copy_min_r": 0.9905,
+      "copies_tested": 123
+    },
+    "stage2": {
+      "different_patient_aligned_r_p50_p99_p999_max": [
+        0.8565,
+        0.9715,
+        0.9807,
+        0.9846
+      ],
+      "different_patient_slices_tested": 766,
+      "recropped_copy_aligned_r_min_p5": [
+        0.9845,
+        0.9876
+      ],
+      "recropped_copy_matched_right_slice": 1.0,
+      "copies_tested": 123
+    }
+  },
+  "stage1_max_r_histogram": {
+    "0.50": 29,
+    "0.51": 12,
+    "0.52": 33,
+    "0.53": 30,
+    "0.54": 16,
+    "0.55": 21,
+    "0.56": 25,
+    "0.57": 29,
+    "0.58": 27,
+    "0.59": 30,
+    "0.60": 28,
+    "0.61": 64,
+    "0.62": 39,
+    "0.63": 61,
+    "0.64": 93,
+    "0.65": 69,
+    "0.66": 84,
+    "0.67": 56,
+    "0.68": 73,
+    "0.69": 60,
+    "0.70": 69,
+    "0.71": 58,
+    "0.72": 53,
+    "0.73": 96,
+    "0.74": 55,
+    "0.75": 72,
+    "0.76": 108,
+    "0.77": 105,
+    "0.78": 100,
+    "0.79": 105,
+    "0.80": 70,
+    "0.81": 68,
+    "0.82": 32,
+    "0.83": 43,
+    "0.84": 48,
+    "0.85": 54,
+    "0.86": 25,
+    "0.87": 26,
+    "0.88": 51,
+    "0.89": 13,
+    "0.90": 19,
+    "0.91": 9,
+    "0.92": 7,
+    "0.93": 7,
+    "0.94": 5,
+    "0.95": 4,
+    "0.96": 4,
+    "0.97": 3,
+    "0.98": 1,
+    "0.99": 4827
+  },
+  "stage2_aligned_r_histogram": {
+    "0.50": 44,
+    "0.55": 66,
+    "0.60": 144,
+    "0.65": 244,
+    "0.70": 326,
+    "0.75": 456,
+    "0.80": 520,
+    "0.85": 276,
+    "0.90": 59,
+    "0.95": 191
+  },
+  "figshare_orientations_found": {
+    "rot270": 3099,
+    "transpose": 1854,
+    "rot90": 38,
+    "anti_transpose": 27
+  },
+  "figshare_slices_in_dataset": 3038,
+  "figshare_slices_copied_more_than_once": 1980,
+  "figshare_copies_label_agreement": 0.9974,
+  "figshare_copies_label_mismatches": 13,
+  "internal_copy_groups_with_conflicting_labels": 2,
+  "internal_copies_across_kaggle_train_test": 973,
+  "per_class": {
+    "Glioma": {
+      "images": 1800,
+      "figshare_copies": 1724,
+      "figshare_recropped_copies": 0,
+      "figshare_near_copies": 0,
+      "matched_our_train_slices": 1449,
+      "matched_our_test_slices": 275,
+      "figshare_patients_matched": 89,
+      "internal_copies": 12,
+      "kept": 64
+    },
+    "Meningioma": {
+      "images": 1800,
+      "figshare_copies": 1359,
+      "figshare_recropped_copies": 191,
+      "figshare_near_copies": 0,
+      "matched_our_train_slices": 1298,
+      "matched_our_test_slices": 252,
+      "figshare_patients_matched": 82,
+      "internal_copies": 120,
+      "kept": 130
+    },
+    "No tumour": {
+      "images": 1800,
+      "figshare_copies": 0,
+      "figshare_recropped_copies": 0,
+      "figshare_near_copies": 0,
+      "matched_our_train_slices": 0,
+      "matched_our_test_slices": 0,
+      "figshare_patients_matched": 0,
+      "internal_copies": 1372,
+      "kept": 428
+    },
+    "Pituitary": {
+      "images": 1800,
+      "figshare_copies": 1744,
+      "figshare_recropped_copies": 0,
+      "figshare_near_copies": 0,
+      "matched_our_train_slices": 1479,
+      "matched_our_test_slices": 265,
+      "figshare_patients_matched": 64,
+      "internal_copies": 28,
+      "kept": 28
+    }
+  },
+  "kept_total": 650
+}

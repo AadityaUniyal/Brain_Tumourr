@@ -1,0 +1,257 @@
+{
+  "description": "External test of the deployed slice model, read once. Images: Kaggle 'Brain Tumor MRI Dataset' (Nickparvar, v2), after removing copies of Figshare slices and of each other (scripts/dedup_external.py).",
+  "model": {
+    "model_id": "neurovision-dualhead-v3",
+    "checkpoint_sha256": "cbd1fcc78a12e18fbb5494eb32b99889e6a3c6fadaa057ce6d12d74e668bacf4"
+  },
+  "caveats": [
+    "No patient IDs: CIs are image-level bootstraps and understate uncertainty if a patient contributed several images.",
+    "Slices of Figshare patients that are not themselves in Figshare cannot be detected and may remain.",
+    "JPEG exports of unknown sequence, plane and scanner; the model was trained on post-contrast T1 only. By eye, most 'no tumour' images are T2 or FLAIR and a few are CT.",
+    "Labels are the dataset's own and were not reviewed by us."
+  ],
+  "tumour_images": {
+    "n": 222,
+    "n_per_class": {
+      "Meningioma": 130,
+      "Glioma": 64,
+      "Pituitary": 28
+    },
+    "classes_in_macro_averages": [
+      "Meningioma",
+      "Glioma",
+      "Pituitary"
+    ],
+    "accuracy": {
+      "value": 0.6306,
+      "ci95": [
+        0.5631,
+        0.6937
+      ]
+    },
+    "balanced_accuracy": {
+      "value": 0.6128,
+      "ci95": [
+        0.5369,
+        0.6897
+      ]
+    },
+    "macro_f1": {
+      "value": 0.5907
+    },
+    "conformal_coverage": {
+      "value": 0.7523,
+      "ci95": [
+        0.6982,
+        0.8063
+      ]
+    },
+    "conformal_mean_set_size": {
+      "value": 1.2523
+    },
+    "answered": {
+      "value": 0.1126,
+      "ci95": [
+        0.0721,
+        0.1577
+      ]
+    },
+    "selective_accuracy": {
+      "value": 0.84,
+      "ci95": [
+        0.6786,
+        0.963
+      ]
+    },
+    "rejected_as_unfamiliar": {
+      "value": 0.8874,
+      "ci95": [
+        0.8423,
+        0.9279
+      ]
+    },
+    "ece_15_bins": {
+      "value": 0.2735
+    },
+    "confusion_matrix": {
+      "rows_truth_cols_pred": [
+        "Meningioma",
+        "Glioma",
+        "Pituitary"
+      ],
+      "counts": [
+        [
+          82,
+          41,
+          7
+        ],
+        [
+          11,
+          43,
+          10
+        ],
+        [
+          8,
+          5,
+          15
+        ]
+      ]
+    },
+    "per_class": {
+      "Meningioma": {
+        "n": 130,
+        "recall": {
+          "value": 0.6308,
+          "ci95": [
+            0.5462,
+            0.7077
+          ]
+        },
+        "precision": {
+          "value": 0.8119
+        },
+        "conformal_coverage": {
+          "value": 0.8385
+        },
+        "answered": {
+          "value": 0.1308
+        },
+        "selective_accuracy": {
+          "value": 0.9412
+        },
+        "rejected_as_unfamiliar": {
+          "value": 0.8692
+        }
+      },
+      "Glioma": {
+        "n": 64,
+        "recall": {
+          "value": 0.6719,
+          "ci95": [
+            0.5469,
+            0.7812
+          ]
+        },
+        "precision": {
+          "value": 0.4831
+        },
+        "conformal_coverage": {
+          "value": 0.6719
+        },
+        "answered": {
+          "value": 0.1094
+        },
+        "selective_accuracy": {
+          "value": 0.7143
+        },
+        "rejected_as_unfamiliar": {
+          "value": 0.8906
+        }
+      },
+      "Pituitary": {
+        "n": 28,
+        "recall": {
+          "value": 0.5357,
+          "ci95": [
+            0.3571,
+            0.7143
+          ]
+        },
+        "precision": {
+          "value": 0.4688
+        },
+        "conformal_coverage": {
+          "value": 0.5357
+        },
+        "answered": {
+          "value": 0.0357
+        },
+        "selective_accuracy": {
+          "value": 0.0
+        },
+        "rejected_as_unfamiliar": {
+          "value": 0.9643
+        }
+      }
+    },
+    "macro_auroc": {
+      "value": 0.7922
+    }
+  },
+  "no_tumour_images": {
+    "n": 428,
+    "refused": {
+      "value": 0.9556,
+      "ci95": [
+        0.9346,
+        0.9743
+      ]
+    },
+    "refused_reason_out_of_distribution": {
+      "value": 0.9556
+    },
+    "refused_reason_only_set_or_confidence": {
+      "value": 0.0
+    },
+    "answered_with_a_tumour_type": {
+      "value": 0.0444,
+      "ci95": [
+        0.0257,
+        0.0654
+      ]
+    },
+    "answered_as": {
+      "Meningioma": 0,
+      "Glioma": 19,
+      "Pituitary": 0
+    },
+    "outline_drawn": {
+      "value": 0.5864
+    },
+    "outline_drawn_when_answered": {
+      "value": 0.8947
+    }
+  },
+  "internal_test_for_comparison": {
+    "accuracy": {
+      "value": 0.9114,
+      "ci_low": 0.8404,
+      "ci_high": 0.9672
+    },
+    "balanced_accuracy": {
+      "value": 0.9035,
+      "ci_low": 0.8139,
+      "ci_high": 0.9689
+    },
+    "conformal_coverage": {
+      "value": 0.9346,
+      "ci_low": 0.8737,
+      "ci_high": 0.9772
+    },
+    "selective_coverage": {
+      "value": 0.8945,
+      "ci_low": 0.8315,
+      "ci_high": 0.9447
+    },
+    "selective_accuracy": {
+      "value": 0.9552,
+      "ci_low": 0.9126,
+      "ci_high": 0.9845
+    },
+    "ood_false_rejection": {
+      "value": 0.0485,
+      "ci_low": 0.0246,
+      "ci_high": 0.0802
+    },
+    "ece": {
+      "value": 0.0494,
+      "ci_low": 0.0167,
+      "ci_high": 0.1139
+    }
+  },
+  "bootstrap": {
+    "resamples": 2000,
+    "unit": "image",
+    "seed": 0
+  }
+}

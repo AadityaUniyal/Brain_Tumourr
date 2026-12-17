@@ -23,6 +23,8 @@ reports/*
 !reports/explorer/
 reports/metrics/withdrawn/
 reports/metrics/superseded/
+# External test: the API reads the two JSON summaries; the per-image CSVs stay out of the image.
+reports/metrics/external/*.csv
 # Only the registered production checkpoint and its calibration ship to the export stage.
 models/checkpoints/*
 !models/checkpoints/neurovision_dualhead_best.pt

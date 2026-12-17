@@ -20,6 +20,7 @@ origin, and their labels were not checked by us.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import sys
@@ -37,6 +38,7 @@ sys.path.insert(0, str(ROOT))
 MANIFEST = ROOT / "reports/metrics/external/kaggle_v2_manifest.csv"
 PRED_CSV = ROOT / "reports/metrics/external/kaggle_v2_predictions.csv"
 OUT_JSON = ROOT / "reports/metrics/external/kaggle_v2_results.json"
+OUT_FIG = ROOT / "reports/figures/external_answers.png"
 INTERNAL = ROOT / "reports/metrics/slice_calibration.json"
 CLASSES = ["Meningioma", "Glioma", "Pituitary"]
 NO_TUMOUR = "No tumour"
@@ -158,7 +160,9 @@ def tumour_metrics(t: pd.DataFrame, rng) -> dict:
         "per_class": {},
     }
     if len(present) == 3:
-        out["macro_auroc"] = metric(roc_auc_score(y, probs, multi_class="ovr", average="macro"))
+        # The API rounds probabilities to 4 decimals; renormalise so each row sums to exactly 1.
+        p = probs / probs.sum(1, keepdims=True)
+        out["macro_auroc"] = metric(roc_auc_score(y, p, multi_class="ovr", average="macro"))
     for k, c in enumerate(CLASSES):
         m = y == k
         if not m.any():
@@ -192,6 +196,42 @@ def no_tumour_metrics(nt: pd.DataFrame, rng) -> dict:
         "outline_drawn": metric(nt["outline"].mean()),
         "outline_drawn_when_answered": metric(answered["outline"].mean()) if len(answered) else None,
     }
+
+
+def answer_sheet(pred: pd.DataFrame, zip_path: Path, path: Path) -> None:
+    """Four rows of 8 images: healthy images the model answered, tumour images it answered (wrong first), tumour
+    images it refused, healthy images it refused. Random picks use a fixed seed."""
+    import cv2
+    from PIL import Image
+
+    tumour = pred["label"].isin(CLASSES)
+    right = pred["pred"] == pred["label"]
+    rows = [
+        ("Healthy, answered", pred[~tumour & pred["accepted"]].head(8)),
+        ("Tumour, answered (wrong first)",
+         pd.concat([pred[tumour & pred["accepted"] & ~right], pred[tumour & pred["accepted"] & right]]).head(8)),
+        ("Tumour, refused", pred[tumour & ~pred["accepted"]].sample(8, random_state=0)),
+        ("Healthy, refused", pred[~tumour & ~pred["accepted"]].sample(8, random_state=0)),
+    ]
+    t, gap, cap, head = 128, 8, 30, 22
+    sheet = np.full((len(rows) * (head + cap + t + gap), 8 * (t + gap) + gap), 255, np.uint8)
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    with zipfile.ZipFile(zip_path) as zf:
+        for r, (title, df) in enumerate(rows):
+            y0 = r * (head + cap + t + gap)
+            cv2.putText(sheet, title, (gap, y0 + 16), font, 0.5, 0, 1, cv2.LINE_AA)
+            for c, row in enumerate(df.itertuples()):
+                img = np.asarray(Image.open(io.BytesIO(zf.read(row.path))).convert("L"), np.float32)
+                img = (img - img.min()) / max(float(img.max() - img.min()), 1e-6)
+                x, y = gap + c * (t + gap), y0 + head + cap
+                sheet[y:y + t, x:x + t] = (cv2.resize(img, (t, t), interpolation=cv2.INTER_AREA) * 255).astype(np.uint8)
+                p = max(getattr(row, f"p_{k.lower()}") for k in CLASSES)
+                line1 = f"{row.label[:5]} -> {row.pred[:5]}"
+                line2 = f"p={p:.2f}" + (" OOD" if row.ood else (" answered" if row.accepted else " set/conf"))
+                cv2.putText(sheet, line1, (x, y - 16), font, 0.36, 0, 1, cv2.LINE_AA)
+                cv2.putText(sheet, line2, (x, y - 4), font, 0.36, 0, 1, cv2.LINE_AA)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(path), sheet)
 
 
 def main() -> int:
@@ -240,8 +280,9 @@ def main() -> int:
         "bootstrap": {"resamples": N_BOOT, "unit": "image", "seed": 0},
     }
     OUT_JSON.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    answer_sheet(pred, args.zip, OUT_FIG)
     print(json.dumps({k: results[k] for k in ("tumour_images", "no_tumour_images")}, indent=2))
-    print(f"wrote {OUT_JSON.relative_to(ROOT)} and {PRED_CSV.relative_to(ROOT)}")
+    print(f"wrote {OUT_JSON.relative_to(ROOT)}, {PRED_CSV.relative_to(ROOT)} and {OUT_FIG.relative_to(ROOT)}")
     return 0
 
 
