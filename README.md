@@ -5,8 +5,8 @@
 
 **Research prototype. Not a medical device. Not for clinical use.**
 
-**Live demo:** [ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io)
-(scales to zero, so the first request can take ~20 s).
+**Live demo:** [neurovision-elite-backend.onrender.com](https://neurovision-elite-backend.onrender.com) (free Render instance: it sleeps after
+15 idle minutes, so the first visit after that has to wake it and can take about a minute).
 
 **Status (2026-12-17):** the live site serves model v3 with calibration v3.1, and runs an int8 copy of it inside the
 browser so PNG and JPEG scans are analysed without being uploaded. CI on `main` is green, and all 9 regression floors pass.
@@ -15,14 +15,14 @@ On images from other sources the model is much weaker (63% accuracy) and mostly 
 
 | Link | What it is |
 |---|---|
-| [Home](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/) | Live PACS-style viewer on curated test slices, decision walkthrough, 474-slice contact sheet |
-| [Slice analysis](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/slice) | Analyse your own slice: PNG/JPEG run in your browser and are never uploaded; DICOM/NIfTI go to the server only after you agree. Or try the four samples |
-| [History](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/history) | Your past analyses, kept only in this browser: notes, printable report, overlay/mask/JSON export, erase everything |
-| [Privacy & data](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/privacy) | Exactly where a scan goes in each mode, and how to check it in the network tab |
-| [Test-set explorer](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/explorer) | Every held-out slice, scored and re-runnable on the server |
-| [Evidence](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/evidence) | Every metric with its CI, calibration, OOD evaluation, v2 → v3 → v3.1 history |
-| [API docs (OpenAPI)](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/docs) | Interactive FastAPI reference; [`/api/v2/evidence`](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/api/v2/evidence) returns the metrics as JSON |
-| [Health check](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/health) | Liveness probe |
+| [Home](https://neurovision-elite-backend.onrender.com/) | Live PACS-style viewer on curated test slices, decision walkthrough, 474-slice contact sheet |
+| [Slice analysis](https://neurovision-elite-backend.onrender.com/slice) | Analyse your own slice: PNG/JPEG run in your browser and are never uploaded; DICOM/NIfTI go to the server only after you agree. Or try the four samples |
+| [History](https://neurovision-elite-backend.onrender.com/history) | Your past analyses, kept only in this browser: notes, printable report, overlay/mask/JSON export, erase everything |
+| [Privacy & data](https://neurovision-elite-backend.onrender.com/privacy) | Exactly where a scan goes in each mode, and how to check it in the network tab |
+| [Test-set explorer](https://neurovision-elite-backend.onrender.com/explorer) | Every held-out slice, scored and re-runnable on the server |
+| [Evidence](https://neurovision-elite-backend.onrender.com/evidence) | Every metric with its CI, calibration, OOD evaluation, v2 → v3 → v3.1 history |
+| [API docs (OpenAPI)](https://neurovision-elite-backend.onrender.com/docs) | Interactive FastAPI reference; [`/api/v2/evidence`](https://neurovision-elite-backend.onrender.com/api/v2/evidence) returns the metrics as JSON |
+| [Health check](https://neurovision-elite-backend.onrender.com/health) | Liveness probe |
 | [Serving image](https://github.com/AadityaUniyal/Brain_Tumourr/pkgs/container/sulcus-serving) | `ghcr.io/aadityauniyal/sulcus-serving:<commit>` |
 | [Model card](docs/MODEL_CARD.md) | Intended use, data, metrics and limitations |
 
@@ -36,11 +36,12 @@ patient-level bootstrap 95% CI, including where a target was missed.
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | **Live demo moved to Render.** The Azure for Students credit ran out and the subscription was disabled. The demo now runs on a free Render web service that builds the same Dockerfile on every push to `main`. |
 | 2026-12-17 | **External test.** The Kaggle "Brain Tumor MRI Dataset" turned out to contain 3,038 of Figshare's 3,064 slices, rotated or transposed and often twice, so two matching stages remove them first (whole-image in 8 orientations, then ECC-aligned for re-cropped copies). On the 222 tumour images left, read once: 63.1% accuracy against 91.1% internally, ECE 0.27, conformal coverage 75%. The OOD check refuses 89% of them and answers 25, of which 21 are right. Of 428 tumour-free scans it refuses 96%; the 19 it answers are all called glioma. See [External test](#external-test-kaggle-images-after-removing-figshare-copies). |
 | 2026-12-15 | **Walkthrough video.** The home page has a 44-second silent walkthrough recorded from the app by [record_product_video.py](scripts/record_product_video.py): a scan dropped on the page and analysed in the browser, the workbench, a refusal, the history and the report. A counter in the recording counts files sent to the server and stays at 0. Its captions are listed under it as a transcript that jumps to each part. A PNG or JPEG dropped on the home page now also runs on the device. |
 | 2026-12-14 | **Your scan never leaves your device.** The model now also runs in the browser: an int8 copy (22.6 MB, down from 89.6 MB) on onnxruntime-web in a background thread, with the calibration, conformal set, OOD check, outline and RANO measurements re-implemented in TypeScript and unit-tested against the Python service. Measured on the exact file the live site serves, on the 474 test slices it gives the same top class as the server on 98.9% and the same answer-or-abstain decision on 96.4%; it abstains on 11 slices the server answers and answers 2 wrongly where the server would have abstained ([on_device_int8.json](reports/metrics/on_device_int8.json)); the Evidence page says whether the file being served is the one measured. Analyses are kept in a history on the device, with a printable report. The server gained security headers (CSP, HSTS, cross-origin isolation) and a per-IP rate limit on analysis. Plan: [PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md). |
 | 2026-12-13 | **Installable web app.** Add Sulcus to a phone or desktop, share an image to it from another app, and open the app shell offline. A scroll-driven landing sequence runs the live model. |
-| 2026-12-12 | **Where the outline fails, and one fix that didn't work.** Out-of-fold error analysis on 2,590 slices: outline Dice is 0.86 on contrast-enhancing lesions but 0.62 on lesions darker than the brain around them, and contrast predicts a missing outline more strongly than size does. Lowering the mask threshold barely helps (0.777 → 0.781), and doubling the outline loss on non-enhancing lesions did not help either (+0.001, rule needed +0.020), so v3 stays. Both results are on the [Evidence page](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/evidence#seg-fail-ev). |
+| 2026-12-12 | **Where the outline fails, and one fix that didn't work.** Out-of-fold error analysis on 2,590 slices: outline Dice is 0.86 on contrast-enhancing lesions but 0.62 on lesions darker than the brain around them, and contrast predicts a missing outline more strongly than size does. Lowering the mask threshold barely helps (0.777 → 0.781), and doubling the outline loss on non-enhancing lesions did not help either (+0.001, rule needed +0.020), so v3 stays. Both results are on the [Evidence page](https://neurovision-elite-backend.onrender.com/evidence#seg-fail-ev). |
 | 2026-12-11 | **Demo samples replaced with held-out test slices.** The old samples were training slices, and the model drew no outline on the glioma one: a small lesion darker than surrounding brain, missed even though the model trained on it. The new samples follow a fixed rule: per class, the correctly answered test slice with median outline quality (Dice: meningioma 0.95, glioma 0.80, pituitary 0.90). See [build_demo_samples.py](scripts/build_demo_samples.py) and [samples.json](web/public/samples/samples.json). `/health` now reports the same version as the rest of the API. |
 | 2026-12-07 | **v3.1 calibration.** Thresholds refitted on out-of-fold scores from all 198 training patients. Real scans wrongly rejected as unfamiliar fell from 9.9% to 4.9%, and ECE from 0.053 to 0.049. Fixed a bug where the answer could be missing from its own conformal set. Same model weights. |
 | 2026-12-07 | README: live links, CI badges, per-class precision, measured live latency. |
@@ -380,9 +381,14 @@ python scripts/ci_regression_gate.py
 
 ## Deployment
 
-The demo runs on Azure Container Apps (scales to zero) in `rg-sulcus-clinical-ai`. Audit events and patient
-records are stored in Azure Table Storage. The image is built by GitHub Actions and published to GHCR as
-`ghcr.io/aadityauniyal/sulcus-serving:<commit>`. Infrastructure: [infra/terraform/](infra/terraform/).
+The live demo is a free Render web service (Docker, Oregon, 512 MB, sleeps after 15 idle minutes) that builds the
+[Dockerfile](Dockerfile) on every push to `main`. Separately, GitHub Actions builds the same Dockerfile, smoke-tests it
+and publishes it to GHCR as `ghcr.io/aadityauniyal/sulcus-serving:<commit>`. No cloud storage is configured, so
+audit events are kept only in memory.
+
+Until 2026-12-17 the demo ran on Azure Container Apps (`rg-sulcus-clinical-ai`, audit events in Azure Table Storage);
+the Azure for Students credit ran out and the subscription was disabled. [infra/terraform/](infra/terraform/) still
+describes that Azure setup.
 
 ## Documents
 

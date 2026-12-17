@@ -88,7 +88,7 @@ const SPEC: [string, ReactNode][] = [
   ['Statistics', 'Patient-level bootstrap, 2,000 replicates, 95% percentile intervals'],
   ['Serving', 'ONNX Runtime + NumPy, no PyTorch at serve time; logits and Grad-CAM parity-checked against PyTorch'],
   ['Pipeline', 'DVC stages from raw data to serving bundle; CI regression gates on leakage, accuracy, calibration, coverage, OOD'],
-  ['Cloud', 'Hugging Face Spaces (Docker) · GHCR image built and smoke-tested by GitHub Actions'],
+  ['Cloud', 'Render (Docker, free tier, rebuilt on every push to main) · GHCR image built and smoke-tested by GitHub Actions'],
 ];
 
 export default function Home() {
@@ -195,7 +195,7 @@ export default function Home() {
                   set coverage <b>{pct(ev.slice_model.uncertainty.conformal_coverage.value)}</b>
                 </span>
                 <span>Dice {ev.slice_model.segmentation.dice.value.toFixed(2)}</span>
-                <span>served from Hugging Face Spaces</span>
+                <span>served from Render · Oregon</span>
                 <span>ONNX Runtime · CPU</span>
               </div>
             ))}

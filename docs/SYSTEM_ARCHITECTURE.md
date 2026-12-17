@@ -1,7 +1,9 @@
 # 🏗️ Sulcus Clinical AI: System Architecture & Infrastructure Specification
 
 **Document Version:** 3.0.0  
-**Target Environment:** Microsoft Azure (`rg-sulcus-clinical-ai`, `southeastasia`)  
+**Live hosting (since 2026-12-17):** a free Render web service that builds the repository's Dockerfile on every push
+to `main`. The Azure for Students credit ran out and the subscription was disabled, so the Azure sections below
+describe the earlier deployment (`rg-sulcus-clinical-ai`, `southeastasia`), not the live one.  
 **Status:** Research prototype, not a medical device  
 
 ---

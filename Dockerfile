@@ -1,4 +1,4 @@
-# Sulcus serving image (published to ghcr.io; the live demo runs it as a Hugging Face Docker Space, see deploy/huggingface/).
+# Sulcus serving image (published to ghcr.io; the live demo on Render builds this same file on every push to main).
 #
 # Three stages so the runtime image carries no torch and no node:
 #   web     builds the React frontend (web/ -> web/dist)

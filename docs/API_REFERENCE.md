@@ -1,12 +1,12 @@
 # 📡 Sulcus Clinical AI: Production API Reference
 
-**Protocol:** HTTP / HTTPS (TLS 1.2+ on Azure Container Apps)  
+**Protocol:** HTTP / HTTPS (TLS on the live Render service)  
 **Local Base URL:** `http://localhost:8000`  
-**Azure Target Environment:** `cae-sulcus-clinical-ai` (`rg-sulcus-clinical-ai`, `southeastasia`)  
+**Live demo:** Render web service `neurovision-elite-backend` (Azure Container Apps until 2026-12-17)  
 **Content-Type:** `application/json` / `multipart/form-data`
 
 The web app uses the `/api/v2` routes; the live interactive reference is at
-[`/docs`](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io/docs). `/health`,
+[`/docs`](https://neurovision-elite-backend.onrender.com/docs). `/health`,
 `/api/v2/meta` and the OpenAPI schema all report the version from `api/version.py`.
 
 ---

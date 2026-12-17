@@ -36,7 +36,7 @@ export default function Privacy() {
           <p className="eyebrow">DICOM, NIfTI, MAT, or by choice</p>
           <h2>On the server</h2>
           <ol>
-            <li>You are asked first. The file is sent over HTTPS (TLS) to the Sulcus server on Hugging Face Spaces.</li>
+            <li>You are asked first. The file is sent over HTTPS (TLS) to the Sulcus server on Render.</li>
             <li>
               It is analysed in memory and discarded when the request ends. It is never stored in a database or file store (a file over 1 MB
               is buffered in a temporary file for the length of the request, then deleted).
