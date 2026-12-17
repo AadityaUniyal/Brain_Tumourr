@@ -111,7 +111,8 @@
     "anti_transpose": 27
   },
   "figshare_slices_in_dataset": 3038,
-  "figshare_slices_copied_more_than_once": 1980,
+  "figshare_slices_in_dataset_more_than_once": 1760,
+  "figshare_copy_images": 5018,
   "figshare_copies_label_agreement": 0.9974,
   "figshare_copies_label_mismatches": 13,
   "internal_copy_groups_with_conflicting_labels": 2,

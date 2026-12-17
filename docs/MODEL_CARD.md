@@ -49,11 +49,12 @@ CIs: patient-level bootstrap, 2,000 replicates ([slice_calibration.json](../repo
 **Robustness (simulated):** see [physics_robustness_results.json](../reports/metrics/physics_robustness_results.json).
 
 ## 5. Limitations and risks
-- Single sequence, single slice, single institution: no external validation.
+- Single sequence, single slice, trained on one institution's data. **External test** (Kaggle "Brain Tumor MRI Dataset" v2 after removing the 3,038 Figshare slices it contains, read once; [kaggle_v2_results.json](../reports/metrics/external/kaggle_v2_results.json)): on 222 tumour images from other sources, top-1 accuracy 63.1% (CI 56.3-69.4%), ECE 0.274, conformal coverage 75.2% against a 95% target. The OOD check flags 88.7% as unfamiliar; of the 25 it answers, 21 are right. Calibration and conformal sets do not transfer to other sources. CIs are image-level (no patient IDs).
+- No "no tumour" class: of 428 tumour-free scans in the external set, 95.6% are refused as unfamiliar and the 19 answered are all reported as glioma (mean confidence 0.96).
 - Meningioma remains the weakest class (13.7% missed, mostly called glioma).
 - Dice 0.78: masks are estimates; RANO diameters and volume also depend on pixel spacing / slice thickness when the upload is not DICOM.
 - The "eloquent cortex resectability" score uses fixed 2D coordinates without atlas registration and is not validated.
-- OOD check: Mahalanobis distance on the 512-d embedding (statistics from training folds 1-4; threshold = 95th percentile of out-of-fold scores); it rejects 4.9% of genuine test slices (v3 with fold-0 threshold: 9.9%; v2: 3.8%). Detection on offline proxy OOD sets is in [ood_evaluation.json](../reports/metrics/ood_evaluation.json). Never tested on T2/FLAIR, CT or other-organ MRI.
+- OOD check: Mahalanobis distance on the 512-d embedding (statistics from training folds 1-4; threshold = 95th percentile of out-of-fold scores); it rejects 4.9% of genuine test slices (v3 with fold-0 threshold: 9.9%; v2: 3.8%). Detection on offline proxy OOD sets is in [ood_evaluation.json](../reports/metrics/ood_evaluation.json). On the external test's real T2, FLAIR and CT brain scans it refuses 95.6%, but it also refuses 88.7% of external tumour images, including clean post-contrast T1 slices: it flags a different source, not only a wrong input. Never tested on other-organ MRI.
 
 ## 6. Governance
 - CI regression gate ([scripts/ci_regression_gate.py](../scripts/ci_regression_gate.py)): leakage = 0, macro AUROC ≥ 0.95, accuracy ≥ 0.85, ECE ≤ 0.05, selective accuracy ≥ 0.90 and conformal coverage ≥ 0.90 (regression floors, not clinical targets), OOD false rejection ≤ 0.08 and worst-case proxy OOD detection ≥ 0.55, B1 robustness AUROC ≥ 0.95. `scripts/verify_serving_parity.py` replays the test split through the production ONNX service and must reproduce these numbers. A missing metric file fails the gate.

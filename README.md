@@ -8,8 +8,10 @@
 **Live demo:** [ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io](https://ca-sulcus-clinical-ai.livelyocean-cfe138db.southeastasia.azurecontainerapps.io)
 (scales to zero, so the first request can take ~20 s).
 
-**Status (2026-12-14):** the live site serves model v3 with calibration v3.1, and runs an int8 copy of it inside the
+**Status (2026-12-17):** the live site serves model v3 with calibration v3.1, and runs an int8 copy of it inside the
 browser so PNG and JPEG scans are analysed without being uploaded. CI on `main` is green, and all 9 regression floors pass.
+On images from other sources the model is much weaker (63% accuracy) and mostly declines to answer: see
+[External test](#external-test-kaggle-images-after-removing-figshare-copies).
 
 | Link | What it is |
 |---|---|
@@ -25,14 +27,16 @@ browser so PNG and JPEG scans are analysed without being uploaded. CI on `main` 
 | [Model card](docs/MODEL_CARD.md) | Intended use, data, metrics and limitations |
 
 Sulcus reads a single 2D T1-contrast MRI slice. It classifies the tumour as meningioma, glioma or pituitary,
-outlines it, and declines to answer when it is unsure or the input does not look like a training scan. Every
-number below comes from a held-out test split of **474 slices from 35 patients** that the model never saw in
-training. Each is reported with a patient-level bootstrap 95% CI, including where a target was missed.
+outlines it, and declines to answer when it is unsure or the input does not look like a training scan. Apart from
+the [external test](#external-test-kaggle-images-after-removing-figshare-copies), every number below comes from a
+held-out test split of **474 slices from 35 patients** that the model never saw in training. Each is reported with a
+patient-level bootstrap 95% CI, including where a target was missed.
 
 ## Updates
 
 | Date | Change |
 |---|---|
+| 2026-12-17 | **External test.** The Kaggle "Brain Tumor MRI Dataset" turned out to contain 3,038 of Figshare's 3,064 slices, rotated or transposed and often twice, so two matching stages remove them first (whole-image in 8 orientations, then ECC-aligned for re-cropped copies). On the 222 tumour images left, read once: 63.1% accuracy against 91.1% internally, ECE 0.27, conformal coverage 75%. The OOD check refuses 89% of them and answers 25, of which 21 are right. Of 428 tumour-free scans it refuses 96%; the 19 it answers are all called glioma. See [External test](#external-test-kaggle-images-after-removing-figshare-copies). |
 | 2026-12-15 | **Walkthrough video.** The home page has a 44-second silent walkthrough recorded from the app by [record_product_video.py](scripts/record_product_video.py): a scan dropped on the page and analysed in the browser, the workbench, a refusal, the history and the report. A counter in the recording counts files sent to the server and stays at 0. Its captions are listed under it as a transcript that jumps to each part. A PNG or JPEG dropped on the home page now also runs on the device. |
 | 2026-12-14 | **Your scan never leaves your device.** The model now also runs in the browser: an int8 copy (22.6 MB, down from 89.6 MB) on onnxruntime-web in a background thread, with the calibration, conformal set, OOD check, outline and RANO measurements re-implemented in TypeScript and unit-tested against the Python service. Measured on the exact file the live site serves, on the 474 test slices it gives the same top class as the server on 98.9% and the same answer-or-abstain decision on 96.4%; it abstains on 11 slices the server answers and answers 2 wrongly where the server would have abstained ([on_device_int8.json](reports/metrics/on_device_int8.json)); the Evidence page says whether the file being served is the one measured. Analyses are kept in a history on the device, with a printable report. The server gained security headers (CSP, HSTS, cross-origin isolation) and a per-IP rate limit on analysis. Plan: [PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md). |
 | 2026-12-13 | **Installable web app.** Add Sulcus to a phone or desktop, share an image to it from another app, and open the app shell offline. A scroll-driven landing sequence runs the live model. |
@@ -213,13 +217,88 @@ nearest class mean is above the 95th percentile of the out-of-fold calibration s
 v3.1's threshold (254, against 224 for v3) halves the false rejections. It catches 3 fewer of the 200 corrupted
 slices.
 
-These are proxies. No T2/FLAIR, CT or other-organ MRI was available, so detection of the most likely real-world
-mistakes is unmeasured.
+These are proxies. The [external test](#external-test-kaggle-images-after-removing-figshare-copies) below adds real
+T2, FLAIR and CT brain scans: 95.6% of 428 tumour-free ones are refused. Other-organ MRI is still unmeasured.
+
+### External test: Kaggle images after removing Figshare copies
+
+The external set is the Kaggle "Brain Tumor MRI Dataset" (Masoud Nickparvar, version 2, CC BY 4.0): 7,200 images.
+Its data card says it combines Figshare, SARTAJ and Br35H, so our own data had to come out first
+([dedup_external.py](scripts/dedup_external.py), [kaggle_v2_dedup.json](reports/metrics/external/kaggle_v2_dedup.json)).
+
+**Most of it is Figshare.** 3,038 of Figshare's 3,064 slices are in it, stored rotated 270° or transposed (what MATLAB
+v7.3 files look like when read with `h5py` and not transposed back), 1,760 of them more than once: 5,018 copies in
+all. A first matcher that compared only the original and its mirror found none of them. Copies are now removed in two
+stages, with thresholds measured on Figshare itself:
+
+1. **Whole-image copies** in any of 8 orientations: 64×64 correlation ≥ 0.99. A Figshare slice re-saved as JPEG with
+   a gamma change stays ≥ 0.9905; two different slices of one patient reach at most 0.981. Images at 0.95–0.99 are
+   excluded too, as likely neighbouring slices.
+2. **Re-cropped copies.** By eye, pairs at r = 0.8 were still the same slice, cropped or zoomed. Every remaining image
+   is aligned to its closest Figshare slices with an ECC affine fit and excluded at aligned r ≥ 0.95. On Figshare,
+   re-cropped, rescaled JPEG copies align at ≥ 0.984 and always find the right slice. This stage removed 191
+   meningioma images that stage 1 missed.
+
+Copies inside the Kaggle set were collapsed as well: 1,372 of the 1,800 "no tumour" images are duplicates, and 973
+duplicates sit on both sides of Kaggle's own Training/Testing split.
+
+| Class | Kaggle images | Figshare copies | Re-cropped Figshare copies | Duplicates inside Kaggle | **Kept** |
+|---|---|---|---|---|---|
+| Glioma | 1,800 | 1,724 | 0 | 12 | **64** |
+| Meningioma | 1,800 | 1,359 | 191 | 120 | **130** |
+| Pituitary | 1,800 | 1,744 | 0 | 28 | **28** |
+| No tumour | 1,800 | 0 | 0 | 1,372 | **428** |
+
+The pairs nearest each cut-off, and the kept images closest to any Figshare slice, are drawn in
+[external_dedup_pairs.png](reports/figures/external_dedup_pairs.png).
+
+**Results.** The deployed model (v3.1) ran once over the kept images through the production service, with nothing
+tuned ([evaluate_external.py](scripts/evaluate_external.py),
+[kaggle_v2_results.json](reports/metrics/external/kaggle_v2_results.json)). The rule that a class needs 20 images
+to enter the macro averages was fixed before that run.
+
+| 222 tumour images | External (95% CI) | Internal test |
+|---|---|---|
+| Top-1 accuracy | **63.1%** (56.3–69.4) | 91.1% |
+| Balanced accuracy | 61.3% (53.7–69.0) | 90.3% |
+| Macro AUROC | 0.79 | 0.985 |
+| ECE (15 bins) | **0.274** | 0.049 |
+| Conformal set coverage (target 95%) | **75.2%** (69.8–80.6) | 93.5% |
+| Flagged as unfamiliar | **88.7%** (84.2–92.8) | 4.9% |
+| Answered | 11.3% (25 images) | 89.5% |
+| Accuracy when answered | **84.0%** (67.9–96.3), 21 of 25 | 95.5% |
+
+| 428 "no tumour" images | |
+|---|---|
+| Refused, all as unfamiliar | **95.6%** (93.5–97.4) |
+| Answered: a tumour reported in a scan labelled tumour-free | 4.4% (19): all "Glioma", mean confidence 0.96, outline drawn on 17 |
+
+Per-class recall: glioma 67.2%, meningioma 63.1%, pituitary 53.6% (n = 28). Meningioma is most often called glioma
+(41 of 130).
+
+What this shows:
+- **The classifier does not transfer.** Accuracy falls by 28 points but confidence does not: 73% of these images
+  get a top probability of 0.9 or more. Calibration and the conformal guarantee, both fitted on Figshare, break
+  under the shift.
+- **The OOD check carries the safety.** It refuses 89% of the tumour images and 96% of the tumour-free ones, so the
+  app mostly says "unfamiliar" instead of being wrong on 37%. The cost is that it answers one slice in nine.
+- **It flags the source, not only wrong inputs.** The refused images include clean post-contrast T1 slices with
+  obvious lesions ([external_answers.png](reports/figures/external_answers.png)), and the classifier was right on
+  60% of what it refused. Moving the threshold would trade refusals for confident errors. The fix is training data
+  from more than one source, de-duplicated by patient, since this Kaggle set is mostly Figshare.
+- **Tumour-free scans are the dangerous case.** The model has no "no tumour" class, so the OOD check is its only
+  defence. The 19 scans that got past it were reported as glioma at about 96% confidence, with an outline.
+
+Caveats: the dataset has no patient IDs, so the CIs are image-level bootstraps and too narrow if one patient
+contributed several images. Slices of Figshare patients that are not themselves in Figshare cannot be detected. The
+images are JPEG exports of mixed sequence: the "no tumour" images are mostly T2 and FLAIR with a few CT, and some
+tumour images are FLAIR or CT too. Their labels were not reviewed by us.
 
 ### Limitations (read before citing)
 
-- These are 2D single slices from one sequence and one public dataset (Figshare, Cheng et al.). There is no
-  external test set.
+- These are 2D single slices from one sequence, and the model was trained on one public dataset (Figshare, Cheng et
+  al.). On images from other sources it is right on 63% and answers only 11%; see the
+  [external test](#external-test-kaggle-images-after-removing-figshare-copies).
 - With 35 test patients, every CI is wide.
 - Meningioma vs glioma on a single slice is easier than real pre-operative questions such as grade or molecular
   status.
