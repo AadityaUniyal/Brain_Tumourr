@@ -291,7 +291,8 @@ export function HistoryReport() {
         <footer className="rpt__foot small">
           <p>
             Model {r.model.model_id} · {shortHash(r.model.sha256)}. Trained and tested on one public dataset (Figshare, 233 patients); held-out
-            test accuracy 91.1%, outline Dice 0.78, no external validation. One 2D slice and three tumour classes only: any other finding is
+            test accuracy 91.1%, outline Dice 0.78. On 222 tumour images from other sources accuracy falls to 63% and it declines 89% of
+            them. One 2D slice and three tumour classes only: any other finding is
             forced into one of the three unless flagged as unfamiliar. Full evidence and limits: the Evidence page of Sulcus.
           </p>
         </footer>

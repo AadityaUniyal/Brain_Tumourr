@@ -322,8 +322,9 @@ export default function Home() {
                 1<small>×</small>
               </span>
               <p>
-                One public dataset from one hospital. No external validation, one slice at a time, three classes only. A normal scan is forced into a
-                tumour class unless the OOD check flags it. It is a research prototype, not a device.
+                One public dataset to learn from. On scans from other sources accuracy falls from 91% to 63%, and it declines most of them. One
+                slice at a time, three classes only: a normal scan is forced into a tumour class unless the OOD check flags it. It is a research
+                prototype, not a device.
               </p>
             </Reveal>
           </div>
