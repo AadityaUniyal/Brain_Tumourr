@@ -49,6 +49,9 @@ data/raw/*
 !data/raw/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+# External test images (the Kaggle zip, 168 MB): downloaded, never committed; see scripts/dedup_external.py
+data/external/*
+!data/external/.gitkeep
 *.mat
 *.nii
 *.nii.gz
