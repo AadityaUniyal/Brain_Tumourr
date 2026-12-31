@@ -319,8 +319,7 @@ def test_evidence_reports_the_classical_baselines_against_the_deployed_model():
     sm = client.get("/api/v2/evidence").json()["slice_model"]
     b = sm["baselines"]
     assert b is not None, "reports/metrics/baseline_classical.json is missing"
-    assert {r["name"] for r in b["rows"]} == {
-        "HOG + LBP + histogram, gradient boosting", "HOG + LBP + histogram, logistic regression"}
+    assert {r["name"] for r in b["rows"]} == {"Gradient boosting", "Logistic regression"}
     for r in b["rows"]:
         for k in ("accuracy", "balanced_accuracy", "macro_auroc", "accuracy_gap"):
             assert r[k]["ci_low"] <= r[k]["value"] <= r[k]["ci_high"], (r["name"], k)

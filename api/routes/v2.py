@@ -222,8 +222,8 @@ def _on_device_evidence() -> Optional[Dict[str, Any]]:
 
 
 _BASELINE_NAMES = {
-    "gradient_boosting": "HOG + LBP + histogram, gradient boosting",
-    "logistic_regression": "HOG + LBP + histogram, logistic regression",
+    "gradient_boosting": "Gradient boosting",
+    "logistic_regression": "Logistic regression",
 }
 
 
