@@ -101,6 +101,7 @@ def main():
     t0 = time.time()
 
     cache = np.load(CACHE)
+    images, labels = cache["images"], cache["labels"]  # npz re-reads an array on every cache[...]: load once
     row_of = {f: i for i, f in enumerate(cache["files"])}
     df = pd.read_csv(SPLITS)
     pool, test = df[df.split == "train"].reset_index(drop=True), df[df.split == "test"].reset_index(drop=True)
@@ -108,8 +109,8 @@ def main():
 
     def xy(part: pd.DataFrame):
         idx = [row_of[f] for f in part.file_name]
-        x = np.stack([features(cache["images"][i]) for i in idx])
-        y = cache["labels"][idx]
+        x = np.stack([features(images[i]) for i in idx])
+        y = labels[idx]
         assert (y == part.label_id.to_numpy() - 1).all(), "cache labels disagree with the split CSV"
         return x, y
 
