@@ -36,6 +36,7 @@ patient-level bootstrap 95% CI, including where a target was missed.
 
 | Date | Change |
 |---|---|
+| 2026-12-31 | **Classical baselines.** HOG + LBP + intensity features with gradient boosting reach 87.8% on the same test slices (deployed model 91.1%). The paired gap, −3.4 points (95% CI −12.1 to +4.9), is not significant with 35 test patients. See [Against classical baselines](#against-classical-baselines-same-474-test-slices). |
 | 2026-12-17 | **Live demo moved to Render.** The Azure for Students credit ran out and the subscription was disabled. The demo now runs on a free Render web service that builds the same Dockerfile on every push to `main`. |
 | 2026-12-17 | **External test.** The Kaggle "Brain Tumor MRI Dataset" turned out to contain 3,038 of Figshare's 3,064 slices, rotated or transposed and often twice, so two matching stages remove them first (whole-image in 8 orientations, then ECC-aligned for re-cropped copies). On the 222 tumour images left, read once: 63.1% accuracy against 91.1% internally, ECE 0.27, conformal coverage 75%. The OOD check refuses 89% of them and answers 25, of which 21 are right. Of 428 tumour-free scans it refuses 96%; the 19 it answers are all called glioma. See [External test](#external-test-kaggle-images-after-removing-figshare-copies). |
 | 2026-12-15 | **Walkthrough video.** The home page has a 44-second silent walkthrough recorded from the app by [record_product_video.py](scripts/record_product_video.py): a scan dropped on the page and analysed in the browser, the workbench, a refusal, the history and the report. A counter in the recording counts files sent to the server and stays at 0. Its captions are listed under it as a transcript that jumps to each part. A PNG or JPEG dropped on the home page now also runs on the device. |
@@ -95,6 +96,24 @@ the calibration report uses 15 bins (0.049). Both are under the 0.05 floor. Meni
 confusion. Sources: [benchmark_results.json](reports/metrics/benchmark_results.json),
 [slice_calibration.json](reports/metrics/slice_calibration.json),
 [model_history.json](reports/metrics/model_history.json).
+
+### Against classical baselines (same 474 test slices)
+
+Does the deep network beat a simple model? Two scikit-learn baselines use hand-made features from the image alone
+(HOG shape, LBP texture and an intensity histogram, at 128×128; no tumour mask). They were tuned by cross-validation on
+the training pool's own patient folds, then read once on the same test slices as the deployed model. The differences
+are paired: both models on the same slices, with a patient-level bootstrap of the gap.
+
+| Model | Accuracy | Balanced accuracy | Macro AUROC | Accuracy gap vs deployed (95% CI) |
+|---|---|---|---|---|
+| **Deployed DualHead v3.1** | **91.1%** (84.0–96.7) | **90.3%** (81.4–96.9) | **0.985** | — |
+| HOG + LBP + histogram, gradient boosting | 87.8% (78.4–95.1) | 88.8% (80.6–94.7) | 0.969 | −3.4 points (−12.1 to +4.9) |
+| HOG + LBP + histogram, logistic regression | 87.6% (81.3–92.9) | 87.4% (81.6–92.3) | 0.965 | −3.6 points (−11.3 to +4.6) |
+
+The deep model scores higher on every measure, but **this test set cannot show that it is better**: with 35 test
+patients, every gap's CI includes zero. A like-for-like out-of-fold comparison on the ~200 training-pool patients
+would have more power. Source: [baseline_classical.json](reports/metrics/baseline_classical.json),
+[baseline_classical.py](scripts/baseline_classical.py).
 
 ### 5-fold patient-level cross-validation (test split not read)
 
