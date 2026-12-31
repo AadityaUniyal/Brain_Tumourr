@@ -87,9 +87,18 @@ export interface SliceModelEvidence {
   on_device?: OnDeviceEvidence | null;
   /** The one-shot test on Kaggle images after removing Figshare copies (absent in older API builds). */
   external?: ExternalEvidence | null;
+  /** Classical models on the same test slices, with the paired gap to the deployed model (absent in older API builds). */
+  baselines?: BaselineEvidence | null;
   leakage: { patient_split_leakage_pct: number; naive_split_leakage_pct: number } | null;
   /** Earlier deployed models, oldest first, with test metrics from the same split (absent in older API builds). */
   history?: ModelHistoryEntry[] | null;
+}
+
+/** scripts/baseline_classical.py. accuracy_gap = baseline minus deployed model, same slices, patient bootstrap. */
+export interface BaselineEvidence {
+  features: string;
+  selection: string;
+  rows: { name: string; accuracy: MetricCI; balanced_accuracy: MetricCI; macro_auroc: MetricCI; accuracy_gap: MetricCI }[];
 }
 
 /** scripts/dedup_external.py + scripts/evaluate_external.py. CIs here are image-level (no patient IDs). */

@@ -14,7 +14,7 @@ describe('Evidence page', () => {
     renderRoute('/evidence');
     expect(await screen.findByTestId('pipeline3d-empty')).toHaveTextContent(/not yet available/i);
     expect(screen.queryByTestId('pipeline3d-results')).toBeNull();
-    expect(screen.getByText('88.2% (81.0%–93.7%)')).toBeInTheDocument();
+    expect(screen.getAllByText('88.2% (81.0%–93.7%)')).toHaveLength(2); // test-set table + baseline table's deployed row
     // The measured conformal coverage (91.6%) is below its 95% target, so the page must say so.
     expect(screen.getByTestId('uncertainty-evidence')).toHaveTextContent(/targets not met/i);
     expect(screen.getByTestId('ood-evidence')).toHaveTextContent(/synthetic shapes/i);
@@ -36,6 +36,11 @@ describe('Evidence page', () => {
     expect(ext).toHaveTextContent(/answered 25 of 222 tumour images and got 21 right/);
     expect(ext).toHaveTextContent(/The 19 it answered were all reported as a tumour \(Glioma 19\)/);
     expect(screen.getByRole('link', { name: 'External test' })).toHaveAttribute('href', '#ext-ev');
+    // Classical baselines: the paired gap with its CI, and the verdict that the gap is not significant.
+    const base = screen.getByTestId('baseline-evidence');
+    expect(base).toHaveTextContent('87.8% (78.4%–95.1%)');
+    expect(base).toHaveTextContent('−3.4 points (−12.1 to +4.9)');
+    expect(base).toHaveTextContent(/cannot show that the deep model is better/);
     expect(screen.queryByText(/no external test set/)).toBeNull();
   });
 
@@ -43,12 +48,16 @@ describe('Evidence page', () => {
     stubFetch((url) => {
       if (url.pathname === '/api/v2/meta') return { status: 200, body: meta };
       if (url.pathname === '/api/v2/evidence')
-        return { status: 200, body: { ...evidenceFixture, slice_model: { ...evidenceFixture.slice_model, external: undefined } } };
+        return {
+          status: 200,
+          body: { ...evidenceFixture, slice_model: { ...evidenceFixture.slice_model, external: undefined, baselines: undefined } },
+        };
       return undefined;
     });
     renderRoute('/evidence');
     expect(await screen.findByTestId('uncertainty-evidence')).toBeInTheDocument();
     expect(screen.queryByTestId('external-evidence')).toBeNull();
+    expect(screen.queryByTestId('baseline-evidence')).toBeNull();
     expect(screen.queryByRole('link', { name: 'External test' })).toBeNull();
     expect(screen.getByText(/no external test set/)).toBeInTheDocument();
   });

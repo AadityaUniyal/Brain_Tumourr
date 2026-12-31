@@ -249,6 +249,58 @@ export const evidenceFixture: Evidence = {
         }
       ]
     },
+    "baselines": {
+      "features": "128x128 INTER_AREA; HOG 9 orientations, 16 px cells, 2x2 blocks; uniform LBP (P=8, R=1) histogram; 32-bin intensity histogram",
+      "selection": "GridSearchCV on the training pool, the split's 5 patient folds, scoring balanced accuracy",
+      "rows": [
+        {
+          "name": "Logistic regression",
+          "accuracy": {
+            "value": 0.8755274261603375,
+            "ci_low": 0.8132825413918429,
+            "ci_high": 0.929384289401439
+          },
+          "balanced_accuracy": {
+            "value": 0.8744810744810745,
+            "ci_low": 0.8162946843991624,
+            "ci_high": 0.9225750171745326
+          },
+          "macro_auroc": {
+            "value": 0.9645464903462649,
+            "ci_low": 0.9320850127074051,
+            "ci_high": 0.9860690102251927
+          },
+          "accuracy_gap": {
+            "value": -0.03586497890295359,
+            "ci_low": -0.11297847476464436,
+            "ci_high": 0.04648401739395777
+          }
+        },
+        {
+          "name": "Gradient boosting",
+          "accuracy": {
+            "value": 0.8776371308016878,
+            "ci_low": 0.7835423197492163,
+            "ci_high": 0.9506720430107527
+          },
+          "balanced_accuracy": {
+            "value": 0.8877420667743249,
+            "ci_low": 0.8058223193652311,
+            "ci_high": 0.9474977129066174
+          },
+          "macro_auroc": {
+            "value": 0.9691072744526373,
+            "ci_low": 0.9272962435756865,
+            "ci_high": 0.9958434722906009
+          },
+          "accuracy_gap": {
+            "value": -0.033755274261603296,
+            "ci_low": -0.121442966075319,
+            "ci_high": 0.0493953136810279
+          }
+        }
+      ]
+    },
     "external": {
       "dataset": "Kaggle 'Brain Tumor MRI Dataset' by Masoud Nickparvar, version 2 (CC BY 4.0)",
       "model_sha256": "cbd1fcc78a12e18fbb5494eb32b99889e6a3c6fadaa057ce6d12d74e668bacf4",

@@ -13,6 +13,9 @@ import { useTitle } from '../lib/useTitle';
 
 const SPLIT_LABEL: Record<string, string> = { internal_cv: 'Internal cross-validation', external_tcga: 'External test (TCGA)' };
 
+/** A difference in accuracy as signed percentage points, e.g. "−3.4". */
+const points = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v * 100).toFixed(1)}`;
+
 function fmtValue(v: number) {
   return Math.abs(v) <= 1 ? v.toFixed(3) : v.toFixed(1);
 }
@@ -73,6 +76,7 @@ export function EvidenceView({ e }: { e: EvidenceT }) {
         <ol>
           {sm.history && sm.history.length > 1 && <li><a href="#hist-ev">Version history</a></li>}
           <li><a href="#slice-ev">Test-set results</a></li>
+          {sm.baselines && <li><a href="#base-ev">Classical baselines</a></li>}
           {sm.external && <li><a href="#ext-ev">External test</a></li>}
           <li><a href="#sel-ev">Uncertainty &amp; abstention</a></li>
           {sm.leakage && <li><a href="#leak-ev">Leakage check</a></li>}
@@ -165,6 +169,56 @@ export function EvidenceView({ e }: { e: EvidenceT }) {
         <h3>Confusion matrix</h3>
         <ConfusionMatrix labels={sm.confusion_matrix.labels} matrix={sm.confusion_matrix.matrix} />
       </section>
+
+      {sm.baselines && (
+        <section className="panel" aria-labelledby="base-ev" data-testid="baseline-evidence">
+          <h2 id="base-ev">Against classical baselines</h2>
+          <p>
+            Does the deep network beat a simple model? Two scikit-learn models use hand-made features from the image alone (shape, texture
+            and intensity; no tumour mask), were tuned by cross-validation on the training pool, and were read once on the same test slices.
+            The gaps are paired: both models on the same slices, with a patient-level bootstrap.
+          </p>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">Model</th>
+                  <th scope="col" className="num">Accuracy</th>
+                  <th scope="col" className="num">Macro AUROC</th>
+                  <th scope="col" className="num">Gap vs deployed</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Deployed model</th>
+                  <td className="num">{withCI(sm.overall.accuracy)}</td>
+                  <td className="num">{num(sm.overall.auroc_macro.value, 3)}</td>
+                  <td className="num">—</td>
+                </tr>
+                {sm.baselines.rows.map((r) => (
+                  <tr key={r.name}>
+                    <th scope="row">{r.name}</th>
+                    <td className="num">{withCI(r.accuracy)}</td>
+                    <td className="num">{num(r.macro_auroc.value, 3)}</td>
+                    <td className="num">
+                      {points(r.accuracy_gap.value)} points
+                      {r.accuracy_gap.ci_low != null && r.accuracy_gap.ci_high != null &&
+                        ` (${points(r.accuracy_gap.ci_low)} to ${points(r.accuracy_gap.ci_high)})`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {sm.baselines.rows.every((r) => (r.accuracy_gap.ci_low ?? -1) <= 0 && (r.accuracy_gap.ci_high ?? 1) >= 0) && (
+            <p className="small">
+              <strong>This test set cannot show that the deep model is better:</strong> with {sm.test_set.patients} test patients, every
+              gap&rsquo;s 95% CI includes zero.
+            </p>
+          )}
+          <p className="small muted">Features: {sm.baselines.features}. Selection: {sm.baselines.selection}.</p>
+        </section>
+      )}
 
       {sm.external && <ExternalEvidence x={sm.external} />}
 
