@@ -315,6 +315,19 @@ def test_evidence_reports_the_external_test_of_the_deployed_model():
     assert not any("no external validation" in s for s in client.get("/api/v2/evidence").json()["limitations"])
 
 
+def test_evidence_reports_the_classical_baselines_against_the_deployed_model():
+    sm = client.get("/api/v2/evidence").json()["slice_model"]
+    b = sm["baselines"]
+    assert b is not None, "reports/metrics/baseline_classical.json is missing"
+    assert {r["name"] for r in b["rows"]} == {
+        "HOG + LBP + histogram, gradient boosting", "HOG + LBP + histogram, logistic regression"}
+    for r in b["rows"]:
+        for k in ("accuracy", "balanced_accuracy", "macro_auroc", "accuracy_gap"):
+            assert r[k]["ci_low"] <= r[k]["value"] <= r[k]["ci_high"], (r["name"], k)
+        # The gap is against the same deployed model the page reports.
+        assert r["accuracy_gap"]["value"] == pytest.approx(r["accuracy"]["value"] - sm["overall"]["accuracy"]["value"], abs=1e-3)
+
+
 def test_on_device_evidence_says_whether_the_served_browser_model_is_the_measured_one(tmp_path, monkeypatch):
     from api.routes import v2
 

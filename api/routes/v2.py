@@ -186,6 +186,7 @@ def _slice_evidence() -> Optional[Dict[str, Any]]:
         "segmentation_failures": _segmentation_failures(),
         "on_device": _on_device_evidence(),
         "external": _external_evidence(),
+        "baselines": _baseline_evidence(),
         "history": (_read_json(METRICS_DIR / "model_history.json") or {}).get("models"),
         "leakage": {
             "patient_split_leakage_pct": leak["gold_standard_patient_split"]["patient_leakage_percentage"],
@@ -217,6 +218,29 @@ def _on_device_evidence() -> Optional[Dict[str, Any]]:
         # and other library versions can round some weights differently, so say whether it is the measured file.
         "served_model_sha256": served,
         "served_is_measured": None if served is None else served == r["model_sha256"]["int8"],
+    }
+
+
+_BASELINE_NAMES = {
+    "gradient_boosting": "HOG + LBP + histogram, gradient boosting",
+    "logistic_regression": "HOG + LBP + histogram, logistic regression",
+}
+
+
+def _baseline_evidence() -> Optional[Dict[str, Any]]:
+    """reports/metrics/baseline_classical.json (scripts/baseline_classical.py): simple models, same test slices."""
+    r = _read_json(METRICS_DIR / "baseline_classical.json")
+    if not r or not r.get("baselines"):
+        return None
+    return {
+        "features": r["features"],
+        "selection": r["selection"],
+        "rows": [
+            {"name": _BASELINE_NAMES.get(k, k), "accuracy": b["test"]["accuracy"],
+             "balanced_accuracy": b["test"]["balanced_accuracy"], "macro_auroc": b["test"]["macro_auroc"],
+             "accuracy_gap": b["minus_deployed"]["accuracy"]}
+            for k, b in r["baselines"].items()
+        ],
     }
 
 
