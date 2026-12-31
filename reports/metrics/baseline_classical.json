@@ -1,0 +1,195 @@
+{
+  "description": "Classical baselines on the deployed model's patient-level split; test read once. Features from the image only (no mask). CIs: patient-level bootstrap, 95% percentile.",
+  "features": "128x128 INTER_AREA; HOG 9 orientations, 16 px cells, 2x2 blocks; uniform LBP (P=8, R=1) histogram; 32-bin intensity histogram",
+  "selection": "GridSearchCV on the training pool, the split's 5 patient folds, scoring balanced accuracy",
+  "test_set": {
+    "slices": 474,
+    "patients": 35
+  },
+  "bootstrap": {
+    "unit": "patient",
+    "replicates": 2000,
+    "interval": "95% percentile"
+  },
+  "classes": [
+    "Meningioma",
+    "Glioma",
+    "Pituitary"
+  ],
+  "deployed_model": {
+    "accuracy": {
+      "value": 0.9113924050632911,
+      "ci_low": 0.8404013104013104,
+      "ci_high": 0.9671757273277236,
+      "n": 474,
+      "n_boot_valid": 2000
+    },
+    "balanced_accuracy": {
+      "value": 0.9034942954297792,
+      "ci_low": 0.8138978862500801,
+      "ci_high": 0.9689323524939173,
+      "n": 474,
+      "n_boot_valid": 2000
+    },
+    "macro_f1": {
+      "value": 0.906810881059808,
+      "ci_low": 0.8182682917621884,
+      "ci_high": 0.9631037022485314,
+      "n": 474,
+      "n_boot_valid": 2000
+    },
+    "macro_auroc": {
+      "value": 0.9845184860600164,
+      "ci_low": 0.9609187490912859,
+      "ci_high": 0.9972851504340062,
+      "n": 474,
+      "n_boot_valid": 1999
+    }
+  },
+  "baselines": {
+    "logistic_regression": {
+      "cv_balanced_accuracy": {
+        "{'logisticregression__C': 0.001}": 0.8033,
+        "{'logisticregression__C': 0.01}": 0.8161,
+        "{'logisticregression__C': 0.1}": 0.8085,
+        "{'logisticregression__C': 1.0}": 0.8064
+      },
+      "chosen": {
+        "logisticregression__C": 0.01
+      },
+      "test": {
+        "accuracy": {
+          "value": 0.8755274261603375,
+          "ci_low": 0.8132825413918429,
+          "ci_high": 0.929384289401439,
+          "n": 474,
+          "n_boot_valid": 2000
+        },
+        "balanced_accuracy": {
+          "value": 0.8744810744810745,
+          "ci_low": 0.8162946843991624,
+          "ci_high": 0.9225750171745326,
+          "n": 474,
+          "n_boot_valid": 2000
+        },
+        "macro_f1": {
+          "value": 0.8691677282827462,
+          "ci_low": 0.7976880223818147,
+          "ci_high": 0.9192760583329501,
+          "n": 474,
+          "n_boot_valid": 2000
+        },
+        "macro_auroc": {
+          "value": 0.9645464903462649,
+          "ci_low": 0.9320850127074051,
+          "ci_high": 0.9860690102251927,
+          "n": 474,
+          "n_boot_valid": 1999
+        }
+      },
+      "minus_deployed": {
+        "accuracy": {
+          "value": -0.03586497890295359,
+          "ci_low": -0.11297847476464436,
+          "ci_high": 0.04648401739395777,
+          "n": 474,
+          "n_boot_valid": 2000
+        },
+        "balanced_accuracy": {
+          "value": -0.029013220948704732,
+          "ci_low": -0.11508895023489629,
+          "ci_high": 0.07194522937623296,
+          "n": 474,
+          "n_boot_valid": 2000
+        },
+        "macro_f1": {
+          "value": -0.03764315277706176,
+          "ci_low": -0.11998279255516905,
+          "ci_high": 0.05187551563107916,
+          "n": 474,
+          "n_boot_valid": 2000
+        },
+        "macro_auroc": {
+          "value": -0.01997199571375141,
+          "ci_low": -0.04833421675809303,
+          "ci_high": 0.004191768626422206,
+          "n": 474,
+          "n_boot_valid": 1999
+        }
+      }
+    },
+    "gradient_boosting": {
+      "cv_balanced_accuracy": {
+        "{'learning_rate': 0.05, 'max_leaf_nodes': 15}": 0.8693,
+        "{'learning_rate': 0.05, 'max_leaf_nodes': 31}": 0.8709,
+        "{'learning_rate': 0.1, 'max_leaf_nodes': 15}": 0.8706,
+        "{'learning_rate': 0.1, 'max_leaf_nodes': 31}": 0.8753
+      },
+      "chosen": {
+        "learning_rate": 0.1,
+        "max_leaf_nodes": 31
+      },
+      "test": {
+        "accuracy": {
+          "value": 0.8776371308016878,
+          "ci_low": 0.7835423197492163,
+          "ci_high": 0.9506720430107527,
+          "n": 474,
+          "n_boot_valid": 2000
+        },
+        "balanced_accuracy": {
+          "value": 0.8877420667743249,
+          "ci_low": 0.8058223193652311,
+          "ci_high": 0.9474977129066174,
+          "n": 474,
+          "n_boot_valid": 2000
+        },
+        "macro_f1": {
+          "value": 0.8732753466228945,
+          "ci_low": 0.7721063326704324,
+          "ci_high": 0.942938458933459,
+          "n": 474,
+          "n_boot_valid": 2000
+        },
+        "macro_auroc": {
+          "value": 0.9691072744526373,
+          "ci_low": 0.9272962435756865,
+          "ci_high": 0.9958434722906009,
+          "n": 474,
+          "n_boot_valid": 1999
+        }
+      },
+      "minus_deployed": {
+        "accuracy": {
+          "value": -0.033755274261603296,
+          "ci_low": -0.121442966075319,
+          "ci_high": 0.0493953136810279,
+          "n": 474,
+          "n_boot_valid": 2000
+        },
+        "balanced_accuracy": {
+          "value": -0.015752228655454337,
+          "ci_low": -0.10750322026822519,
+          "ci_high": 0.06895672873841831,
+          "n": 474,
+          "n_boot_valid": 2000
+        },
+        "macro_f1": {
+          "value": -0.03353553443691348,
+          "ci_low": -0.12146241660040423,
+          "ci_high": 0.052011891302532684,
+          "n": 474,
+          "n_boot_valid": 2000
+        },
+        "macro_auroc": {
+          "value": -0.015411211607379016,
+          "ci_low": -0.050659369915573516,
+          "ci_high": 0.009247084514874796,
+          "n": 474,
+          "n_boot_valid": 1999
+        }
+      }
+    }
+  },
+  "seconds": 3490
+}
